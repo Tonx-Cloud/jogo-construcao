@@ -25,15 +25,9 @@
   }
 
   const CSS = `#cartao{width:min(420px,92vw);padding:18px}#cartao h2{margin-bottom:2px}#cartao>p{margin-bottom:10px;opacity:.9}#cartao canvas{display:block;width:100%;height:auto;max-height:26vh;object-fit:contain;border-radius:14px;background:linear-gradient(#4b3f86,#a8628e)}#cartao [hidden]{display:none}
-#cartao .op{display:block;width:100%;min-height:76px;margin-top:10px;padding:10px 16px;border-radius:16px;background:#46397c;text-align:left;line-height:1.25}#cartao .op b{display:block;font-size:20px}#cartao .op small{font-size:15px}#cartao .op.sim{background:var(--lume);color:var(--noite)}
-#modo{position:fixed;right:20px;top:calc(82px + env(safe-area-inset-top));display:flex;align-items:center;gap:7px;min-height:46px;padding:4px 14px;border-radius:14px;background:#46397c;font-size:16px;font-weight:700}#modo[hidden]{display:none}
-#terminei{min-height:60px;padding:4px 20px;border-radius:30px;font-size:18px;font-weight:700;background:#46397c}#terminei[hidden],body:not([data-modo=ver]) #terminei{display:none}
-#pecadavez{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;width:80px;min-height:88px;padding:6px 4px;border-radius:16px;background:var(--noite);border:2px solid var(--lume);font-size:15px;font-weight:700;line-height:1.1}#pecadavez img{width:56px;height:56px;object-fit:contain}#pecadavez[hidden]{display:none}
-body[data-modo=ver] .linha{flex-wrap:wrap;justify-content:center}body.jeito :is(#placar,#adiante,#etapas,#guiar,#sobra){display:none}
-@media(max-width:700px){#modo{right:12px;top:calc(68px + env(safe-area-inset-top))}}`;
+#cartao .op{display:block;width:100%;min-height:76px;margin-top:10px;padding:10px 16px;border-radius:16px;background:#46397c;text-align:left;line-height:1.25}#cartao .op b{display:block;font-size:20px}#cartao .op small{font-size:15px}#cartao .op.sim{background:var(--lume);color:var(--noite)}`;
   const HTML = `<dialog id="cartao"><h2></h2><p></p><canvas width="560" height="420" role="img" aria-label="A casa do projeto"></canvas><button type="button" class="op"><b></b><small></small></button><button type="button" class="op"><b></b><small></small></button><button type="button" id="fecharcartao">Fechar</button></dialog>
-<dialog id="pronto"><h2>Sua casa ficou pronta!</h2><p></p><button type="button" class="ok" id="passear">Passear pela casa</button><button type="button" id="seguinte">Próxima fase</button><button type="button" id="voltardicas">Seguir as dicas</button><button type="button" id="seguirobra">Continuar construindo</button></dialog>
-<button type="button" id="modo" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg><span></span></button>`;
+<dialog id="pronto"><h2>Sua casa ficou pronta!</h2><p></p><button type="button" class="ok" id="passear">Passear pela casa</button><button type="button" id="seguinte">Próxima fase</button><button type="button" id="voltardicas">Seguir as dicas</button><button type="button" id="seguirobra">Continuar construindo</button></dialog>`;
 
   function confete() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -64,48 +58,56 @@ body[data-modo=ver] .linha{flex-wrap:wrap;justify-content:center}body.jeito :is(
     }
 
     const api = {
-      pecas: inicio.pecas, pisos: inicio.pisos, salvar: (pecas, pisos) => salvar({ pecas, pisos }), jeito: () => modo === JEITO, obra: () => modo === JEITO ? obra : null, vez: () => null, conferiu() {},
+      pecas: inicio.pecas, pisos: inicio.pisos, salvar: (pecas, pisos) => salvar({ pecas, pisos }), jeito: () => modo === JEITO, obra: () => modo === JEITO ? obra : null, fila: () => [], pegar() {}, sugerir() {}, conferiu() {},
       ligar({ J, GAL, refaz, abrirProjeto, seguir, ultima }) {
         const el = id => document.getElementById(id), cartao = el('cartao'), ops = [...cartao.querySelectorAll('.op')], tela = () => ({ pecas: [...J.mapa.values()].map(crua), pisos: J.pisos() }), risco = J._.ajudas[J._.ajudas.length - 1];
-        const pecaVez = document.createElement('button'), fim = document.createElement('button'); let estado = null, entregar = false, etapa = -1, quadro = false;
-        pecaVez.type = fim.type = 'button'; pecaVez.id = 'pecadavez'; pecaVez.innerHTML = '<img alt=""><span>Próxima</span>'; fim.id = 'terminei'; fim.textContent = 'Terminei'; el('abrir').after(fim); el('verprojeto').after(pecaVez); pecaVez.hidden = fim.hidden = true;
+        const pecaVez = document.createElement('button'), fim = document.createElement('button'); let estado = null, quis = null, entregar = false, etapa = -1, quadro = false;
+        pecaVez.type = fim.type = 'button'; pecaVez.id = 'pecadavez'; pecaVez.className = 'bl grande'; fim.className = 'bl bt'; pecaVez.innerHTML = '<img alt=""><span><small>Peça da vez</small><b></b></span>'; fim.id = 'terminei'; fim.textContent = 'Terminei'; el('abrir').after(fim); el('vez').after(pecaVez); pecaVez.hidden = fim.hidden = true;
 
         // ---------- a peça certa na mão ----------
         const naMao = () => { const s = J.estado(); return s.escolhida && { t: s.escolhida, m: Pecas.ESTRUTURA.includes(s.escolhida) ? s.acabamento : 0 }; };
-        let figura = '';
-        function mostraVez() { // botão fixo da direita, com o desenho da peça que ele vai entregar
+        const mesma = (p, q) => p.t === q.t && (p.m || 0) === (q.m || 0), todas = () => estado.etapas.flatMap(e => e.faltam);
+        // quis = peça que a pessoa pegou na coluna da direita: enquanto couber outra igual, continua nela, mesmo que seja de uma etapa adiante
+        const daVez = () => { const e = estado.etapas.find(x => x.faltam.length), dela = quis && proxima(todas().filter(p => mesma(p, quis)), null, J); if (!dela) quis = null; return dela || (e && proxima(e.faltam, naMao(), J)); };
+        let figura = '', proximas = [];
+        function mostraVez() { // botão grande do rodapé e coluna da direita, com o desenho da peça que vão entregar
           const e = estado && estado.etapas.find(x => x.faltam.length); pecaVez.hidden = !e || !(modo === DICAS || (modo === null && !robo)); // modo nulo = casa começada antes desta novidade
-          if (pecaVez.hidden) { figura = ''; return; }
-          const mao = naMao(), chave = [J.versao(), mao && mao.t, mao && mao.m].join(); if (chave === figura) return; figura = chave; // este aviso chega a cada movimento do dedo
-          const p = proxima(e.faltam, mao, J) || e.faltam[0]; pecaVez.firstElementChild.src = J.miniatura(p.t, p.m || 0); pecaVez.setAttribute('aria-label', `Próxima peça: ${J.PECAS[p.t]}`);
+          if (pecaVez.hidden) { figura = ''; proximas = []; return; }
+          const mao = naMao(), chave = [J.versao(), mao && mao.t, mao && mao.m, quis && quis.t].join(); if (chave === figura) return; figura = chave; // este aviso chega a cada movimento do mouse
+          const p = daVez() || e.faltam[0]; pecaVez.firstElementChild.src = J.miniatura(p.t, p.m || 0); pecaVez.querySelector('b').textContent = J.PECAS[p.t]; pecaVez.setAttribute('aria-label', `Peça da vez: ${J.PECAS[p.t]}`);
+          const g = [{ t: p.t, m: p.m || 0, n: 0, da: false }];
+          for (const q of todas()) { let x = g.find(y => mesma(y, q)); if (!x) g.push(x = { t: q.t, m: q.m || 0, n: 0, da: false }); x.n++; x.da = x.da || !J.motivo(q); }
+          proximas = g;
         }
         J.ouvir(mostraVez);
         function entrega(aviso) {
           const n = estado.etapas.findIndex(e => e.faltam.length); if (n < 0) return;
-          const e = estado.etapas[n], s = J.estado(), p = proxima(e.faltam, naMao(), J), nova = etapa >= 0 && n > etapa; etapa = n;
+          const s = J.estado(), p = daVez(), nova = etapa >= 0 && n > etapa; etapa = n;
           if (!p) return J.recado('Tire as peças em vermelho pra continuar.');
+          const e = estado.etapas.find(x => x.faltam.includes(p));
           if (Pecas.ESTRUTURA.includes(p.t) && s.acabamento !== (p.m || 0)) J.acabar(p.m || 0);
           if (s.escolhida !== p.t) J.escolher(p.t);
           J.apontar({ ...p, m: p.m || 0 });
-          if (!falhou) J.recado(aviso || `${nova ? 'Etapa pronta! ' : ''}${e.nome}: ${J.PECAS[p.t].toLowerCase()}. ${J.toque ? 'Toque em Colocar.' : 'Clique pra colocar.'}`);
+          if (!falhou) J.recado(aviso || `${nova ? 'Etapa pronta! ' : ''}${e.nome}: ${J.PECAS[p.t].toLowerCase()}. ${J.toque ? 'Toque em Confirmar.' : 'Clique pra confirmar.'}`);
         }
+        api.fila = () => proximas;
+        api.pegar = (t, m) => {
+          const ps = todas().filter(p => mesma(p, { t, m })); if (!ps.length) return; if (!proxima(ps, null, J)) return J.recado(`${J.PECAS[t]} fica pra depois: ${J.motivo(ps[0]) || 'tem outra peça no lugar'}.`);
+          if (modo !== DICAS) aplicar(DICAS, { pegar: false }); quis = { t, m }; entrega();
+        };
         api.conferiu = e => { // só no caminho do projeto, e só quando a construção mudou
           estado = e; figura = '';
           if (modo === DICAS && !e.pronta && !J.estado().tirando && J.estado().revestindo == null && (entregar || J.estado().escolhida)) entrega(); entregar = false; mostraVez();
         };
         J.ouvir(() => { fim.hidden = modo !== JEITO || !J.mapa.size; });
-        api.vez = () => { // tipo da peça da vez, para a roda abrir na página dela
-          const e = modo === DICAS && estado && estado.etapas.find(x => x.faltam.length); if (!e) return null;
-          return proxima(e.faltam, naMao(), J)?.t || null;
-        };
-        pecaVez.onclick = () => modo === DICAS ? entrega() : aplicar(DICAS);
+        pecaVez.onclick = api.sugerir = () => { quis = null; modo === DICAS ? entrega() : aplicar(DICAS); };
 
         // ---------- troca ----------
         function aplicar(novo, { pegar = novo === DICAS, lembrar = true } = {}) {
           modo = novo; document.body.classList.toggle('jeito', novo === JEITO); risco.visible = novo !== JEITO;
           if (lembrar && novo && !robo) { grava(MODO, novo); if (novo !== QUIETO) grava(ULTIMO, novo); }
           el('modo').hidden = robo; el('modo').lastElementChild.textContent = novo === JEITO ? 'Meu jeito' : novo === DICAS ? 'Com dicas' : 'Sem dicas'; el('modo').setAttribute('aria-label', `Trocar entre seguir as dicas e fazer do meu jeito. Agora: ${el('modo').lastElementChild.textContent}`);
-          etapa = -1; entregar = pegar; if (novo !== DICAS || !pegar) J.cancelar(); refaz(novo === DICAS); fim.hidden = novo !== JEITO || !J.mapa.size; mostraVez();
+          etapa = -1; quis = null; entregar = pegar; if (novo !== DICAS || !pegar) J.cancelar(); refaz(novo === DICAS); fim.hidden = novo !== JEITO || !J.mapa.size; mostraVez();
         }
         const poe = c => { if (!iguais(c, tela())) J.carregar(c.pecas, c.pisos); }, naoSalvou = () => { J.recado('Não deu pra salvar esta casa, então não troquei.'); return false; };
         function irJeito() {

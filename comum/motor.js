@@ -310,8 +310,8 @@
 
     const mapa = new Map(); // chave -> peça
     const casa = new T.Group(); cena.add(casa);
-    // poucas chamadas de desenho mesmo com a casa grande; ?solto na barra desenha peça por peça, para comparar
-    const lotes = window.Lotes && !matTraco && !/[?&]solto/.test(location.search) ? Lotes.criar(cena, casa, { corpo: material, luz: matLuz, vidro: matVidro, brilho: matBrilho, novo: k => k === 'corpo' ? est.material() : k === 'luz' ? matLuz.clone() : matVidro.clone(), longe: p => cacheLonge[nomeLonge(p)], fazLonge: geosLonge }) : null;
+    // poucas chamadas de desenho mesmo com a casa grande. Desligado até o erro de shader na abertura ser resolvido; ?lotes na barra liga
+    const lotes = window.Lotes && !matTraco && /[?&]lotes/.test(location.search) ? Lotes.criar(cena, casa, { corpo: material, luz: matLuz, vidro: matVidro, brilho: matBrilho, novo: k => k === 'corpo' ? est.material() : k === 'luz' ? matLuz.clone() : matVidro.clone(), longe: p => cacheLonge[nomeLonge(p)], fazLonge: geosLonge }) : null;
     if (lotes) cena.onBeforeRender = (r, c, camera) => lotes.prepara(camera, r.domElement.height);
     const historico = [], saindo = [];
     let telhadoVisivel = true, versao = 0;
@@ -454,6 +454,11 @@
       }
     }
 
+    // no toque não há ponteiro parado em cima do lugar: a peça gira onde está, pulando os giros que não cabem
+    function giraNoLugar() {
+      const { t, i, k, l, m, r } = prev, op = [1, 2, 3].map(n => avaliar({ t, i, k, l, r: (r + n) % 4, m })); prev = op.find(p => p.ok) || op[0]; giro = prev.r;
+    }
+
     // ---------- projeto da fase: planta no chão, guia e retrato ----------
     let guiando = null;
     const guia = new T.Group(); cena.add(guia);
@@ -522,7 +527,7 @@
       pisos: pisosDe,
       cancelar() { sairRevestir(); escolhida = null; prev = null; tirando = false; marcar(null); mostrar(); avisar(); },
       apontar(p) { if (escolhida !== p.t) return; giro = p.r; prev = avaliar({ ...p }); mostrar(); avisar(); return prev.motivo; },
-      girar() { if (!escolhida) return; giro = (giro + 1) % 4; Som.efeito('girar'); procurar(!temPonteiro); mostrar(); avisar(); },
+      girar() { if (!escolhida) return; giro = (giro + 1) % 4; Som.efeito('girar'); if (toque && prev) giraNoLugar(); else procurar(!temPonteiro); mostrar(); avisar(); },
       colocar() {
         if (tirando) return api.tirarMarcada();
         if (!escolhida || !prev || !prev.ok) { naoDeu(); return avisar({ tremer: true }); }
@@ -551,7 +556,7 @@
       passa: (i, k, l, r) => fechado(tem, i, k, l, r) !== 3, // dá para atravessar essa borda? meia aberta conta
       motivo: p => foraDaArea(p) || faltaApoio(p, tem) || ocupado(p, tem),
       nivel: nivelDo, area: { ...AREA }, centro: CENTRO.clone(),
-      acabar(m) { acabamento = m; Som.efeito('toque'); if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
+      acabar(m) { acabamento = m; Som.efeito('toque'); if (escolhida && prev) prev = avaliar({ ...prev, m: acabDe(escolhida) }); else if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); }, // trocar o material não tira a peça do lugar
       salvar: guardar,
       // apagar um grupo leva junto o que ficaria sem apoio; o que já estava solto não entra na conta
       caemCom(sai) {
@@ -685,13 +690,18 @@
       if (torcao !== null) {
         const a = angulo(), d = Math.atan2(Math.sin(a - torcao), Math.cos(a - torcao)); torcao = a;
         cam.position.sub(controles.target).applyAxisAngle(CIMA, d).add(controles.target);
-      } else if (escolhida && apertou && apertou !== 'gesto' && (apertou.arrasta || Math.hypot(e.clientX - apertou.x, e.clientY - apertou.y) > 8)) {
-        apertou.arrasta = true; ler({ clientX: e.clientX, clientY: e.clientY - 56 }); pendente = true; // acima do dedo, para dar pra ver a peça
       }
     });
     addEventListener('pointerup', soltarDedo); addEventListener('pointercancel', soltarDedo);
-    // com peça na mão o dedo leva a peça, então são os dois dedos que giram e inclinam a vista
-    ouvintes.push(e => { const ocupada = e.escolhida || e.revestindo !== null; controles.touches.ONE = ocupada ? null : T.TOUCH.ROTATE; controles.touches.TWO = ocupada ? T.TOUCH.DOLLY_ROTATE : T.TOUCH.DOLLY_PAN; });
+    // Toque ou arrasto? Quem decide é o tamanho do movimento: até FOLGA o dedo só tremeu, a vista fica parada e o toque vale. Passou disso é arrasto até soltar, mesmo que o dedo volte.
+    const FOLGA = 12;
+    addEventListener('pointermove', e => {
+      if (e.pointerType !== 'touch' || revestindo !== null || !apertou || apertou === 'gesto' || apertou.longe || e.pointerId !== apertou.id) return;
+      if (Math.hypot(e.clientX - apertou.x, e.clientY - apertou.y) <= FOLGA) return e.stopImmediatePropagation();
+      apertou.longe = true; if (controles._rotateStart) controles._rotateStart.set(e.pageX, e.pageY); // começa a girar daqui, sem pular a folga
+    }, true);
+    // um dedo sempre gira a vista, com peça na mão ou não; pintando piso ele pinta, e são os dois dedos que giram
+    ouvintes.push(e => { const ocupada = e.revestindo !== null; controles.touches.ONE = ocupada ? null : T.TOUCH.ROTATE; controles.touches.TWO = ocupada ? T.TOUCH.DOLLY_ROTATE : T.TOUCH.DOLLY_PAN; });
     controles.addEventListener('change', () => { // não deixa a câmera sair do terreno
       const t = controles.target, x = Math.max(AREA.i0 * S + 1, Math.min(AREA.i1 * S + 1, t.x)), z = Math.max(AREA.k0 * S + 1, Math.min(AREA.k1 * S + 1, t.z));
       if (x !== t.x || z !== t.z) { cam.position.x += x - t.x; cam.position.z += z - t.z; t.x = x; t.z = z; }
@@ -705,7 +715,7 @@
       }
       return (PMAX - controles.getPolarAngle()) / (PMAX - PMIN);
     };
-    tela.addEventListener('pointerdown', e => { apertou = apertou || !e.isPrimary ? 'gesto' : { x: e.clientX, y: e.clientY }; });
+    tela.addEventListener('pointerdown', e => { apertou = apertou || !e.isPrimary ? 'gesto' : { id: e.pointerId, x: e.clientX, y: e.clientY }; });
     tela.addEventListener('pointerdown', e => {
       if (revestindo === null) return;
       if (!e.isPrimary || dedos.size > 1) { if (pincelada) { for (const [c, n] of pincelada) if (tem(c)) vestirPiso(tem(c), n); mudouSombra(); pincelada = null; } return; } // o segundo dedo mostra que era gesto de câmera
@@ -720,7 +730,7 @@
     });
     addEventListener('pointerup', e => {
       const a = apertou; if (e.isPrimary) apertou = null;
-      if (!a || a === 'gesto' || e.target !== tela || e.button > 0 || Math.hypot(e.clientX - a.x, e.clientY - a.y) > 8) return;
+      if (!a || a === 'gesto' || e.target !== tela || e.button > 0 || a.longe || Math.hypot(e.clientX - a.x, e.clientY - a.y) > (e.pointerType === 'touch' ? FOLGA : 8)) return;
       if (revestindo !== null) return; ler(e); const mouse = e.pointerType === 'mouse';
       if (tirando) {
         const p = pecaNoPonteiro(); marcar(p); avisar();
@@ -794,6 +804,7 @@
   const ICONES = {
     girar: '<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.6h-4.6"/>', colocar: '<path d="M5 12.5l4.6 4.6L19.5 7"/>', cancelar: '<path d="M6 6l12 12M18 6L6 18"/>',
     desfazer: '<path d="M9 6L4.5 10.5 9 15M5 10.5h9a5 5 0 0 1 0 10h-3"/>', tirar: '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5"/>',
+    sugestao: '<path d="M9.5 20.5h5M9 17.5h6v-2.3a5.8 5.8 0 1 0-6 0z"/>', estante: '<path d="M3 11h18M3 20h18M5 11V5h5v6M14 11V7.5h5V11M6 20v-5h4v5M14 20l2.5-5 2.5 5"/>', modo: '<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>', material: '<path d="M4 5h16v14H4zM4 9.7h16M4 14.3h16M10 5v4.7M15 9.7v4.6M9 14.3V19"/>',
     telhado: '<path d="M3 12l9-7.5L21 12M6 11v8.5h12V11"/>', voltar: '<path d="M14.5 5.5L8 12l6.5 6.5"/>', construir: '<path d="M4 20l9.5-9.5M11 5.5l3-2 6.5 6.5-2 3-2.5-.5-4.5-4.5z"/>',
   };
   function ligarInterface(J) {
@@ -823,13 +834,13 @@
       for (const b of $('.peca')) b.setAttribute('aria-pressed', b.dataset.t === e.escolhida);
       const modo = e.tirando ? 'tirar' : e.revestindo !== null ? 'revestir' : e.escolhida ? 'colocar' : 'ver';
       document.body.dataset.modo = modo; document.body.dataset.cabe = e.prev ? (e.prev.ok ? 'sim' : 'nao') : '';
-      for (const b of $('[data-acao=colocar]')) { b.querySelector('span').textContent = e.tirando ? 'Tirar' : 'Colocar'; b.disabled = e.tirando ? !e.marcada : !(e.prev && e.prev.ok); }
+      for (const b of $('[data-acao=colocar]')) { b.querySelector('span').textContent = e.tirando ? 'Tirar' : 'Confirmar'; b.disabled = e.tirando ? !e.marcada : !(e.prev && e.prev.ok); }
       for (const b of $('[data-acao=desfazer]')) b.disabled = !e.podeDesfazer;
       for (const b of $('[data-acao=tirar]')) b.setAttribute('aria-pressed', e.tirando);
       for (const b of $('[data-acao=telhado]')) { b.setAttribute('aria-pressed', !e.telhadoVisivel); b.querySelector('span').textContent = e.telhadoVisivel ? 'Ver por dentro' : 'Pôr o telhado'; }
-      let txt = 'Arraste pra girar a casa. Escolha uma peça pra construir.';
+      let txt = J.mapa.size ? '' : 'Toque em Peças pra começar.';
       if (e.tirando) txt = e.marcada ? `Selecionada: ${PECAS[e.marcada.t].toLowerCase()}. ${J.toque ? 'Toque em Tirar.' : 'Clique pra tirar.'}` : `${J.toque ? 'Toque' : 'Passe o mouse'} na peça que você quer tirar.`;
-      else if (e.escolhida && e.prev) txt = e.prev.ok ? (J.toque ? 'Cabe aqui. Arraste pra mudar, ou toque em Colocar.' : 'Cabe aqui. Clique pra colocar, aperte R pra girar.') : `Não cabe: ${e.prev.motivo}.`;
+      else if (e.escolhida && e.prev) txt = e.prev.ok ? (J.toque ? 'Cabe aqui. Toque em outro lugar pra mudar, ou em Confirmar.' : 'Cabe aqui. Clique pra confirmar, aperte R pra girar.') : `Não cabe: ${e.prev.motivo}.`;
       if (e.revestindo !== null) txt = `${J.toque ? 'Toque' : 'Clique'} num piso ou numa base para pôr ${PECAS[e.escolhida].toLowerCase()}. Arraste para fazer vários.${J.toque ? ' Dois dedos giram.' : ' O botão direito gira.'}`;
       if (e.erro) txt = e.erro; else if (e.recado) txt = e.recado;
       aviso.textContent = txt; aviso.classList.toggle('ruim', !!e.erro || (e.prev ? !e.prev.ok : false));
