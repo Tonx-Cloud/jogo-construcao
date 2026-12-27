@@ -148,8 +148,8 @@
     trilhas: [[[-70, 11.4], [70, 11.4], 5.6], [[11.4, -70], [11.4, 70], 5.6], [[-70, -16.4], [70, -16.4], 5], [[-13.7, -70], [-13.7, 70], 3.6]].map(([a, b, larg]) => ({ pts: [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b], larg, cor: '#6c6684', beira: '#d4c8cc', luz: '#706a88' })),
     marcos(o) {
       for (const [x, z, w, h, c] of PREDIOS) {
-        o.caixa(w, h, w, FACHADA[c], PE[c], { x, y: h / 2, z }).caixa(w + 0.4, 0.3, w + 0.4, '#fff0e0', '#d8b8b8', { x, y: h, z });
-        const dx = Math.abs(x) > Math.abs(z), s = -Math.sign(dx ? x : z), a = Math.floor((h - 1) / 2); for (let l = 0; l < a; l++) for (let q = -1; q <= 1; q++) { const luz = acaso(l * 7 + q, Math.round(x * 3 + z)) > 0.35; if (!luz && r2(x, z) > 44) continue; const k = luz ? '#ffd888' : '#5c5c90', u = q * w * 0.3, y = 1.5 + l * 2; dx ? o.caixa(0.12, 1.1, 0.8, k, k, { x: x + s * w / 2, y, z: z + u }) : o.caixa(0.8, 1.1, 0.12, k, k, { x: x + u, y, z: z + s * w / 2 }); }
+        o.caixa(w, h, w, FACHADA[c], PE[c], { x, y: -0.1, z }).caixa(w + 0.4, 0.3, w + 0.4, '#fff0e0', '#d8b8b8', { x, y: h, z });
+        const dx = Math.abs(x) > Math.abs(z), s = -Math.sign(dx ? x : z), a = Math.floor((h - 1) / 2); for (let l = 0; l < a; l++) for (let q = -1; q <= 1; q++) { const luz = acaso(l * 7 + q, Math.round(x * 3 + z)) > 0.35; if (!luz && r2(x, z) > 44) continue; const k = luz ? '#ffd888' : '#5c5c90', u = q * w * 0.3, y = 0.95 + l * 2; dx ? o.caixa(0.12, 1.1, 0.8, k, k, { x: x + s * w / 2, y, z: z + u }) : o.caixa(0.8, 1.1, 0.12, k, k, { x: x + u, y, z: z + s * w / 2 }); }
       }
     },
     plantas: [{ t: 'copa', n: 34, r: [19, 44], s: [0.9, 1.3], cor: ['#e89a5c', '#f0b468', '#d8805c'], chao: 1.4, onde: (x, z) => lado(x, z, 58, 34) > 0.4 && x > 15 && z > 15 }, { t: 'moita', n: 30, r: [20, 42], s: [0.8, 1.2], cor: ['#94b46c', '#a8c078'], onde: (x, z) => x > 15.5 && z > 15.5 }],

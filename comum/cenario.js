@@ -55,7 +55,7 @@ transformed *= step(.55, (teto(pe.xz - vec2(4.)) - pe.y) / (pv.z * length(instan
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${COMUM}\nvarying vec4 vNv; varying vec2 vP; varying vec3 vM;${chao ? '' : '\nattribute vec3 pv;'}`)
         .replace('#include <color_vertex>', T.ShaderChunk.color_vertex.replace('instanceColor.rgb', 'mix(vec3(1.), instanceColor.rgb, pv.y)').replace(/vColor(\.xyz|\.rgb)? \*= instanceColor(\.xyz)?;/, 'vColor.rgb *= mix(vec3(1.), instanceColor.rgb, pv.y);'))
         .replace('#include <begin_vertex>', chao ? `#include <begin_vertex>
-transformed.y = min(transformed.y, max(teto(transformed.xz - vec2(4.)), min(transformed.y, 0.)));` : `#include <begin_vertex>
+transformed.y = min(transformed.y, max(teto(transformed.xz - vec2(4.)), min(transformed.y, transformed.y * (1. - smoothstep(14., 19., length(transformed.xz - vec2(4.)))))));` : `#include <begin_vertex>
 #ifdef USE_INSTANCING
 vec3 pe = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz;
 float vt = sin(uT * 1.25 + pe.x * .31 + pe.z * .23) + .45 * sin(uT * 3.1 + pe.x * .9 + position.x * 2.3 + position.y * 1.7);
