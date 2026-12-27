@@ -267,13 +267,12 @@
       if (fechou) return; fechou = true; if (cenas[n]) cenas[n].sai(); clearTimeout(quadroUI.t);
       if (proprio) Object.defineProperty(controles, 'update', proprio); else delete controles.update; J.aoDesenhar = desenhava; controles.enabled = ligado;
       desfaz(); for (const [g, v] of [...vistas0, ...pontos]) g.visible = v; for (const [g, v] of ajudas) g.visible = v; devolve(); sombra();
-      removeEventListener('resize', antesDeMedir, true); removeEventListener('resize', depoisDeMedir); removeEventListener('keydown', tecla, true);
+      J.aoMedir = null; removeEventListener('keydown', tecla, true);
       quadroUI.remove(); document.body.classList.remove('em-passeio'); atual = null;
       const fim = r => erro ? falha(erro) : ok({ inteiro: !!inteiro, ...resumo, cenas: cenas.length, video: r }); if (rec) rec.fim(inteiro).then(fim, falha); else fim(null);
     }
     // girou o celular no meio: o motor recalcula a câmera do jogo em cima da posição do jogo, não da do passeio
-    let dormindo = false; const antesDeMedir = () => { dormindo = true; devolve(); }, depoisDeMedir = () => { guarda(); dormindo = false; L = lentes(cam.aspect); cenas[n]?.mede?.(); };
-    addEventListener('resize', antesDeMedir, true); addEventListener('resize', depoisDeMedir);
+    let dormindo = false; J.aoMedir = antesDaConta => { if (antesDaConta) { dormindo = true; devolve(); } else { guarda(); dormindo = false; L = lentes(cam.aspect); cenas[n]?.mede?.(); } };
     const tecla = e => { // nenhuma tecla chega ao jogo durante o passeio
       if (o.painel === false) return; e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); termina(false); } else if (e.key === 'ArrowRight' || (e.key === ' ' && e.target.tagName !== 'BUTTON')) { e.preventDefault(); proxima(); } else mostrar(4);
     };

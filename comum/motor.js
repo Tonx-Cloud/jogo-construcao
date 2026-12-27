@@ -443,6 +443,7 @@
     let margens = { cima: 0, baixo: 0, esq: 0, dir: 0 };
     let ultimaDist = 0;
     function medidas() {
+      if (api.aoMedir) api.aoMedir(true); // o passeio devolve a câmera do jogo antes da conta e a retoma depois
       const w = innerWidth, h = innerHeight; margens = { cima: 0, baixo: 0, esq: 0, dir: 0, ...(est.margens ? est.margens(w, h) : {}) };
       rend.setPixelRatio(Math.min(devicePixelRatio, 2)); rend.setSize(w, h);
       cam.aspect = w / h;
@@ -453,7 +454,7 @@
       const prop = ultimaDist ? dir.length() / ultimaDist : 1; ultimaDist = d;
       cam.position.copy(controles.target).add(dir.normalize().multiplyScalar(d * prop));
       controles.minDistance = d * 0.4; controles.maxDistance = d * 1.6; controles.update();
-      mudouSombra();
+      mudouSombra(); if (api.aoMedir) api.aoMedir(false);
     }
     function centroLivre() {
       const w = innerWidth, h = innerHeight;
