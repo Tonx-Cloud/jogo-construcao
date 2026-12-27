@@ -20,6 +20,11 @@
   // o que está cheio na faixa inteira [ya, yb]
   const naFaixa = (pts, furo, ya, yb) => [0.3, 0.5, 0.7, 0.98].reduce((r, k) => cruza(r, cheios(pts, furo, ya + (yb - ya) * k)), cheios(pts, furo, ya + (yb - ya) * 0.02));
   // o mesmo, mas acompanhando beiradas inclinadas: [xEsqBaixo, xDirBaixo, xEsqCima, xDirCima]
+  function faixas(pts, furo, ya, yb) {
+    const n = y => cheios(pts, furo, y).length, a = n(ya + 0.004), b = n(yb - 0.004); if (a === b || !a || !b) return [[ya, yb]];
+    let p = ya, q = yb; for (let i = 0; i < 9; i++) { const m = (p + q) / 2; n(m) === a ? p = m : q = m; }
+    return [[ya, p], [q, yb]].filter(([u, v]) => v - u > 0.05);
+  }
   function trapezios(pts, furo, ya, yb) {
     const a = cheios(pts, furo, ya + 0.004), b = cheios(pts, furo, yb - 0.004), m = cheios(pts, furo, (ya + yb) / 2);
     if (a.length === m.length && b.length === m.length) return a.map((s, i) => [s[0], s[1], b[i][0], b[i][1]]);
@@ -70,8 +75,7 @@
   // ---------- revestimentos: preenchem um contorno qualquer, para servir em parede, muro, pilar, torre e escada ----------
   function fiadaDe(R, pts, furo, alturas, larg, desl, fn, folga = 0.014) { // peças em fiadas, com juntas alinhadas entre paredes vizinhas
     for (let f = 0; f + 1 < alturas.length; f++) {
-      const ya = alturas[f] + folga, yb = alturas[f + 1] - folga;
-      for (const [a, b, c, d] of trapezios(pts, furo, ya, yb)) {
+      for (const [ya, yb] of faixas(pts, furo, alturas[f] + folga, alturas[f + 1] - folga)) for (const [a, b, c, d] of trapezios(pts, furo, ya, yb)) {
         const j0 = Math.floor((Math.min(a, c) - desl(f)) / larg);
         for (let j = j0; desl(f) + j * larg < Math.max(b, d); j++) {
           const u = desl(f) + j * larg + folga, v = u + larg - 2 * folga;
@@ -107,7 +111,7 @@
       }, 0.006);
     },
     barro(R, pts, furo, cor) { // reboco alisado à mão, com um pedaço do adobe aparecendo
-      if (topo(pts) < 1.8 || furo) return;
+      if (topo(pts) < 1.8 || furo || cheios(pts, null, 0.3).length !== 1 || cheios(pts, null, 0.5)[0][0] > -0.9) return;
       R.pad([[-0.72, 0.42], [-0.4, 0.36], [-0.08, 0.44], [-0.04, 0.72], [-0.2, 0.94], [-0.52, 0.98], [-0.76, 0.8]], tom(cor, -0.3), 0.006, 0.03);
       for (const [x, y, w] of [[-0.68, 0.45, 0.26], [-0.38, 0.45, 0.28], [-0.56, 0.61, 0.3], [-0.22, 0.61, 0.14], [-0.68, 0.77, 0.22], [-0.42, 0.77, 0.28]]) R.pad([[x, y], [x + w, y], [x + w, y + 0.13], [x, y + 0.13]], tons(tom(cor, -0.08), x * 9, y * 7, 0.14), 0.024, 0.03);
       R.pad([[0.2, 1.2], [0.5, 1.12], [0.76, 1.24], [0.78, 1.5], [0.52, 1.62], [0.24, 1.5]], tom(cor, 0.14), 0.01, 0.09);
@@ -151,6 +155,7 @@
       if (lado) for (const [a, w, z] of tri ? [[2 * G, 2.24, l], [3 * G, 2.24, l], [G / 2, 3.1, 0]] : [0, 1, 2, 3].map(g => [g * G, l * 2, l])) o.dentro({ ry: a }, () => { const R = new Relevo(); lado(R, ret(w - 0.02, h), c); R.colar(o, z - 0.002, [1]); });
     };
     return {
+      ladrilho(o) { piso(o, QUAD, F, 0.06); }, // só o tampo, para palafita e casco
       fundacao(o) { base(o, false); piso(o, QUAD, F, 0.06); }, fundtri(o) { base(o, true); piso(o, TRI, F, 0.06); },
       piso(o) { o.bloco(2.12, 0.14, 2.12, o.est.c.viga2, { y: -0.08, r: 0.05 }); piso(o, QUAD, 0.06, 0.05); },
       pisotri(o) { deitada(o, [[-1.05, -1.05], [1.04, -1.05], [-1.05, 1.04]], 0.14, -0.15, o.est.c.viga2); piso(o, TRI, 0.06, 0.05); },
@@ -188,15 +193,16 @@
 
   // ---------- os acabamentos ----------
   const A = Pecas.ACABAMENTOS;
+  A[1].est = { alvenaria: true, curvo: 'pedra' };
   Object.assign(A[3], { // Ferro ganha chapa rebitada em toda parede e telha ondulada
     enfeiteParede(o) { const d = o.est.esp + 0.09; barra(o, -0.86, 1.1, 0.86, 1.1, 0.1, d, o.est.c.viga); },
     painel: reveste('ferro', c => c.parede2),
-    est: { fiadas: 2, colunas: 9, telha(o, w, h, cor, p) { const g = new T.CylinderGeometry(w * 0.56, w * 0.54, h, 7, 1); g.rotateX(-G); o.por(g, cor, { ...p, sy: 0.36 }); } },
+    est: { curvo: 'ferro', fiadas: 2, colunas: 9, telha(o, w, h, cor, p) { const g = new T.CylinderGeometry(w * 0.56, w * 0.54, h, 7, 1); g.rotateX(-G); o.por(g, cor, { ...p, sy: 0.36 }); } },
   });
   A.push(
     { nome: 'Tijolinho', // 4
       c: { parede: '#cc6e52', parede2: '#a04c48', empena: '#cc6e52', rejunte: '#ecd0b6', rodape: '#e0c0a2', viga: '#f3dfc6', viga2: '#d2ad9a', pedra: '#b9604f', pedra2: '#96464a', pedra3: '#e0c0a8', piso: '#c67d60', piso2: '#b46a54', moldura: '#f7e7d0', moldura2: '#e2c2a6', beiral: '#f3dfc6', beiral2: '#8a5648', cerca: '#f3dfc6', cerca2: '#e2c2a6' },
-      est: { pedras: false, arco: [0.24, 2], arcoPorta: [0.3, 2] }, painel: reveste('tijolo', c => c.rejunte),
+      est: { alvenaria: true, curvo: 'tijolo', pedras: false, arco: [0.24, 2], arcoPorta: [0.3, 2] }, painel: reveste('tijolo', c => c.rejunte),
       formas: { ...chaos(LADRILHO.tijolo, c => c.rejunte, (R, q, c) => fiadaDe(R, q, null, serie(2, (F - 0.07) / 2), 0.39, f => f % 2 ? 0 : 0.195, (p, f, j) => R.pad(p, tons(c.pedra, f, j, 0.13), 0.026, 0.025))), escada: cheiaEscada('tijolo'), cerca: mureta(c => c.viga), pilar: pilarRevestido('tijolo', 0.4, 'viga') } },
 
     { nome: 'Vidro', // 5: caixilho claro e fino, chapa transparente de verdade
@@ -220,7 +226,7 @@
 
     { nome: 'Medieval', // 6: pé de pedra e enxaimel em cima
       c: { parede: '#f4dfba', parede2: '#d0a583', empena: '#eed2a4', rodape: '#5a3a38', viga: '#643f39', viga2: '#46292f', lajota: '#a59cae', moldura: '#5a3a38', moldura2: '#6f473d', piso: '#a87150', piso2: '#966247', beiral: '#5a3a38', beiral2: '#46292f', cerca: '#7a5044', cerca2: '#5a3a38' },
-      est: { arco: [0.62, 1.45], arcoPorta: [0.72, 1.45], fiadas: 7, colunas: 6, telha: telhaChata(ARDOSIA, 0.93, 0.06, 0.12) },
+      est: { alvenaria: true, curvo: 'pedra', arco: [0.62, 1.45], arcoPorta: [0.72, 1.45], fiadas: 7, colunas: 6, telha: telhaChata(ARDOSIA, 0.93, 0.06, 0.12) },
       enfeiteParede(o) { const c = o.est.c, d = o.est.esp + 0.07; for (const s of [-1, 1]) { barra(o, s * 0.84, 0.95, s * 0.12, 2.02, 0.12, d, c.viga); barra(o, s * 0.46, 1.5, s * 0.46, 2.04, 0.1, d + 0.01, c.viga); } barra(o, 0, 0.9, 0, 2.05, 0.13, d + 0.02, c.viga); },
       painel(o, pts, furo, cor, chapa) {
         const e = o.est, c = e.c, h = topo(pts), R = new Relevo(); chapa(e.esp, cor);
@@ -266,7 +272,7 @@
 
     { nome: 'Barro', // 9: adobe de canto redondo com as vigas aparecendo
       c: { parede: '#e2a56c', parede2: '#b87350', empena: '#e2a56c', rodape: '#c07a55', viga: '#dfa069', viga2: '#b87350', madeira: '#83523f', pedra: '#cc8f63', pedra2: '#ad7051', pedra3: '#8a553f', piso: '#c9704d', piso2: '#b86246', moldura: '#f6e2c0', moldura2: '#83523f', telhas: ['#cf6a48', '#c05c40', '#da7a54', '#b45138'], cumeeira: '#9c4434', beiral: '#83523f', beiral2: '#64403a', cerca: '#e2a56c', cerca2: '#f6e2c0' },
-      est: { pedras: false, posteRedondo: true, vigas: false, esp: 0.26, poste: 0.32, bisel: 0.05, raio: 0.09, arco: [0.4, 2.5], arcoPorta: [0.48, 2.3], colunas: 5, fiadas: 6 },
+      est: { alvenaria: true, pedras: false, posteRedondo: true, vigas: false, esp: 0.26, poste: 0.32, bisel: 0.05, raio: 0.09, arco: [0.4, 2.5], arcoPorta: [0.48, 2.3], colunas: 5, fiadas: 6 },
       painel(o, pts, furo, cor, chapa) {
         const e = o.est, c = e.c, R = new Relevo(); chapa(e.esp, cor); REV.barro(R, pts, furo, cor, c); R.colar(o, e.esp / 2 - 0.002, [1]);
         if (topo(pts) > 1.8) for (const x of [-0.6, 0, 0.6]) if (naFaixa(pts, furo, 1.93, 2.07).some(([a, b]) => a < x - 0.08 && b > x + 0.08)) o.cil(0.075, 0.075, 0.34, c.madeira, { x, y: 2.0, z: e.esp / 2 + 0.1, rx: G, lados: 10 }).por(new T.CircleGeometry(0.073, 10), tom(c.madeira, 0.4), { x, y: 2.0, z: e.esp / 2 + 0.272 });
@@ -277,7 +283,7 @@
 
     { nome: 'Mármore', // 10
       c: { parede: '#f6f0ea', parede2: '#d0c4d6', empena: '#f6f0ea', veio: '#a698bd', rodape: '#d9cedd', viga: '#fffaf2', viga2: '#d6cad9', pedra: '#ebe3e6', pedra2: '#c6b9cc', pedra3: '#a497b0', piso: '#f4ede8', piso2: '#8f86ad', moldura: '#dcb45e', moldura2: '#fffaf2', beiral: '#fffaf2', beiral2: '#b8abc0', cerca: '#fffaf2', cerca2: '#dcb45e', cumeeira: '#dcb45e' },
-      est: { pedras: false, arco: [0.49, 2], arcoPorta: [0.5, 2], colunas: 5, fiadas: 6, telha: telhaChata(ESCAMA, 0.94, 0.05, 0) },
+      est: { alvenaria: true, curvo: 'marmore', pedras: false, arco: [0.49, 2], arcoPorta: [0.5, 2], colunas: 5, fiadas: 6, telha: telhaChata(ESCAMA, 0.94, 0.05, 0) },
       painel: reveste('marmore', c => tom(c.parede2, -0.1)),
       enfeiteParede(o) { const c = o.est.c, d = o.est.esp / 2 + 0.026; for (const s of [-1, 1]) for (const [a, b, w, h] of [[0, 0.42, 1.36, 0.035], [0, 1.78, 1.36, 0.035], [-0.68, 1.1, 0.035, 1.395], [0.68, 1.1, 0.035, 1.395]]) caixinha(o, w, h, 0.03, c.moldura, { x: a, y: b, z: s * d }); },
       formas: { ...chaos(LADRILHO.lajota(4, true, 0.04), c => c.pedra2), escada: cheiaEscada(null),
@@ -286,7 +292,7 @@
 
     { nome: 'Azulejo', // 11
       c: { parede: '#fdf5e8', parede2: '#d6d0e2', empena: '#fdf5e8', desenho: '#3b70c6', desenho2: '#f3bb4e', rejunte: '#cbc6da', rodape: '#2f58a5', viga: '#fdf5e8', viga2: '#c9c6de', pedra: '#dcd4e0', pedra2: '#a9a2c0', pedra3: '#8f88ab', piso: '#f6ead6', piso2: '#4c7ecb', moldura: '#f3bb4e', moldura2: '#fdf5e8', beiral: '#fdf5e8', beiral2: '#7d86b5', cerca: '#fdf5e8', cerca2: '#3b70c6' },
-      est: { pedras: false, arco: [0.49, 2.2], arcoPorta: [0.5, 2.2], colunas: 6, fiadas: 7, telha: telhaChata(ESCAMA, 0.95, 0.06, 0) },
+      est: { alvenaria: true, curvo: 'azulejo', pedras: false, arco: [0.49, 2.2], arcoPorta: [0.5, 2.2], colunas: 6, fiadas: 7, telha: telhaChata(ESCAMA, 0.95, 0.06, 0) },
       painel: reveste('azulejo', c => c.rejunte),
       formas: { ...chaos(LADRILHO.azulejo, c => c.rejunte, (R, q, c) => fiadaDe(R, q, null, [0, F - 0.07], 0.33, () => 0, (p, f, j) => R.pad(p, j % 2 ? c.desenho : c.parede, 0.02, 0.02))), escada: cheiaEscada('azulejo'), cerca: mureta(c => c.desenho), pilar: pilarRevestido('azulejo', 1 / 3 + 0.02, 'viga', 'desenho') } });
 
