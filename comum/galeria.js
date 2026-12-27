@@ -126,6 +126,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
     el('pergunta').querySelector('input').onkeydown = e => { if (e.key === 'Enter') el('sim').click(); };
 
     // ---------- galeria ----------
+    const continuar = () => { el('obras').close(); Inicio.entrar(); };
     const ir = q => { fotografar(); location.search = q; };
     function cartao({ nome, detalhe, fundo, aberta, video, opcoes, abrir }) {
       const d = document.createElement('article'); d.className = 'obra' + (aberta ? ' aberta' : '');
@@ -140,7 +141,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
       el('livres').replaceChildren(...todas.map(o => {
         const aberta = o.id === daVez()?.id, viva = aberta ? daVez() : o, foto = pega(CAPA + o.id);
         return cartao({ nome: o.nome, detalhe: `${mapaDe(o.mapa)?.nome || 'Fim de tarde'}, ${quantas(o.pecas.length)}${dia(o.mudou)}`, fundo: foto ? `url(${foto})` : paisagem(o.mapa), aberta,
-          abrir: () => aberta ? el('obras').close() : ir(`?livre&obra=${o.id}`), video: o.pecas.length ? () => aberta ? assistir(false) : ir(`?livre&obra=${o.id}&video`) : null,
+          abrir: () => aberta ? continuar() : ir(`?livre&obra=${o.id}`), video: o.pecas.length ? () => aberta ? (Inicio.entrar(true), assistir(false)) : ir(`?livre&obra=${o.id}&video`) : null,
           opcoes: {
             async renomear() { const n = await perguntar({ titulo: 'Renomear', campo: o.nome, sim: 'Salvar nome' }); if (typeof n !== 'string') return; viva.nome = n; salvar(viva, aberta ? pecasDe() : undefined); titulo(); listar(); },
             duplicar() { const c = { ...viva, id: idNovo(), nome: `${o.nome.slice(0, 32)} (cópia)`, criada: 0, pecas: aberta ? pecasDe() : viva.pecas, pisos: aberta ? J.pisos() : viva.pisos, terra: aberta ? J.terras() : viva.terra, tintas: aberta ? J.tintas() : viva.tintas }; if (salvar(c) && foto) { try { localStorage.setItem(CAPA + c.id, foto); } catch {} } listar(); },
@@ -150,7 +151,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
       el('semobras').hidden = todas.length + f.length > 0; el('tlivres').hidden = !todas.length; el('tfases').hidden = !f.length;
       el('prontas').replaceChildren(...f.map(n => {
         const F = Fases.FASES[n - 1], foto = pega(CAPA + 'fase-' + n), aberta = n === fase && !daVez(), ps = json(`${RAIZ}fase:${n}`)?.length || 0;
-        return cartao({ nome: `${n}. ${F.nome}`, detalhe: `${F.mapa.nome}, ${quantas(ps)}`, fundo: foto ? `url(${foto})` : `url(mapas/${n}.jpg),linear-gradient(${F.mapa.ceu})`, aberta, abrir: () => aberta ? el('obras').close() : ir(`?fase=${n}&modo=projeto`), video: ps ? () => aberta ? assistir(false) : ir(`?fase=${n}&modo=projeto&video`) : null });
+        return cartao({ nome: `${n}. ${F.nome}`, detalhe: `${F.mapa.nome}, ${quantas(ps)}`, fundo: foto ? `url(${foto})` : `url(mapas/${n}.jpg),linear-gradient(${F.mapa.ceu})`, aberta, abrir: () => aberta ? continuar() : ir(`?fase=${n}&modo=projeto`), video: ps ? () => aberta ? (Inicio.entrar(true), assistir(false)) : ir(`?fase=${n}&modo=projeto&video`) : null });
       }));
     }
     const pecasDe = () => [...J.mapa.values()].map(p => [p.t, p.i, p.k, p.l, p.r, p.m || 0]);

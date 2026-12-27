@@ -27,7 +27,7 @@
   const CSS = `#cartao{width:min(420px,92vw)}#cartao .miolo>p{margin-bottom:10px;opacity:.9}#cartao canvas{display:block;width:100%;height:auto;max-height:26vh;object-fit:contain;border-radius:14px;background:linear-gradient(#4b3f86,#a8628e)}#cartao [hidden]{display:none}
 #cartao .op{display:block;width:100%;min-height:76px;margin-top:10px;padding:10px 16px;border-radius:16px;background:#46397c;text-align:left;line-height:1.25}#cartao .op b{display:block;font-size:20px}#cartao .op small{font-size:15px}#cartao .op.sim{background:var(--lume);color:var(--noite)}`;
   const HTML = `<dialog id="cartao"><h2></h2><p></p><canvas width="560" height="420" role="img" aria-label="A casa do projeto"></canvas><button type="button" class="op"><b></b><small></small></button><button type="button" class="op"><b></b><small></small></button></dialog>
-<dialog id="pronto"><h2>Sua casa ficou pronta!</h2><p></p><button type="button" class="ok" id="passear">Passear pela casa</button><button type="button" id="seguinte">Próxima fase</button><button type="button" id="voltardicas">Seguir as dicas</button><button type="button" id="seguirobra">Continuar construindo</button></dialog>`;
+<dialog id="pronto"><h2>Sua casa ficou pronta!</h2><p></p><button type="button" class="ok" id="passear">Passear pela casa</button><button type="button" id="seguinte">Próxima fase</button><button type="button" id="voltardicas">Seguir as dicas</button><button type="button" id="seguirobra">Continuar construindo</button><button type="button" data-i="inicio">Início</button></dialog>`;
 
   function confete() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -37,7 +37,7 @@
   // chamar antes de Motor.criar: diz com que peças a fase abre e onde ela se salva
   function preparar(n, FASE) {
     const q = new URLSearchParams(location.search), GUARDA = `${RAIZ}fase:${n}`, MODO = `${ULTIMO}:${n}`, ID = `jeito-${n}`;
-    const robo = window.parent !== window || q.has('live') || (navigator.webdriver && !q.has('cartao')); // live, filmagem e testes automáticos: abre direto, como sempre abriu
+    const robo = window.parent !== window || q.has('live') || (navigator.webdriver && !q.has('cartao') && !Inicio.aberto()); // live, filmagem e testes automáticos: abre direto, como sempre abriu
     const json = k => { try { return JSON.parse(pega(k)); } catch { return null; } };
     const daFase = () => { const c = json(GUARDA), boa = Array.isArray(c) && c.every(Galeria.boa); return { pecas: boa ? conserta(n, c) : [], pisos: boa ? Galeria.pisosBons(json(GUARDA + ':pisos')) : {}, terra: boa ? Galeria.terraBoa(json(GUARDA + ':terra')) : {}, tintas: boa ? Galeria.lerTintas('fase-' + n) : {} }; };
     const gravaTerra = t => { if (Object.keys(t).length) return grava(GUARDA + ':terra', JSON.stringify(t)); try { localStorage.removeItem(GUARDA + ':terra'); } catch {} return true; };
@@ -59,7 +59,7 @@
     }
 
     const api = {
-      pecas: inicio.pecas, pisos: inicio.pisos, tintas: inicio.tintas || {}, terra: inicio.terra, salvar: (pecas, pisos, tintas, terra) => salvar({ pecas, pisos, tintas, terra }), jeito: () => modo === JEITO, obra: () => modo === JEITO ? obra : null, fila: () => [], pronta: () => false, pegar() {}, sugerir() {}, conferiu() {},
+      pecas: inicio.pecas, pisos: inicio.pisos, tintas: inicio.tintas || {}, terra: inicio.terra, salvar: (pecas, pisos, tintas, terra) => salvar({ pecas, pisos, tintas, terra }), jeito: () => modo === JEITO, obra: () => modo === JEITO ? obra : null, fila: () => [], pronta: () => false, pegar() {}, sugerir() {}, conferiu() {}, entrar() {},
       ligar({ J, GAL, refaz, abrirProjeto, seguir, ultima }) {
         const el = id => document.getElementById(id), cartao = el('cartao'), ops = [...cartao.querySelectorAll('.op')], tela = () => ({ pecas: [...J.mapa.values()].map(crua), pisos: J.pisos(), tintas: J.tintas ? J.tintas() : {}, terra: J.terras ? J.terras() : {} }), risco = J._.ajudas[J._.ajudas.length - 1];
         const pecaVez = document.createElement('button'), fim = document.createElement('button'); let estado = null, quis = null, entregar = false, etapa = -1, quadro = false;
@@ -153,14 +153,17 @@
         fim.onclick = () => {
           if (!salvar(tela(), true)) return naoSalvou(); J.cancelar(); J.cao.festa(); J.mestre.festa(); confete();
           const f = feita(); el('pronto').querySelector('p').textContent = `Ela está em Minhas construções.${f ? '' : ' Pra abrir a próxima fase, siga as dicas: o que já combina com o projeto conta.'}`; el('seguinte').hidden = !f; el('seguinte').textContent = ultima ? 'Ver as fases' : 'Próxima fase'; el('voltardicas').hidden = f;
-          setTimeout(() => { if (modo === JEITO && !document.querySelector('dialog[open]')) el('pronto').showModal(); }, 1700);
+          setTimeout(() => { if (modo === JEITO && !document.querySelector('dialog[open]') && !Inicio.aberto()) el('pronto').showModal(); }, 1700);
         };
         el('passear').onclick = () => { el('pronto').close(); GAL.assistir(false); }; el('seguirobra').onclick = () => el('pronto').close(); el('voltardicas').onclick = () => { el('pronto').close(); irDicas(); }; el('seguinte').onclick = () => { el('pronto').close(); seguir(); };
 
         api.dicas = liga => { if (liga) irDicas(); else aplicar(QUIETO); };
-        if (robo) { aplicar(null); if (!estado.certas) abrirProjeto(); }
-        else if (modo) aplicar(modo, { pegar: modo === DICAS && !filme });
-        else { aplicar(null); if (!J.mapa.size) escolher(); else if (!estado.certas) abrirProjeto(); } // construção de antes desta novidade abre como abria
+        api.entrar = () => {
+          if (robo) { aplicar(null); if (!estado.certas) abrirProjeto(); }
+          else if (modo) aplicar(modo, { pegar: modo === DICAS && !filme });
+          else { aplicar(null); if (!J.mapa.size) escolher(); else if (!estado.certas) abrirProjeto(); } // construção de antes desta novidade abre como abria
+        };
+        if (Inicio.aberto()) aplicar(modo, { pegar: false, lembrar: false }); else api.entrar(); // na tela inicial a obra só aparece; peça na mão e janelas ficam para quando a pessoa entrar
       },
     };
     return api;

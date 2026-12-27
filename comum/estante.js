@@ -70,7 +70,7 @@
     coluna.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.abrir) return mostrar(''); const { t, m } = b.dataset; if (MODO && MODO.fila().length) MODO.pegar(t, +m); else L.escolher(t, +m); };
     el('sugestao').onclick = () => MODO.sugerir();
     addEventListener('resize', () => { proximas(); afasta(); }); J.ouvir(proximas);
-    window.Estante.vai = p => { vendo = ''; L.irParaPagina(p); veu.classList.add('aberto'); desenhar(); }; // para os testes chegarem numa aba
+    window.Estante.fechar = fechar; window.Estante.vai = p => { vendo = ''; L.irParaPagina(p); veu.classList.add('aberto'); desenhar(); }; // para os testes chegarem numa aba
   }
   window.Estante = { ligar, PAGINAS: ListaPecas.PAGINAS, paginaDe: ListaPecas.paginaDe, acoes: ListaPecas.acoes, curto: ListaPecas.curto };
 })();
