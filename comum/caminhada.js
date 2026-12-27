@@ -65,7 +65,7 @@ const Caminhada = (() => {
     }
     return { A, alcapao, moveisEm, niv, piso, tem, vao, borda, pisa, altura, vizinhos, caminhos, volta, ve, salas, grama };
   }
-  function planeja(J, T, { minimo = 20, maximo = 45 } = {}) {
+  function planeja(J, T, { minimo = 20, maximo = 45, vista = null, varanda = true } = {}) { // vista(g): nota de 0 a 1 da paisagem para o lado g; liga o close na janela e o final na varanda
     const M = mundo(J, T), salas = M.salas(); if (!salas.length) return null;
     const chaoFora = []; for (let i = M.A.i0 - 3; i <= M.A.i1 + 3; i++) for (let k = M.A.k0 - 3; k <= M.A.k1 + 3; k++) if (M.pisa(i, k, -1)) chaoFora.push({ i, k, l: -1 }); if (!chaoFora.length) return null;
     const deFora = M.caminhos(chaoFora), semAcesso = []; let paradas = [];
@@ -78,18 +78,27 @@ const Caminhada = (() => {
       if (!achou) semAcesso.push(sala); sala.faltou = falta.size;
     }
     if (!paradas.length) return null;
+    let fimNaVaranda = false; if (vista) { // só entram lugares com vista desimpedida: nada da obra na frente até 5 casas
+      const aberto = (i, k, l, g) => { for (let q = 1; q < 6; q++) { const a = i + DIR[g][0] * q, b = k + DIR[g][1] * q; if (M.tem(`c,${a},${b},${l}`) || M.tem(`c,${a},${b},${l + 1}`) || M.tem(`t,${a},${b},${l + 1}`) || (q > 1 && M.borda(a, b, l, g))) return false; } return true; };
+      const desvia = (n, g, e) => [1, 3].reduce((r, q) => { const w = (g + q) % 4, b = M.borda(n.i, n.k, n.l, w); return r - (b && !/cerca|guarda/.test(b.t) ? DIR[w][e] * 1.2 : 0); }, 0); // parede ao lado: olha um pouco para o lado aberto
+      const olha = (n, g) => ({ n: { ...n, para: [g] }, vis: [{ i: n.i + DIR[g][0] * 3 + desvia(n, g, 0), k: n.k + DIR[g][1] * 3 + desvia(n, g, 1) }], sala: salas[0], extra: true });
+      let jan = null, nj = 0.35, var_ = null, nv = 0.4;
+      for (const s of salas) for (const [i, k] of s.cel) { const n = { i, k, l: s.l }; if (!M.pisa(i, k, s.l) || !deFora.has(nome(n)) || paradas.some(p => nome(p.n) === nome(n))) continue; for (let g = 0; g < 4; g++) { const b = M.borda(i, k, s.l, g); if (!b || !/janela/.test(b.t) || /redonda/.test(b.t) || !aberto(i, k, s.l, g)) continue; const v = vista(g) + s.l * 0.12; if (v > nj) { nj = v; jan = { ...olha(n, g), janela: b }; } } }
+      if (varanda) for (const p of J.mapa.values()) { if (p.l < 0 || !/^c,[^ab]+$/.test(J.chave(p)) || salas.some(s => s.l === p.l && s.cel.some(([a, b]) => a === p.i && b === p.k))) continue; const n = { i: p.i, k: p.k, l: p.l }; if (!M.pisa(n.i, n.k, n.l) || !deFora.has(nome(n))) continue; for (let g = 0; g < 4; g++) { const b = M.borda(n.i, n.k, n.l, g); if (!b ? n.l > 0 : !/cerca|guarda/.test(b.t)) continue; if (!b && ![1, 3].some(e => /cerca|guarda/.test(M.borda(n.i, n.k, n.l, (g + e) % 4)?.t || ''))) continue; if (!aberto(n.i, n.k, n.l, g)) continue; const v = vista(g) + n.l * 0.15 + (b ? 0.1 : 0); if (v > nv) { nv = v; var_ = olha(n, g); } } }
+      if (jan) paradas.push(jan); if (var_) { paradas.push({ ...var_, ultima: true }); fimNaVaranda = true; }
+    }
     // ordem: a parada mais perto, terminando um andar antes de subir
     function rota(ps) {
       const resto = [...ps], ordem = []; let de = deFora, l = 0, nos = null, passos = [];
-      while (resto.length) { let m = null, nt = 1e9; for (const p of resto) { const q = de.get(nome(p.n)); if (!q) continue; const c = q.d + (p.n.l !== l && resto.some(o => o.n.l === l) ? 100 : 0) + Math.abs(p.n.l - l) * 10; if (c < nt) { nt = c; m = p; } } if (!m) { for (const p of resto) if (!semAcesso.includes(p.sala)) semAcesso.push(p.sala); break; }
+      while (resto.length) { let m = null, nt = 1e9; for (const p of resto) { if (p.ultima && resto.length > 1) continue; const q = de.get(nome(p.n)); if (!q) continue; const c = q.d + (p.n.l !== l && resto.some(o => o.n.l === l) ? 100 : 0) + Math.abs(p.n.l - l) * 10; if (c < nt) { nt = c; m = p; } } if (!m) { for (const p of resto) if (!p.extra && !semAcesso.includes(p.sala)) semAcesso.push(p.sala); break; }
         const c = M.volta(de.get(nome(m.n))); passos.push(...(passos.length ? c.slice(1) : c)); passos[passos.length - 1] = { ...passos[passos.length - 1], parada: m }; ordem.push(m); resto.splice(resto.indexOf(m), 1); l = m.n.l; de = M.caminhos([m.n]); }
       return { passos, ordem };
     }
     const salasOk = () => new Set(paradas.map(p => p.sala)); let R, V = 1.45, plano;
     for (;;) { R = rota(paradas); plano = filme(R, V); if (plano.dur <= maximo) break; if (V < 1.85) { V += 0.2; continue; }
-      const conta = s => paradas.filter(p => p.sala === s).length, fraca = paradas.filter(p => conta(p.sala) > 1).sort((a, b) => a.vis.length - b.vis.length)[0]; if (fraca) { paradas = paradas.filter(p => p !== fraca); continue; } break; } // obra enorme passa do máximo em vez de correr
+      const conta = s => paradas.filter(p => !p.extra && p.sala === s).length, fraca = paradas.filter(p => !p.extra && conta(p.sala) > 1).sort((a, b) => a.vis.length - b.vis.length)[0]; if (fraca) { paradas = paradas.filter(p => p !== fraca); continue; } break; } // obra enorme passa do máximo em vez de correr
     if (plano.dur < minimo) plano = filme(R, Math.max(0.95, V * plano.dur / minimo));
-    plano.preparaPortas(); const vistos = new Set(R.ordem.flatMap(p => p.vis)); return { ...plano, salas: salas.length, semAcesso, vistos: vistos.size / salas.reduce((s, q) => s + q.moveis.length, 0) };
+    plano.preparaPortas(); const vistos = new Set(R.ordem.filter(p => !p.extra).flatMap(p => p.vis)); return { ...plano, janela: R.ordem.some(p => !!p.janela), varanda: fimNaVaranda && !!R.ordem.at(-1)?.ultima, salas: salas.length, semAcesso, vistos: vistos.size / salas.reduce((s, q) => s + q.moveis.length, 0) };
 
     function filme({ passos, ordem }, vel) {
       // ---- pontos do trajeto: cruza cada divisa pelo meio e de frente ----
@@ -120,6 +129,11 @@ const Caminhada = (() => {
         for (const m of par) { const e = (arco[j] - m.s) / 1.5, w = macio(1 - Math.abs(e)); if (w <= 0) continue; const o = C[j]; let sx = 0, sz = 0, lo = 0, hi = 0; for (const v of m.p.vis) { const [x, z] = meio(v.i, v.k), D = Math.hypot(x - o[0], z - o[2]) || 1; sx += (x - o[0]) / D; sz += (z - o[2]) / D; } const cen = Math.hypot(sx, sz) > 0.15 ? Math.atan2(sx, sz) : a; for (const v of m.p.vis) { const [x, z] = meio(v.i, v.k), f = curto(Math.atan2(x - o[0], z - o[2]) - cen); lo = Math.min(lo, f); hi = Math.max(hi, f); }
           const abre = entre((hi - lo) / 2 - 30 * G, 0, 50 * G); a += curto(cen + (hi + lo) / 2 + abre * entre(e * 1.6, -1, 1) - a) * w; inc *= 1 - w; }
         rumo.push(j ? rumo[j - 1] + curto(a - rumo[j - 1]) : a); incl.push(inc); }
+      // ---- parede ou móvel alto colado na lente: vira para o lado aberto mais próximo ----
+      const caixa = new Map(), alto = (i, k, l) => { const p = l >= 0 && M.tem(`m,${i},${k},${l}`); if (!p || /escada/.test(p.t)) return null; if (!caixa.has(p)) { const b = new T.Box3().setFromObject(p.obj); caixa.set(p, b.max.y - b.min.y > 1.25 ? b : null); } return caixa.get(p); };
+      const folga = (x, z, l, a) => { const dx = Math.sin(a), dz = Math.cos(a); let i = Math.floor(x / S), k = Math.floor(z / S); for (let d = 0.15; d < 3; d += 0.15) { const X = x + dx * d, Z = z + dz * d, I = Math.floor(X / S), K = Math.floor(Z / S); if (I !== i) { const b = M.borda(i, k, l, I > i ? 1 : 3); if (b && M.vao(b) !== 2 && !/cerca|janela/.test(b.t)) return d; i = I; } if (K !== k) { const b = M.borda(i, k, l, K > k ? 0 : 2); if (b && M.vao(b) !== 2 && !/cerca|janela/.test(b.t)) return d; k = K; } const m = alto(I, K, l); if (m && X > m.min.x && X < m.max.x && Z > m.min.z && Z < m.max.z) return d; } return 3; };
+      const vira = []; for (let j = 0; j < n; j += 6) { const y = C[j][1], l = Math.round((y - F) / H); let dv = 0; if (l >= 0 && Math.abs(y - F - l * H) < 0.15 && !par.some(m => m.p.extra && Math.abs(arco[j] - m.s) < 1)) { const livre = a => Math.min(folga(C[j][0], C[j][2], l, a), folga(C[j][0], C[j][2], l, a - 14 * G) + 0.3, folga(C[j][0], C[j][2], l, a + 14 * G) + 0.3), f0 = livre(rumo[j]); if (f0 < 1.7) { let nt = f0; for (let e = 12; e <= 96; e += 12) for (const s of [1, -1]) { const v = livre(rumo[j] + s * e * G) - e * 0.008 + (vira.length && Math.sign(vira.at(-1)) === s ? 0.25 : 0); if (v > nt + 0.15) { nt = v; dv = s * e * G; } } } } vira.push(dv); }
+      if (vira.some(v => v)) for (let j = 0; j < n; j++) { const c = j / 6; let s = 0, w = 0; for (let e = -4; e <= 4; e++) { const v = vira[Math.round(c) + e]; if (v === undefined) continue; const p = 5 - Math.abs(e); s += v * p; w += p; } rumo[j] += s / w; }
       // ---- tempo: devagar nas paradas, na saída e na chegada; e mais devagar onde o giro passaria do limite ----
       let freio = new Float64Array(n).fill(1), qs;
       for (let volta = 0; volta < 4; volta++) {
@@ -141,6 +155,7 @@ const Caminhada = (() => {
         const grupos = []; for (const q of passagens) { const u = grupos.filter(x => x.p === q.p).pop(); if (u && q.a - u.b < 4.5) { u.b = q.b; u.fica ||= q.fica; } else grupos.push(q); } // volta logo pela mesma porta: ela espera aberta
         for (const q of grupos) { const e = girar(q); e ? eventos.push(e) : sumir.push(q.p); }
         for (const [p, a, b] of naEscada) { const t0 = tDe(a - 1.1) - 1.5; eventos.push({ p, sentido: 1, max: 1, seg: 1.5, t0, t1: tDe(b + 1.1) }); }
+        for (const m of par) if (m.p.janela && J.abre.pode(m.p.janela)) { const p = m.p.janela, u = qs.tt[m.j]; eventos.push({ p, sentido: m.p.n.para[0] === p.r ? 1 : -1, max: 1, seg: 0.9, t0: u - 1.3, t1: u + 1.4 }); } // a janela do close abre para fora
       } else for (const [p] of portas) sumir.push(p);
       function girar({ p, g, a, b, fica }) { // para que lado e quanto a porta abre sem encostar na lente nem nos móveis; null = não tem jeito
         const F = Abre.FOLHAS[p.t]; if (!F) return null; const c = p.obj.position, f = DIR[p.r], longe = g === p.r ? 1 : -1, perto = fica ? 1 : 1.35;
@@ -157,7 +172,7 @@ const Caminhada = (() => {
         return null;
       }
       pecasQueAbrem = [...new Set(eventos.map(e => e.p))].map(p => [p, eventos.filter(e => e.p === p)]); veus = [...new Set(sumir)].map(p => [p, p.obj.position]); }
-      return { dur: qs.dur, giroMax: qs.giro, metros: arco[n - 1], vel, paradas: par.map(m => ({ t: qs.tt[m.j], l: m.p.n.l, moveis: m.p.vis.length })), pontos: qs, eventos, sumir, preparaPortas,
+      return { dur: qs.dur, giroMax: qs.giro, metros: arco[n - 1], vel, paradas: par.map(m => ({ t: qs.tt[m.j], l: m.p.n.l, moveis: m.p.extra ? 0 : m.p.vis.length, que: m.p.janela ? 'janela' : m.p.ultima ? 'varanda' : 'cômodo' })), pontos: qs, eventos, sumir, preparaPortas,
         pose(t) { preparaPortas(); const u = entre(t / qs.dur, 0, 1) * N, f = Math.min(N - 1, u | 0), k = u - f, a = qs[f], b = qs[f + 1], m = e => a[e] + (b[e] - a[e]) * k, v = (b.s - a.s) * N / qs.dur, x = m('x'), z = m('z'), y = m('y') + OLHO + Math.sin(m('s') * 2 * Math.PI / 0.75) * 0.009 * Math.min(1, v), r = m('r'), i = m('i') - 0.13, s = m('s');
           return { o: [x, y, z], a: [x + Math.sin(r), y + i, z + Math.cos(r)], abre: pecasQueAbrem.map(([p, es]) => { let u = 0, s = es[0].sentido; for (const e of es) { const v = abertura(e, t); if (v > u) { u = v; s = e.sentido; } } return [p, u, s]; }), portas: veus.map(([p, c]) => { const d = Math.hypot(c.x - x, c.z - z); return [p, Math.abs(c.y + 1.4 - y) > 1.6 ? 1 : macio((d - 1.1) / 0.9)]; }) }; } };
     }
