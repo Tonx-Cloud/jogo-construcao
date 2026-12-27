@@ -218,6 +218,19 @@
     }
     return '';
   }
+  // o lado certo de cada peça curva, pelo que já está em volta; undefined = tanto faz
+  function giro(p, tem) {
+    const { t, i, k } = p, base = (a, b) => tem(`c,${i + a},${k + b},0`), notas = [];
+    if (t === 'tetoonda' && tem(`d,${i},${k},0`)?.t === 'fundoonda') return tem(`d,${i},${k},0`).r;
+    for (let r = 0; r < 4; r++) {
+      let n = 0;
+      if (t === 'curvaonda') for (const [x, z, a, b] of [[2, -1, 0, 1], [-1, 2, 1, 0]]) { const [u, v] = gira(r, x, z), q = frenteEm(tem, 2 * i + 1 + u, 2 * k + 1 + v), [c, d] = gira(r, a, b); if (q && DIR[q.r][0] === c && DIR[q.r][1] === d) n++; }
+      else if (t === 'tetoonda' || t === 'fundoonda') for (const [x, z, fora] of [[-1, 0, 1], [0, -1, 1], [1, 0, 0], [0, 1, 0]]) { const [a, b] = gira(r, x, z), q = base(a, b); if ((!q || q.t === 'degrau') === !!fora) n++; }
+      else return;
+      notas.push(n);
+    }
+    const m = Math.max(...notas); return m && notas.filter(n => n === m).length === 1 ? notas.indexOf(m) : undefined;
+  }
   // "Cobrir a casa": dois blocos encostados no cômodo, um no anel de fora e nas costas das alas, nada no jardim. livre(i, k) diz se o quadrado aceita terra
   function cobrir(pecas, livre) {
     const tetos = pecas.filter(p => p.t === 'tetoonda' || p.t === 'fundoonda'), alas = pecas.filter(p => p.t === 'curvaonda' || p.t === 'pontaonda'), jardim = new Set(), quer = new Map(); if (!tetos.length) return [];
@@ -233,5 +246,5 @@
     const q = tem(`d,${p.i},${p.k},${p.l}`); if (!q || q.t !== 'fundoonda' || !caixa) return null;
     const w = Math.max(Math.abs(caixa.min.x), Math.abs(caixa.max.x)), D = Math.sqrt(Math.max(0.2, 1.8 ** 2 - w * w)) + caixa.min.z, [a, b] = gira(q.r, 1, 1); return { x: a - a * D * Math.SQRT1_2, z: b - b * D * Math.SQRT1_2, ang: Math.atan2(a, b) };
   }
-  Pecas.encosta = { usa, feitio, falta, ocupa, cobrir, noCanto, controle, gramado, linha, FRENTES, BLOCO, LONGE: 2 };
+  Pecas.encosta = { usa, feitio, falta, ocupa, giro, cobrir, noCanto, controle, gramado, linha, FRENTES, BLOCO, LONGE: 2 };
 })();

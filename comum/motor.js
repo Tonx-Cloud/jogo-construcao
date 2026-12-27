@@ -27,7 +27,7 @@
   const nivelDo = (i, k) => relevo.get(`${i},${k}`) || 0;
   const nivelDe = p => FAMILIA[p.t] === 'p' ? Math.min(nivelDo(p.i, p.k), nivelDo(p.i - 1, p.k), nivelDo(p.i, p.k - 1), nivelDo(p.i - 1, p.k - 1)) : ehBorda(p.t) || ehAnexo(p.t) ? Math.min(nivelDo(p.i, p.k), nivelDo(p.i + DIR[p.r][0], p.k + DIR[p.r][1])) : nivelDo(p.i, p.k);
   const noChaoDireto = t => FAMILIA[t] === 'k' || FAMILIA[t] === 'v' || Pecas.NA_GRAMA.includes(t) || SO_AGUA.includes(t);
-  const vaiNoTerreno = t => BASES.includes(t) || t === 'degrau' || noChaoDireto(t);
+  const vaiNoTerreno = t => BASES.includes(t) || t === 'degrau' || t === 'curvaonda' || t === 'pontaonda' || noChaoDireto(t);
   const subirChave = (c, n) => c.replace(/,(-?\d+)(,[ab])?$/, (_, l, m = '') => `,${+l + n}${m}`);
   function relativo(p, tem) { // null = pode seguir como está
     if (!relevo.size || tem.nivel !== undefined) return null;
@@ -433,7 +433,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     const VERDE = new T.Color(est.verde || '#39d66b'), VERM = new T.Color(est.vermelho || '#ff3b3b');
     let acabamento = 0, api_guia, api_planta;
     let cor = 0; const acabDe = t => { const v = (Pecas.VARIANTES || {})[t]; return v ? cor % v.length : Pecas.ESTRUTURA.includes(t) ? acabamento : 0; };
-    let escolhida = null, revestindo = null, giro = 0, prev = null, tirando = false, pintando = false, marcada = null, tipoFantasma = null;
+    let escolhida = null, revestindo = null, cavando = null, giro = 0, desvio = 0, prev = null, tirando = false, pintando = false, marcada = null, tipoFantasma = null;
     const naLata = {}, corDe = t => naLata[t] || ''; // última cor usada em cada tipo de móvel que está na mão
     const ponteiro = new T.Vector2(0, 0); let temPonteiro = false;
     const ouvintes = [];
@@ -448,7 +448,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     }
     function mostrar() {
       fantasma.visible = !!(escolhida && prev);
-      malha.visible = !!escolhida && vaiNoTerreno(escolhida); // para o resto, o ímã basta
+      malha.visible = !!cavando || (!!escolhida && vaiNoTerreno(escolhida)); // para o resto, o ímã basta
       if (!fantasma.visible) return;
       vestir(escolhida);
       posar(prev, fantasma);
@@ -468,6 +468,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       const a = alvo(p), d = a.distanceTo(cam.position); ray.set(cam.position, a.sub(cam.position).normalize()); ray.far = d - 0.7;
       const h = ray.intersectObjects(casa.children.filter(o => o.visible).map(o => o.children[0]), false).length; ray.far = Infinity; return h > 0;
     }
+    const ladoCerto = (t, i, k, l) => Pecas.encosta ? Pecas.encosta.giro({ t, i, k, l }, tem) : undefined;
     function procurar(sugerir) {
       if (!escolhida) { prev = null; return; }
       const t = escolhida, px = (ponteiro.x + 1) / 2 * innerWidth, py = (1 - ponteiro.y) / 2 * innerHeight;
@@ -480,7 +481,8 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       for (const l of niveis(t)) for (let i = AREA.i0 - volta; i <= AREA.i1 + fim; i++) for (let k = AREA.k0 - volta; k <= AREA.k1 + fim; k++) {
         // no terreno grande, o que está longe do ponteiro nem entra na conta
         if (grande && !sugerir) { const [x, y] = naTela({ t: 'piso', i, k, l, r: 0 }); if (Math.hypot(x - px, y - py) / celPx > limite + 3) continue; }
-        for (const r of borda ? [0, 1, 2, 3] : [giro]) {
+        const certo = ladoCerto(t, i, k, l); // peça que tem um lado certo já vem virada; o botão Girar conta a partir dele
+        for (const r of borda ? [0, 1, 2, 3] : [certo === undefined ? giro : (certo + desvio) % 4]) {
           const p = { t, i, k, l, r, m: acabDe(t), c: corDe(t) };
           if (volta && foraDaArea(p)) continue; const falta = faltaApoio(p, tem); if (falta) continue; // sem apoio nem disputa o ímã
           const [x, y] = naTela(p);
@@ -512,7 +514,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
 
     // no toque não há ponteiro parado em cima do lugar: a peça gira onde está, pulando os giros que não cabem
     function giraNoLugar() {
-      const op = [1, 2, 3].map(n => avaliar({ ...prev, r: (prev.r + n) % 4 })); prev = op.find(p => p.ok) || op[0]; giro = prev.r;
+      const op = [1, 2, 3].map(n => avaliar({ ...prev, r: (prev.r + n) % 4 })); prev = op.find(p => p.ok) || op[0]; if (ladoCerto(prev.t, prev.i, prev.k, prev.l) === undefined) giro = prev.r;
     }
 
     // ---------- projeto da fase: planta no chão, guia e retrato ----------
@@ -569,7 +571,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     function dedoGira() { const v = revestindo !== null || cavando !== null; controles.touches.ONE = v ? null : T.TOUCH.ROTATE; controles.mouseButtons.LEFT = v ? null : T.MOUSE.ROTATE; controles.mouseButtons.RIGHT = v ? T.MOUSE.ROTATE : T.MOUSE.PAN; }
 
     // ---------- terra da colina ----------
-    let cavando = null, passada = null, avisou = ''; // cavando: 1 levanta, -1 abaixa. passada: { quadrado: altura de antes }; cada quadrado muda uma vez por arrasto
+    let passada = null, avisou = ''; // cavando: 1 levanta, -1 abaixa. passada: { quadrado: altura de antes }; cada quadrado muda uma vez por arrasto
     function cavar() {
       ray.setFromCamera(ponteiro, cam); const h = ray.intersectObjects(casa.children.filter(o => o.visible).flatMap(o => o.children.filter(q => q.isMesh)), false)[0], p = h && h.object.parent.userData.peca; let i, k;
       if (p && p.t === 'terra') ({ i, k } = p); else { if (h) { i = Math.floor(h.point.x / S); k = Math.floor(h.point.z / S); } else { if (!ray.ray.intersectPlane(planoChao, v1)) return; i = Math.floor(v1.x / S); k = Math.floor(v1.z / S); } }
@@ -583,7 +585,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       if (!passada) return; const mudou = [...passada].filter(([c, n]) => terraDe(...c.split(',').map(Number)) !== n); passada = null; avisou = ''; if (!mudou.length) return;
       if (desiste) { for (const [c, n] of mudou) aterrar(...c.split(',').map(Number), n); return; } historico.push({ aterrou: mudou }); guardar(); avisar();
     }
-    function modoTerra(n) { const v = cavando === n ? null : n; sairRevestir(); fecharPassada(); tirando = pintando = false; escolhida = null; prev = null; marcar(null); mostrar(); cavando = v; dedoGira(); Som.efeito('toque'); avisar(); }
+    function modoTerra(n) { const v = cavando === n ? null : n; sairRevestir(); fecharPassada(); tirando = pintando = false; escolhida = null; prev = null; marcar(null); cavando = v; mostrar(); dedoGira(); Som.efeito('toque'); avisar(); }
     function cobrirCasa() {
       if (!Pecas.encosta) return 0; const quer = Pecas.encosta.cobrir([...mapa.values()], (i, k) => !semTerra(i, k)), mudou = [];
       for (const [i, k, n] of quer) { const antes = terraDe(i, k); if (antes < n && aterrar(i, k, n)) mudou.push([`${i},${k}`, antes]); } // o que a pessoa já levantou mais alto fica
@@ -598,7 +600,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       ouvir(f) { ouvintes.push(f); f(estado()); },
       escolher(t) {
         if (/^(levantar|abaixar)terra$/.test(t)) return modoTerra(t[0] === 'l' ? 1 : -1); const rv = /^revestir(\d+)$/.exec(t); if (rv) return modoRevestir(+rv[1]); sairRevestir();
-        tirando = pintando = false; marcar(null); escolhida = escolhida === t ? null : t; Som.efeito(escolhida ? 'pegar' : 'toque');
+        tirando = pintando = false; marcar(null); desvio = 0; escolhida = escolhida === t ? null : t; Som.efeito(escolhida ? 'pegar' : 'toque');
         const sugerir = !temPonteiro || toque;
         if (sugerir) { ponteiro.copy(centroLivre()); if (niveis(t)[0] < 0 || BASES.includes(t) || t === 'degrau') ponteiro.y -= 0.24; }
         procurar(sugerir); mostrar(); avisar();
@@ -607,8 +609,9 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       pisos: pisosDe,
       cancelar() { sairRevestir(); escolhida = null; prev = null; tirando = pintando = false; marcar(null); mostrar(); avisar(); },
       apontar(p) { if (escolhida !== p.t) return; giro = p.r; prev = avaliar({ ...p }); mostrar(); avisar(); return prev.motivo; },
-      girar() { if (!escolhida) return; giro = (giro + 1) % 4; Som.efeito('girar'); if (toque && prev) giraNoLugar(); else procurar(!temPonteiro); mostrar(); avisar(); },
+      girar() { if (!escolhida) return; giro = (giro + 1) % 4; desvio = (desvio + 1) % 4; Som.efeito('girar'); if (toque && prev) giraNoLugar(); else procurar(!temPonteiro); mostrar(); avisar(); },
       colocar() {
+        desvio = 0;
         if (tirando) return api.tirarMarcada();
         if (!escolhida || !prev || !prev.ok) { naoDeu(); return avisar({ tremer: true }); }
         const p = { t: prev.t, i: prev.i, k: prev.k, l: prev.l, r: prev.r, m: prev.m, c: pintavel(prev.t) ? corDe(prev.t) : '' }, antiga = tem(chave(p));
