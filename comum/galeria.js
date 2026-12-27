@@ -75,24 +75,24 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
   // chamar antes de Motor.criar: põe os diálogos na página para a interface e os sons acharem
   function preparar() { const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); document.body.insertAdjacentHTML('beforeend', HTML); }
 
-  function ligar({ J, obra, fase }) { // fase = número da fase aberta, ou 0
-    const el = id => document.getElementById(id), abre = d => { if (!d.open) d.showModal(); }, fotoId = fase ? 'fase-' + fase : obra.id, nomeAtual = () => fase ? Fases.FASES[fase - 1].nome : obra.nome;
+  function ligar({ J, obra: livre, fase, jeito = () => null }) { // fase = número da fase aberta, ou 0; jeito() = a obra da pessoa, quando ela constrói na fase do seu jeito
+    const el = id => document.getElementById(id), abre = d => { if (!d.open) d.showModal(); }, daVez = () => fase ? jeito() : livre, fotoId = () => daVez() ? daVez().id : 'fase-' + fase, nomeAtual = () => daVez() ? daVez().nome : Fases.FASES[fase - 1].nome;
     const feitas = () => { const f = json(FEITAS); return Array.isArray(f) ? f.filter(n => Fases.FASES[n - 1]).sort((a, b) => a - b) : []; };
     const paisagem = id => { const n = Fases.FASES.findIndex(f => f.mapa.id === id) + 1, m = mapaDe(id); if (m && !n) return Cenario.capa(m); return `url(mapas/${m ? n : 0}.jpg),linear-gradient(${m ? m.ceu : '#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%'})`; };
-    const titulo = () => { if (!fase) document.querySelector('#menu b').textContent = obra.guardada ? obra.nome : 'Fim de tarde'; }; titulo();
+    const titulo = () => { if (!fase) document.querySelector('#menu b').textContent = livre.guardada ? livre.nome : 'Fim de tarde'; }; titulo();
 
     // ---------- aviso de armazenamento ----------
     const pinta = r => { el('semsalvar').hidden = !r; el('semsalvar').textContent = MOTIVO[r] || ''; for (const d of ['obras', 'nova']) { const p = el(d).querySelector('.ruim'); p.hidden = !r; p.textContent = MOTIVO[r] || ''; } if (!r) titulo(); };
     ouvintes.push(pinta); el('semsalvar').onclick = () => { if (problema === 'cheio') mostrar(); else el('semsalvar').hidden = true; };
 
     // ---------- capa: tirada quando a pessoa para de mexer ----------
-    let vista = J.versao(), suja = J.mapa.size > 0 && !pega(CAPA + fotoId), hora = 0;
+    let vista = J.versao(), suja = J.mapa.size > 0 && !pega(CAPA + fotoId()), hora = 0;
     function fotografar() {
-      if (!suja || vitrine || !J.mapa.size || (fase ? !feitas().includes(fase) : !obra.guardada || obra.apagada)) return; let c; try { c = Passeio.capa(J); } catch (e) { console.error(e); } if (!c) return;
-      suja = false; try { localStorage.setItem(CAPA + fotoId, c); } catch {} // sem espaço para a foto a galeria mostra a paisagem
+      if (!suja || vitrine || !J.mapa.size || (daVez() ? !daVez().guardada || daVez().apagada : !feitas().includes(fase))) return; let c; try { c = Passeio.capa(J); } catch (e) { console.error(e); } if (!c) return;
+      suja = false; try { localStorage.setItem(CAPA + fotoId(), c); } catch {} // sem espaço para a foto a galeria mostra a paisagem
     }
     const agenda = seg => { clearTimeout(hora); hora = setTimeout(() => { const e = J.estado(); if (e.escolhida || e.tirando || Passeio.atual) agenda(2); else fotografar(); }, seg * 1000); };
-    J.ouvir(() => { if (J.versao() !== vista) { vista = J.versao(); suja = true; if (!J.mapa.size) apagaChave(CAPA + fotoId); agenda(2.5); } }); if (suja) agenda(2.5);
+    J.ouvir(() => { if (J.versao() !== vista) { vista = J.versao(); suja = true; if (!J.mapa.size) apagaChave(CAPA + fotoId()); agenda(2.5); } }); if (suja) agenda(2.5);
     addEventListener('pagehide', fotografar);
 
     // ---------- vídeo ----------
@@ -133,19 +133,19 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
     function listar() {
       const todas = lista(), f = feitas();
       el('livres').replaceChildren(...todas.map(o => {
-        const aberta = !fase && o.id === obra.id, viva = aberta ? obra : o, foto = pega(CAPA + o.id);
+        const aberta = o.id === daVez()?.id, viva = aberta ? daVez() : o, foto = pega(CAPA + o.id);
         return cartao({ nome: o.nome, detalhe: `${mapaDe(o.mapa)?.nome || 'Fim de tarde'}, ${quantas(o.pecas.length)}${dia(o.mudou)}`, fundo: foto ? `url(${foto})` : paisagem(o.mapa), aberta,
           abrir: () => aberta ? el('obras').close() : ir(`?livre&obra=${o.id}`), video: o.pecas.length ? () => aberta ? assistir(false) : ir(`?livre&obra=${o.id}&video`) : null,
           opcoes: {
             async renomear() { const n = await perguntar({ titulo: 'Renomear', campo: o.nome, sim: 'Salvar nome' }); if (typeof n !== 'string') return; viva.nome = n; salvar(viva, aberta ? pecasDe() : undefined); titulo(); listar(); },
             duplicar() { const c = { ...viva, id: idNovo(), nome: `${o.nome.slice(0, 32)} (cópia)`, criada: 0, pecas: aberta ? pecasDe() : viva.pecas }; if (salvar(c) && foto) { try { localStorage.setItem(CAPA + c.id, foto); } catch {} } listar(); },
-            async apagar() { if (!await perguntar({ titulo: `Apagar ${o.nome}?`, texto: `${quantas(o.pecas.length)}. Depois de apagar não dá pra recuperar.`, sim: 'Apagar', perigo: true })) return; const devia = problema; /* o que ficou de fora entra agora que abriu espaço */ apagar(viva); avisa(''); if (aberta) { location.search = '?livre'; return; } if (devia) J.salvar(); listar(); },
+            async apagar() { if (!await perguntar({ titulo: `Apagar ${o.nome}?`, texto: `${quantas(o.pecas.length)}. Depois de apagar não dá pra recuperar.`, sim: 'Apagar', perigo: true })) return; const devia = problema; /* o que ficou de fora entra agora que abriu espaço */ apagar(viva); avisa(''); if (aberta) { location.search = fase ? `?fase=${fase}&modo=projeto` : '?livre'; return; } if (devia) J.salvar(); listar(); },
           } });
       }));
       el('semobras').hidden = todas.length + f.length > 0; el('tlivres').hidden = !todas.length; el('tfases').hidden = !f.length;
       el('prontas').replaceChildren(...f.map(n => {
-        const F = Fases.FASES[n - 1], foto = pega(CAPA + 'fase-' + n), aberta = n === fase, ps = json(`${RAIZ}fase:${n}`)?.length || 0;
-        return cartao({ nome: `${n}. ${F.nome}`, detalhe: `${F.mapa.nome}, ${quantas(ps)}`, fundo: foto ? `url(${foto})` : `url(mapas/${n}.jpg),linear-gradient(${F.mapa.ceu})`, aberta, abrir: () => aberta ? el('obras').close() : ir(`?fase=${n}`), video: ps ? () => aberta ? assistir(false) : ir(`?fase=${n}&video`) : null });
+        const F = Fases.FASES[n - 1], foto = pega(CAPA + 'fase-' + n), aberta = n === fase && !daVez(), ps = json(`${RAIZ}fase:${n}`)?.length || 0;
+        return cartao({ nome: `${n}. ${F.nome}`, detalhe: `${F.mapa.nome}, ${quantas(ps)}`, fundo: foto ? `url(${foto})` : `url(mapas/${n}.jpg),linear-gradient(${F.mapa.ceu})`, aberta, abrir: () => aberta ? el('obras').close() : ir(`?fase=${n}&modo=projeto`), video: ps ? () => aberta ? assistir(false) : ir(`?fase=${n}&modo=projeto&video`) : null });
       }));
     }
     const pecasDe = () => [...J.mapa.values()].map(p => [p.t, p.i, p.k, p.l, p.r, p.m || 0]);
@@ -170,5 +170,5 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
     return { mostrar, assistir, fotografar };
   }
 
-  window.Galeria = { daPagina, preparar, ligar, lista, ler, salvar, apagar };
+  window.Galeria = { daPagina, preparar, ligar, lista, ler, nova, idNovo, boa, salvar, apagar };
 })();

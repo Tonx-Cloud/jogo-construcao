@@ -162,6 +162,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/caminhada.js"></script>
 <script src="comum/passeio.js"></script>
 <script src="comum/galeria.js"></script>
+<script src="comum/modo-fase.js"></script>
 <script>
 const T = THREE;
 const estilo = ESTILO;
@@ -170,11 +171,12 @@ const NF = parseInt(new URLSearchParams(location.search).get('fase')) - 1, FASE 
 const OBRA = FASE ? null : Galeria.daPagina(new URLSearchParams(location.search)), LUGAR = OBRA && Pecas.MAPAS.find(m => m.id === OBRA.mapa), MAPA = FASE ? FASE.mapa : LUGAR; // ?livre&obra=<id> ou ?livre&mapa=praia
 if (MAPA) document.body.style.background = `linear-gradient(${MAPA.ceu})`;
 const cores = OBRA ? OBRA.cores : '';
-Galeria.preparar();
+Galeria.preparar(); ModoFase.telas();
+const MODO = FASE ? ModoFase.preparar(NF + 1, FASE) : null;
 const base = Pecas.comPaleta(estilo, FASE ? FASE.paleta : cores);
-try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: [], guarda: `jogo-construcao:fase:${NF + 1}` } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, salvar: ps => Galeria.salvar(OBRA, ps) }); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
+try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: MODO.pecas, salvar: MODO.salvar } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, salvar: ps => Galeria.salvar(OBRA, ps) }); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
 Motor.ligarInterface(J);
-const GAL = Galeria.ligar({ J, obra: OBRA, fase: FASE ? NF + 1 : 0 });
+const GAL = Galeria.ligar({ J, obra: OBRA, fase: FASE ? NF + 1 : 0, jeito: () => MODO && MODO.obra() });
 const musicaDaqui = MAPA ? MAPA.id : 'campo';
 Som.musica(musicaDaqui);
 for (const d of document.querySelectorAll('dialog')) new MutationObserver(() => { if (d.id !== 'venceu') Som.efeito(d.open ? 'abrir' : 'fechar'); if (d.id === 'fases') Som.musica(d.open ? 'menu' : musicaDaqui); }).observe(d, { attributes: true, attributeFilter: ['open'] });
@@ -247,6 +249,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     function conferir() {
       if (J.versao() === versao) return; versao = J.versao();
       estado = Fases.comparar(FASE, J.mapa, J.chave); el('placar').textContent = `${estado.certas} de ${estado.total}`;
+      if (MODO.jeito()) { J.guia(); prontas = -1; venceu = false; return; }
       const atual = estado.etapas.find(e => e.faltam.length);
       J.guia(guia && atual ? atual.faltam : [], guia ? estado.erradas : [], guia ? p => { const q = esperadas.get(J.chave(p)); return !!q && Fases.igual(q, p); } : null);
       const n = estado.etapas.filter(e => !e.faltam.length).length; if (prontas >= 0 && n > prontas && !estado.pronta) { Som.efeito('etapa'); setTimeout(() => Som.voz('orgulho'), 700); } prontas = n;
@@ -259,21 +262,22 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
         if (!feitas.includes(NF + 1)) { feitas.push(NF + 1); try { localStorage.setItem(FEITAS, JSON.stringify(feitas)); } catch {} }
         const ult = NF === Fases.FASES.length - 1; el('venceu').querySelector('p').innerHTML = `${FASE.lugar ? `<b>${FASE.lugar}</b><br>${FASE.curiosidade || ''}<br><br>` : ''}${ult ? 'Você terminou a viagem inteira. Que obra!' : `A fase ${NF + 2} abriu: ${Fases.FASES[NF + 1].nome}.`}`;
         el('proxima').textContent = ult ? 'Ver as fases' : 'Próxima fase';
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let j = 0; j < 46; j++) { const d = document.createElement('i'); d.className = 'confete'; d.style.cssText = `left:${Math.random() * 100}vw;background:${['#ffc46b', '#ff8f9e', '#8fd6e0', '#a9e5b8', '#fff0dc'][j % 5]};animation-delay:${Math.random() * 1.4}s`; document.body.append(d); setTimeout(() => d.remove(), 4600); }
+        ModoFase.confete();
         setTimeout(() => { if (venceu && !el('venceu').open) el('venceu').showModal(); }, 1700); // pode ter apagado peça nesse meio-tempo
       } else if (!estado.pronta) venceu = false;
+      MODO.conferiu(estado);
     }
     J.ouvir(conferir);
     const abrirProjeto = () => { J.cancelar(); dlg.showModal(); lista(); desenhar(); };
     el('verprojeto').onclick = abrirProjeto; el('fecharprojeto').onclick = () => dlg.close();
     let px = null; tela.onpointerdown = e => { px = e.clientX; tela.setPointerCapture(e.pointerId); }; tela.onpointermove = e => { if (px === null) return; girado -= (e.clientX - px) * 0.012; px = e.clientX; desenhar(); }; tela.onpointerup = tela.onpointercancel = () => { px = null; };
     el('dentro').onclick = () => { porDentro = !porDentro; el('dentro').setAttribute('aria-pressed', porDentro); desenhar(); };
-    el('guiar').onclick = () => { guia = !guia; el('guiar').setAttribute('aria-pressed', guia); el('guiar').textContent = guia ? 'Guia ligada' : 'Mostrar guia'; versao = -1; conferir(); };
+    el('guiar').onclick = () => MODO.dicas(!guia);
     el('etapas').onclick = e => { const b = e.target.closest('button'); if (!b) return; dlg.close(); if (Pecas.ESTRUTURA.includes(b.dataset.t)) J.acabar(+b.dataset.m); J.escolher(b.dataset.t); };
     el('proxima').onclick = () => { if (NF === Fases.FASES.length - 1) { el('venceu').close(); mostrarFases(); } else abrirFase(NF + 2); };
     if (NF === Fases.FASES.length - 1) el('adiante').textContent = 'Ver as fases';
     el('adiante').onclick = el('proxima').onclick; el('ficar').onclick = () => el('venceu').close();
-    if (!estado.certas) abrirProjeto();
+    MODO.ligar({ J, GAL, abrirProjeto, ultima: NF === Fases.FASES.length - 1, seguir: el('proxima').onclick, refaz: liga => { guia = liga; el('guiar').setAttribute('aria-pressed', guia); el('guiar').textContent = guia ? 'Guia ligada' : 'Mostrar guia'; el('onde').textContent = `${FASE.mapa.nome}. ${MODO.jeito() ? 'Use só como inspiração, a sua casa pode ser diferente.' : 'Construa uma casa igual a esta, em cima do contorno riscado no chão.'}`; versao = -1; abriu = false; conferir(); } });
   }
   // ---------- apagar por tipo ----------
   { const dlg = el('apagar'), qtd = (n, um, varios) => n === 1 ? `1 ${um}` : `${n} ${varios}`; let alvo = null, escolha = null;
@@ -290,7 +294,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
       const junto = J.caemCom(ps); alvo = [...ps, ...junto]; el('tipos').hidden = !trocar;
       if (trocar) { // na fase o projeto é fixo, então lá só dá para apagar
         const { t } = ps[0], m = ps[0].m || 0, mats = Pecas.ESTRUTURA.includes(t) ? Pecas.ACABAMENTOS.map((a, n) => n).filter(n => n !== m) : [], outras = J.trocasDe(ps); escolha = ps;
-        el('tipos').innerHTML = (mats.length ? `<h3>Trocar o material</h3>${mats.map(n => cartao(t, n, Pecas.ACABAMENTOS[n].nome, Carteira.tem(n) ? 'trocar todas' : 'ainda não é seu, está na loja', `data-mat="${n}"`, !Carteira.tem(n))).join('')}` : '') + (outras.length ? `<h3>Trocar por outra peça</h3>${outras.map(n => cartao(n, Pecas.ESTRUTURA.includes(n) ? m : 0, J.PECAS[n], 'trocar todas que couberem', `data-peca="${n}"`)).join('')}` : '');
+        el('tipos').innerHTML = (mats.length ? `<h3>Trocar o material</h3>${mats.map(n => cartao(t, n, Pecas.ACABAMENTOS[n].nome, FASE || Carteira.tem(n) ? 'trocar todas' : 'ainda não é seu, está na loja', `data-mat="${n}"`, !FASE && !Carteira.tem(n))).join('')}` : '') + (outras.length ? `<h3>Trocar por outra peça</h3>${outras.map(n => cartao(n, Pecas.ESTRUTURA.includes(n) ? m : 0, J.PECAS[n], 'trocar todas que couberem', `data-peca="${n}"`)).join('')}` : '');
       }
       el('apagardiz').textContent = titulo + (junto.length ? ` ${junto.length === 1 ? 'Se apagar, vai junto 1 peça que está apoiada nelas.' : `Se apagar, vão junto ${junto.length} peças que estão apoiadas nelas.`}` : '');
       el('apagarsim').hidden = false; el('apagarsim').textContent = `Apagar ${qtd(alvo.length, 'peça', 'peças')}`; el('apagarnao').textContent = 'Voltar';
@@ -298,7 +302,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     $('apagar').onclick = () => { caixa.close(); J.cancelar(); listar(); dlg.showModal(); };
     el('tipos').onclick = e => { const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.mat || b.dataset.peca) { const n = J.trocarTodas(escolha, b.dataset.mat ? { m: +b.dataset.mat } : { t: b.dataset.peca, m: Pecas.ESTRUTURA.includes(b.dataset.peca) ? escolha[0].m || 0 : 0 }), fica = escolha.length - n; dlg.close(); J.recado(n ? `${qtd(n, 'peça trocada', 'peças trocadas')}.${fica ? ` ${qtd(fica, 'ficou como estava, porque não coube', 'ficaram como estavam, porque não couberam')}.` : ''} Não gostou? Toque em Desfazer.` : 'Essa troca não coube aqui.'); return; }
-      const ps = grupos().find(g => g[0] === b.dataset.c)[1]; perguntar(ps, `${nome(b.dataset.c)}: ${qtd(ps.length, 'peça', 'peças')}.`, !FASE); dlg.scrollTop = 0; };
+      const ps = grupos().find(g => g[0] === b.dataset.c)[1]; perguntar(ps, `${nome(b.dataset.c)}: ${qtd(ps.length, 'peça', 'peças')}.`, !FASE || MODO.jeito()); dlg.scrollTop = 0; };
     el('apagarsim').onclick = () => { if (alvo) { J.apagar(alvo); dlg.close(); } else { perguntar([...J.mapa.values()], 'Apagar a construção inteira e começar do zero?'); dlg.scrollTop = 0; } };
     el('apagarnao').onclick = () => alvo ? listar() : dlg.close();
   }
