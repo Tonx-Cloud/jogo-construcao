@@ -31,7 +31,7 @@ body{font-family:"Averia Serif Libre",serif;font-weight:400;color:var(--lua);bac
 .linha{display:flex;align-items:center;gap:12px}
 .acoes{display:none;gap:8px}
 body:not([data-modo=ver]) .acoes{display:flex}
-body[data-modo=tirar] .girar,body[data-modo=pintar] .girar,body[data-modo=pintar] .acoes .ok{display:none}
+body[data-modo=tirar] .girar,body[data-modo=pintar] .girar,body[data-modo=pintar] .acoes .ok,body[data-modo=revestir] .girar,body[data-modo=revestir] .ok{display:none}
 #corpeca{display:flex;align-items:center;gap:10px;min-height:54px;padding:4px 20px;border-radius:27px;background:#46397c;font-size:18px;font-weight:700}#corpeca[hidden],#cartela[hidden]{display:none}#corpeca i{width:28px;height:28px;border-radius:50%;border:2px solid var(--lua)}#corpeca[aria-expanded=true]{background:var(--lume);color:var(--noite)}
 #cartela{background:var(--noite);border-radius:20px;padding:12px;width:min(440px,94vw)}
 #cartela .topo{display:flex;align-items:center;gap:10px;margin-bottom:10px}#cartela img{width:60px;height:60px;object-fit:contain;flex:none}#cartela .partes{display:flex;flex:1;gap:6px;min-width:0}
@@ -44,9 +44,11 @@ body[data-modo=tirar] .girar,body[data-modo=pintar] .girar,body[data-modo=pintar
 #abrir svg{width:26px;height:26px}
 #adiante{background:#46397c;font-weight:700;font-size:19px;min-height:60px;padding:4px 22px;border-radius:30px}#adiante[hidden],body:not([data-modo=ver]) #adiante{display:none}
 #tipos{display:grid;gap:8px}#tipos[hidden]{display:none}#tipos button{display:flex;align-items:center;gap:10px;min-height:56px;padding:4px 12px;border-radius:12px;background:#46397c;text-align:left}#tipos img{width:48px;height:48px;object-fit:contain}#tipos small{display:block;opacity:.8}#tipos h3{margin:10px 0 0;font-size:16px}#tipos button:disabled{opacity:.55}dialog>.perigo{background:#8f2340;font-weight:700}
-#veu{position:fixed;inset:0;background:#1a1538a6;display:none;place-items:center}
+#veu{position:fixed;inset:0;background:#1a1538a6;display:none;place-items:center;place-content:center;gap:10px}
 #veu.aberto{display:grid}
-#roda{position:relative;width:min(520px,94vw);aspect-ratio:1}
+#paginas{display:flex;gap:6px;width:min(520px,94vw)}#paginas button{flex:1 1 0;min-height:48px;padding:4px;border-radius:14px;background:var(--noite);border:2px solid #6b5fa3;font-size:17px;white-space:nowrap}#paginas [aria-selected=true]{background:var(--lume);border-color:var(--lume);color:var(--noite);font-weight:700}
+#rodapeca{display:flex;gap:8px;width:min(520px,94vw)}#rodapeca[hidden]{display:none}#rodapeca button{flex:1;min-height:48px;border-radius:14px;background:#46397c;font-weight:700}
+#roda{position:relative;width:min(520px,94vw,calc(100dvh - 140px));aspect-ratio:1}
 #veu.aberto #roda{animation:abre .18s ease-out}
 @keyframes abre{from{transform:scale(.86) rotate(-10deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){#veu.aberto #roda{animation:none}}
@@ -55,7 +57,7 @@ body[data-modo=tirar] .girar,body[data-modo=pintar] .girar,body[data-modo=pintar
 #roda path.cat{fill:#46397c}
 #roda path.pag{fill:#2f7f86}
 #roda path:hover{fill:#5b4c96}
-#roda path.sim,#roda path.cat.sim{fill:var(--lume)}
+#roda path.sim,#roda path.cat.sim{fill:var(--lume)}#roda path.vez{stroke:#8fd4ff;stroke-width:1}
 .rot{position:absolute;transform:translate(-50%,-50%);pointer-events:none;text-align:center;font-size:16px;line-height:1.05}
 .rot.sim{color:var(--noite);font-weight:700}
 .rot img{width:56px;height:56px;display:block;margin:auto}.rot:has(img){width:21%;font-size:14px}.rot.cheia:has(img){width:15%;font-size:13px}.rot.cheia img{width:42px;height:42px}
@@ -87,7 +89,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
  .volta{left:12px;top:calc(12px + env(safe-area-inset-top));font-size:21px}
  #fps,#verprojeto{left:12px}
  .ferramentas{right:12px;top:calc(12px + env(safe-area-inset-top))}.ferramentas span{position:absolute;opacity:0;pointer-events:none}.ferramentas button{padding:4px 11px}
- .rot{font-size:12px}.rot img{width:38px;height:38px}.rot:has(img){font-size:12px;width:20%}.rot.cheia:has(img){font-size:10.5px;width:14%}.rot.cheia img{width:30px;height:30px}#centro{font-size:17px}#centro small{font-size:11px}
+ #paginas button{font-size:15px}.rot{font-size:12px}.rot img{width:38px;height:38px}.rot:has(img){font-size:12px;width:20%}.rot.cheia:has(img){font-size:10.5px;width:14%}.rot.cheia img{width:30px;height:30px}.rot.cheia.muita img{width:23px;height:23px}.rot.longa{font-size:11px}#centro{font-size:17px}#centro small{font-size:11px}
  .aviso{font-size:15px}
  body:not([data-modo=ver]) #abrir span{position:absolute;opacity:0;pointer-events:none}
  body:not([data-modo=ver]) #abrir{padding:4px 15px;min-height:52px}
@@ -125,7 +127,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <dialog id="apagar"><h2>Trocar ou apagar peças</h2><p id="apagardiz"></p><div id="tipos"></div><button type="button" id="apagarsim" class="perigo"></button><button type="button" id="apagarnao">Fechar</button></dialog>
 <dialog id="caixa"><h2>Fim de tarde</h2>
   <p id="ajuda"></p>
-  <p>Toque no cachorro pra fazer carinho. Tudo fica salvo sozinho neste aparelho.</p>
+  <p>Sem peça na mão, toque numa porta, janela ou alçapão pra abrir e fechar. Toque no cachorro pra fazer carinho. Tudo fica salvo sozinho neste aparelho.</p>
   <button type="button" data-m="obras">Minhas construções</button>
   <button type="button" data-m="video">Ver o vídeo da construção</button>
   <button type="button" data-m="gravar" hidden>Gravar vídeo em arquivo</button>
@@ -142,12 +144,13 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
   <button type="button" data-m="fps">Mostrar desempenho</button>
   <button type="button" data-m="fechar" class="ok">Fechar</button>
 </dialog>
-<div id="veu" role="dialog" aria-label="Roda de peças"><div id="roda"></div></div>
+<div id="veu" role="dialog" aria-label="Roda de peças"><div id="paginas" role="tablist"></div><div id="roda"></div><div id="rodapeca" hidden></div></div>
 <script src="comum/three.js"></script>
 <script src="comum/pecas.js"></script>
 <script src="comum/mais-pecas.js"></script>
 <script src="comum/pecas-novas.js"></script>
 <script src="comum/pecas-metade.js"></script>
+<script src="comum/pecas-telhados.js"></script>
 <script src="comum/pecas-cidade.js"></script>
 <script src="comum/moveis-comercio.js"></script>
 <script src="comum/moveis-loja.js"></script>
@@ -155,7 +158,10 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/moveis-quarto.js"></script>
 <script src="comum/moveis-orientais.js"></script>
 <script src="comum/moveis-lugares.js"></script>
+<script src="comum/pecas-alcapao.js"></script>
 <script src="comum/materiais.js"></script>
+<script src="comum/revestimentos.js"></script>
+<script src="comum/pecas-ripado.js"></script>
 <script src="comum/paletas.js"></script>
 <script src="comum/cenario.js"></script>
 <script src="comum/cenario-vida.js"></script>
@@ -172,10 +178,15 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/carteira.js"></script>
 <script src="comum/estilo.js"></script>
 <script src="comum/tintas.js"></script>
+<script src="comum/lotes.js"></script>
+<script src="comum/abre.js"></script>
 <script src="comum/motor.js"></script>
 <script src="comum/caminhada.js"></script>
 <script src="comum/passeio.js"></script>
 <script src="comum/galeria.js"></script>
+<script src="comum/modo-fase.js"></script>
+<script src="comum/roda.js"></script>
+<script src="comum/cartela.js"></script>
 <script>
 const T = THREE;
 const estilo = ESTILO;
@@ -184,11 +195,12 @@ const NF = parseInt(new URLSearchParams(location.search).get('fase')) - 1, FASE 
 const OBRA = FASE ? null : Galeria.daPagina(new URLSearchParams(location.search)), LUGAR = OBRA && Pecas.MAPAS.find(m => m.id === OBRA.mapa), MAPA = FASE ? FASE.mapa : LUGAR; // ?livre&obra=<id> ou ?livre&mapa=praia
 if (MAPA) document.body.style.background = `linear-gradient(${MAPA.ceu})`;
 const cores = OBRA ? OBRA.cores : '';
-Galeria.preparar();
+Galeria.preparar(); ModoFase.telas();
+const MODO = FASE ? ModoFase.preparar(NF + 1, FASE) : null;
 const base = Pecas.comPaleta(estilo, FASE ? FASE.paleta : cores);
-try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: [], guarda: `jogo-construcao:fase:${NF + 1}`, tinta: Galeria.tinta('fase-' + (NF + 1), null) } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, salvar: ps => Galeria.salvar(OBRA, ps), tinta: Galeria.tinta(OBRA.id, OBRA) }); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
+try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: MODO.pecas, pisos: MODO.pisos, tintas: MODO.tintas, salvar: MODO.salvar } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, pisos: OBRA.pisos, tintas: OBRA.tintas || {}, salvar: (ps, pisos, tintas) => Galeria.salvar(OBRA, ps, pisos, tintas) }); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
 Motor.ligarInterface(J);
-const GAL = Galeria.ligar({ J, obra: OBRA, fase: FASE ? NF + 1 : 0 });
+const GAL = Galeria.ligar({ J, obra: OBRA, fase: FASE ? NF + 1 : 0, jeito: () => MODO && MODO.obra() });
 const musicaDaqui = MAPA ? MAPA.id : 'campo';
 Som.musica(musicaDaqui);
 for (const d of document.querySelectorAll('dialog')) new MutationObserver(() => { if (d.id !== 'venceu') Som.efeito(d.open ? 'abrir' : 'fechar'); if (d.id === 'fases') Som.musica(d.open ? 'menu' : musicaDaqui); }).observe(d, { attributes: true, attributeFilter: ['open'] });
@@ -249,7 +261,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     dlg.querySelector('h2').textContent = FASE.nome; el('onde').textContent = `${FASE.mapa.nome}. Construa uma casa igual a esta, em cima do contorno riscado no chão.`;
     J.planta(todas.filter(p => J.chave(p)[0] === 'c' && p.l === 0).map(p => [p.i, p.k]));
     // na fase, o móvel já sai no estilo que o projeto pede; quem quiser outro ainda troca no centro da roda
-    const pegar = J.escolher; J.escolher = t => { if ((Pecas.VARIANTES || {})[t]) { const da = todas.filter(p => p.t === t), falta = da.find(p => { const q = J.mapa.get(J.chave(p)); return !q || !Fases.igual(q, p); }) || da[0]; J.variar(falta ? falta.m : 0); } return pegar(t); };
+    const pegar = J.escolher; J.escolher = t => { if ((Pecas.VARIANTES || {})[t] && !MODO.jeito()) { const da = todas.filter(p => p.t === t), falta = da.find(p => { const q = J.mapa.get(J.chave(p)); return !q || !Fases.igual(q, p); }) || da[0]; J.variar(falta ? falta.m : 0); } return pegar(t); };
     const desenhar = () => J.retrato(tela, todas, girado, porDentro, 'p');
     function lista() {
       const atual = estado.etapas.findIndex(e => e.faltam.length);
@@ -263,6 +275,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     function conferir() {
       if (J.versao() === versao) return; versao = J.versao();
       estado = Fases.comparar(FASE, J.mapa, J.chave); el('placar').textContent = `${estado.certas} de ${estado.total}`;
+      if (MODO.jeito()) { J.guia(); prontas = -1; venceu = false; return; }
       const atual = estado.etapas.find(e => e.faltam.length);
       J.guia(guia && atual ? atual.faltam : [], guia ? estado.erradas : [], guia ? p => { const q = esperadas.get(J.chave(p)); return !!q && Fases.igual(q, p); } : null);
       const n = estado.etapas.filter(e => !e.faltam.length).length; if (prontas >= 0 && n > prontas && !estado.pronta) { Som.efeito('etapa'); setTimeout(() => Som.voz('orgulho'), 700); } prontas = n;
@@ -275,21 +288,22 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
         if (!feitas.includes(NF + 1)) { feitas.push(NF + 1); try { localStorage.setItem(FEITAS, JSON.stringify(feitas)); } catch {} }
         const ult = NF === Fases.FASES.length - 1; el('venceu').querySelector('p').innerHTML = `${FASE.lugar ? `<b>${FASE.lugar}</b><br>${FASE.curiosidade || ''}<br><br>` : ''}${ult ? 'Você terminou a viagem inteira. Que obra!' : `A fase ${NF + 2} abriu: ${Fases.FASES[NF + 1].nome}.`}`;
         el('proxima').textContent = ult ? 'Ver as fases' : 'Próxima fase';
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let j = 0; j < 46; j++) { const d = document.createElement('i'); d.className = 'confete'; d.style.cssText = `left:${Math.random() * 100}vw;background:${['#ffc46b', '#ff8f9e', '#8fd6e0', '#a9e5b8', '#fff0dc'][j % 5]};animation-delay:${Math.random() * 1.4}s`; document.body.append(d); setTimeout(() => d.remove(), 4600); }
-        setTimeout(() => el('venceu').showModal(), 1700);
+        ModoFase.confete();
+        setTimeout(() => { if (venceu && !el('venceu').open) el('venceu').showModal(); }, 1700); // pode ter apagado peça nesse meio-tempo
       } else if (!estado.pronta) venceu = false;
+      MODO.conferiu(estado);
     }
     J.ouvir(conferir);
     const abrirProjeto = () => { J.cancelar(); dlg.showModal(); lista(); desenhar(); };
     el('verprojeto').onclick = abrirProjeto; el('fecharprojeto').onclick = () => dlg.close();
     let px = null; tela.onpointerdown = e => { px = e.clientX; tela.setPointerCapture(e.pointerId); }; tela.onpointermove = e => { if (px === null) return; girado -= (e.clientX - px) * 0.012; px = e.clientX; desenhar(); }; tela.onpointerup = tela.onpointercancel = () => { px = null; };
     el('dentro').onclick = () => { porDentro = !porDentro; el('dentro').setAttribute('aria-pressed', porDentro); desenhar(); };
-    el('guiar').onclick = () => { guia = !guia; el('guiar').setAttribute('aria-pressed', guia); el('guiar').textContent = guia ? 'Guia ligada' : 'Mostrar guia'; versao = -1; conferir(); };
-    el('etapas').onclick = e => { const b = e.target.closest('button'); if (!b) return; dlg.close(); if (Pecas.ESTRUTURA.includes(b.dataset.t)) J.acabar(+b.dataset.m); else if ((Pecas.VARIANTES || {})[b.dataset.t]) J.variar(+b.dataset.m); pegar(b.dataset.t); };
+    el('guiar').onclick = () => MODO.dicas(!guia);
+    el('etapas').onclick = e => { const b = e.target.closest('button'); if (!b) return; dlg.close(); if (Pecas.ESTRUTURA.includes(b.dataset.t)) J.acabar(+b.dataset.m); else if ((Pecas.VARIANTES || {})[b.dataset.t]) { J.variar(+b.dataset.m); return pegar(b.dataset.t); } J.escolher(b.dataset.t); };
     el('proxima').onclick = () => { if (NF === Fases.FASES.length - 1) { el('venceu').close(); mostrarFases(); } else abrirFase(NF + 2); };
     if (NF === Fases.FASES.length - 1) el('adiante').textContent = 'Ver as fases';
     el('adiante').onclick = el('proxima').onclick; el('ficar').onclick = () => el('venceu').close();
-    if (!estado.certas) abrirProjeto();
+    MODO.ligar({ J, GAL, abrirProjeto, ultima: NF === Fases.FASES.length - 1, seguir: el('proxima').onclick, refaz: liga => { guia = liga; el('guiar').setAttribute('aria-pressed', guia); el('guiar').textContent = guia ? 'Guia ligada' : 'Mostrar guia'; el('onde').textContent = `${FASE.mapa.nome}. ${MODO.jeito() ? 'Use só como inspiração, a sua casa pode ser diferente.' : 'Construa uma casa igual a esta, em cima do contorno riscado no chão.'}`; versao = -1; abriu = false; conferir(); } });
   }
   // ---------- apagar por tipo ----------
   { const dlg = el('apagar'), qtd = (n, um, varios) => n === 1 ? `1 ${um}` : `${n} ${varios}`; let alvo = null, escolha = null;
@@ -305,8 +319,8 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     const perguntar = (ps, titulo, trocar) => {
       const junto = J.caemCom(ps); alvo = [...ps, ...junto]; el('tipos').hidden = !trocar;
       if (trocar) { // na fase o projeto é fixo, então lá só dá para apagar
-        const { t } = ps[0], m = ps[0].m || 0, mats = Pecas.ESTRUTURA.includes(t) ? Pecas.ACABAMENTOS.map((a, n) => n).filter(n => n !== m) : [], outras = J.trocasDe(ps), cores = ((Pecas.VARIANTES || {})[t] || []).map((v, n) => [v.nome, n]).filter(([, n]) => n !== m); escolha = ps;
-        el('tipos').innerHTML = (cores.length ? `<h3>Trocar a cor ou o estilo</h3>${cores.map(([v, n]) => cartao(t, n, v, 'trocar todas', `data-mat="${n}"`)).join('')}` : '') + (mats.length ? `<h3>Trocar o material</h3>${mats.map(n => cartao(t, n, Pecas.ACABAMENTOS[n].nome, Carteira.tem(n) ? 'trocar todas' : 'ainda não é seu, está na loja', `data-mat="${n}"`, !Carteira.tem(n))).join('')}` : '') + (outras.length ? `<h3>Trocar por outra peça</h3>${outras.map(n => cartao(n, Pecas.ESTRUTURA.includes(n) ? m : 0, J.PECAS[n], 'trocar todas que couberem', `data-peca="${n}"`)).join('')}` : '');
+        const { t } = ps[0], m = ps[0].m || 0, mats = Pecas.ESTRUTURA.includes(t) ? Pecas.ACABAMENTOS.map((a, n) => n).filter(n => n !== m) : [], outras = J.trocasDe(ps), estilos = ((Pecas.VARIANTES || {})[t] || []).map((v, n) => [v.nome, n]).filter(([, n]) => n !== m); escolha = ps;
+        el('tipos').innerHTML = (estilos.length ? `<h3>Trocar o estilo</h3>${estilos.map(([v, n]) => cartao(t, n, v, 'trocar todas', `data-mat="${n}"`)).join('')}` : '') + (mats.length ? `<h3>Trocar o material</h3>${mats.map(n => cartao(t, n, Pecas.ACABAMENTOS[n].nome, FASE || Carteira.tem(n) ? 'trocar todas' : 'ainda não é seu, está na loja', `data-mat="${n}"`, !FASE && !Carteira.tem(n))).join('')}` : '') + (outras.length ? `<h3>Trocar por outra peça</h3>${outras.map(n => cartao(n, Pecas.ESTRUTURA.includes(n) ? m : 0, J.PECAS[n], 'trocar todas que couberem', `data-peca="${n}"`)).join('')}` : '');
       }
       el('apagardiz').textContent = titulo + (junto.length ? ` ${junto.length === 1 ? 'Se apagar, vai junto 1 peça que está apoiada nelas.' : `Se apagar, vão junto ${junto.length} peças que estão apoiadas nelas.`}` : '');
       el('apagarsim').hidden = false; el('apagarsim').textContent = `Apagar ${qtd(alvo.length, 'peça', 'peças')}`; el('apagarnao').textContent = 'Voltar';
@@ -314,7 +328,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     $('apagar').onclick = () => { caixa.close(); J.cancelar(); listar(); dlg.showModal(); };
     el('tipos').onclick = e => { const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.mat || b.dataset.peca) { const n = J.trocarTodas(escolha, b.dataset.mat ? { m: +b.dataset.mat } : { t: b.dataset.peca, m: Pecas.ESTRUTURA.includes(b.dataset.peca) ? escolha[0].m || 0 : 0 }), fica = escolha.length - n; dlg.close(); J.recado(n ? `${qtd(n, 'peça trocada', 'peças trocadas')}.${fica ? ` ${qtd(fica, 'ficou como estava, porque não coube', 'ficaram como estavam, porque não couberam')}.` : ''} Não gostou? Toque em Desfazer.` : 'Essa troca não coube aqui.'); return; }
-      const ps = grupos().find(g => g[0] === b.dataset.c)[1]; perguntar(ps, `${nome(b.dataset.c)}: ${qtd(ps.length, 'peça', 'peças')}.`, !FASE); dlg.scrollTop = 0; };
+      const ps = grupos().find(g => g[0] === b.dataset.c)[1]; perguntar(ps, `${nome(b.dataset.c)}: ${qtd(ps.length, 'peça', 'peças')}.`, !FASE || MODO.jeito()); dlg.scrollTop = 0; };
     el('apagarsim').onclick = () => { if (alvo) { J.apagar(alvo); dlg.close(); } else { perguntar([...J.mapa.values()], 'Apagar a construção inteira e começar do zero?'); dlg.scrollTop = 0; } };
     el('apagarnao').onclick = () => alvo ? listar() : dlg.close();
   }
@@ -336,65 +350,8 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 })();
 
-// cartela: pinta o móvel que está na mão ou o que já está no lugar
-(function () {
-  const $ = id => document.getElementById(id), cartela = $('cartela'), botao = $('corpeca'), latas = cartela.querySelector('.latas'), partes = cartela.querySelector('.partes'), foto = cartela.querySelector('img'), bola = document.createElement('i'); botao.prepend(bola); let parte = 0, tipo = null, aberta = false;
-  latas.innerHTML = Pecas.TINTAS.map(([id, nome, cor]) => `<button type="button" data-id="${id}" aria-label="${nome}" title="${nome}" style="background:${cor}"></button>`).join('');
-  function mostrar(e = J.estado()) {
-    const t = e.pintando ? e.marcada && e.marcada.t : e.escolhida, da = t && J.pintavel(t), m = e.pintando ? e.marcada && (e.marcada.m || 0) : e.prev && (e.prev.m || 0);
-    if (t !== tipo) { tipo = t; parte = 0; if (!e.pintando) aberta = false; }
-    botao.hidden = e.pintando || !da; cartela.hidden = !da || !(e.pintando || aberta); botao.setAttribute('aria-expanded', !cartela.hidden); if (!da) return;
-    const cs = Pecas.Tintas.separa(e.tinta); bola.style.background = Pecas.Tintas.HEX[cs[0]] || 'linear-gradient(135deg,#d9576c 33%,#ffcf6b 33% 66%,#4a6fc0 66%)'; if (cartela.hidden) return;
-    const nomes = Pecas.PARTES_TINTA(t).map((n, j) => [n, j]).filter(([, j]) => Pecas.Tintas.usada(t, m || 0, j)); if (!nomes.some(([, j]) => j === parte)) parte = nomes[0][1]; // há estilo que não tem a segunda parte
-    foto.src = J.miniatura(t, m || 0, e.tinta || ''); partes.innerHTML = nomes.map(([n, j]) => `<button type="button" data-n="${j}" aria-pressed="${j === parte}">${n}</button>`).join('');
-    for (const b of latas.children) b.setAttribute('aria-pressed', b.dataset.id === (cs[parte] || '')); $('cororiginal').disabled = !cs[parte];
-  }
-  botao.onclick = () => { aberta = !aberta; mostrar(); botao.blur(); };
-  partes.onclick = e => { const b = e.target.closest('button'); if (b) { parte = +b.dataset.n; mostrar(); } };
-  latas.onclick = e => { const b = e.target.closest('button'); if (b) { J.tingir(parte, b.dataset.id); b.blur(); } };
-  $('cororiginal').onclick = e => { J.tingir(parte, ''); e.currentTarget.blur(); };
-  J.ouvir(mostrar);
-})();
-
-// roda de peças: anel de dentro escolhe a categoria, anel de fora escolhe a peça
-(function () {
-  const veu = document.getElementById('veu'), roda = document.getElementById('roda'), abrir = document.getElementById('abrir');
-  let cat = 0; const VAR = Pecas.VARIANTES || {}, tons = ps => Math.max(1, ...ps.map(t => (VAR[t] || []).length));
-  const pagDe = c => c.pagina || (c.cidade ? 'Cidade' : 'Casa'), PAGINAS = [...new Set(J.CATEGORIAS.map(pagDe))]; // páginas da roda: casa, cidade, comércio
-  const pt = (r, a) => [50 + Math.sin(a) * r, 50 - Math.cos(a) * r];
-  function fatia(r0, r1, a0, a1) {
-    const g = 0.45, d0 = g / r0, d1 = g / r1, G = a1 - a0 > Math.PI ? 1 : 0, f = p => p.map(n => n.toFixed(2)).join(' ');
-    return `M${f(pt(r0, a0 + d0))} L${f(pt(r1, a0 + d1))} A${r1} ${r1} 0 ${G} 1 ${f(pt(r1, a1 - d1))} L${f(pt(r0, a1 - d0))} A${r0} ${r0} 0 ${G} 0 ${f(pt(r0, a0 + d0))}Z`;
-  }
-  function desenhar() {
-    const cs = J.CATEGORIAS, ps = cs[cat].pecas, esc = J.estado().escolhida; let svg = '', rot = '';
-    const pag = pagDe(cs[cat]), outra = PAGINAS[(PAGINAS.indexOf(pag) + 1) % PAGINAS.length], pagina = cs.map((c, i) => [c.nome, i]).filter(([, i]) => pagDe(cs[i]) === pag); pagina.push([outra, cs.findIndex(c => pagDe(c) === outra)]);
-    pagina.forEach(([nome, i], n) => {
-      const u = 2 * Math.PI / pagina.length, a = n * u, troca = n === pagina.length - 1, [x, y] = pt(24.5, a);
-      svg += `<path class="cat ${troca ? 'pag' : i === cat ? 'sim' : ''}" tabindex="0" role="button" aria-label="${troca ? `Ver peças de ${nome.toLowerCase()}` : nome}" data-c="${i}" d="${fatia(17.5, 31, a - u / 2, a + u / 2)}"/>`;
-      rot += `<div class="rot ${i === cat ? 'sim' : ''}" style="left:${x}%;top:${y}%">${nome}${troca ? ' ›' : ''}</div>`;
-    });
-    ps.forEach((t, i) => {
-      const u = 2 * Math.PI / ps.length, a = i * u, [x, y] = pt(40.5, a);
-      svg += `<path class="${t === esc ? 'sim' : ''}" tabindex="0" role="button" aria-label="${J.PECAS[t]}" data-t="${t}" d="${fatia(32, 50, a - u / 2, a + u / 2)}"/>`;
-      const curto = cs[cat].nome === 'Metade' ? J.PECAS[t].replace(/^Mei[ao] (.)/, (_, l) => l.toUpperCase()) : J.PECAS[t]; // a categoria já diz que é metade
-      rot += `<div class="rot${ps.length > 12 ? ' cheia' : ''}" style="left:${x}%;top:${y}%"><img alt="" src="${J.miniatura(t)}">${curto}</div>`;
-    });
-    roda.innerHTML = `<svg viewBox="0 0 100 100">${svg}</svg>${rot}${ps.some(t => Pecas.ESTRUTURA.includes(t)) ? `<button type="button" id="centro" data-m="1"><small>Acabamento</small>${Pecas.ACABAMENTOS[J.estado().acabamento].nome}<small>toque pra trocar</small></button>` : ps.some(t => VAR[t]) ? `<button type="button" id="centro" data-v="1"><small>Cor e estilo</small>${J.estado().cor + 1} de ${tons(ps)}<small>toque pra trocar</small></button>` : `<div id="centro">${cs[cat].nome}</div>`}`;
-  }
-  const fechar = () => { veu.classList.remove('aberto'); abrir.focus({ preventScroll: true }); abrir.blur(); };
-  abrir.onclick = () => { desenhar(); veu.classList.add('aberto'); };
-  function usar(el) {
-    if (el.closest('[data-m]')) { let m = J.estado().acabamento; do m = (m + 1) % Pecas.ACABAMENTOS.length; while (!FASE && !Carteira.tem(m)); J.acabar(m); desenhar(); } // na fase o material é emprestado
-    else if (el.closest('[data-v]')) { J.variar((J.estado().cor + 1) % tons(J.CATEGORIAS[cat].pecas)); desenhar(); }
-    else if (el.dataset.c) { cat = +el.dataset.c; if (J.estado().cor >= tons(J.CATEGORIAS[cat].pecas)) J.variar(0); desenhar(); }
-    else if (el.dataset.t) { if (J.estado().escolhida !== el.dataset.t) J.escolher(el.dataset.t); fechar(); }
-    else fechar();
-  }
-  veu.addEventListener('click', e => usar(e.target));
-  veu.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); usar(e.target); } });
-  addEventListener('keydown', e => { if (e.key === 'Escape') veu.classList.remove('aberto'); });
-})();
+Cartela.ligar(J);
+Roda.ligar({ J, FASE, MODO });
 </script>
 </body>
 </html>

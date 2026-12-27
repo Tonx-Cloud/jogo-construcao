@@ -80,6 +80,7 @@
     toque: (K, d, t) => { sopro(K, d, t, { f: 2400, q: 1.5, v: 0.1, d: 0.02 }); return tom(K, d, t, { f: entre(600, 640), ate: 520, v: 0.24, d: 0.07, a: 0.002 }); },
     abrir: (K, d, t) => { sopro(K, d, t, { f: 500, ate: 1700, q: 0.9, v: 0.17, a: 0.05, d: 0.18 }); tom(K, d, t + 0.02, { f: 392, v: 0.18, d: 0.14, a: 0.006 }); return tom(K, d, t + 0.08, { f: 587, v: 0.18, d: 0.2, a: 0.006 }); },
     fechar: (K, d, t) => { sopro(K, d, t, { f: 1500, ate: 450, q: 0.9, v: 0.17, a: 0.03, d: 0.17 }); tom(K, d, t + 0.01, { f: 587, v: 0.18, d: 0.12, a: 0.006 }); return tom(K, d, t + 0.07, { f: 392, v: 0.18, d: 0.18, a: 0.006 }); },
+    correr: (K, d, t) => { sopro(K, d, t, { f: 420, ate: 760, q: 1.1, v: 0.16, a: 0.12, d: 0.5 }); sopro(K, d, t + 0.05, { f: 1900, ate: 1500, q: 2.5, v: 0.05, a: 0.1, d: 0.45 }); return tom(K, d, t + 0.62, { f: 210, ate: 150, tipo: 'triangle', v: 0.2, d: 0.09, a: 0.003, corta: 1200 }); }, // folha de madeira no trilho e a batidinha no batente
     etapa: (K, d, t) => { let f = t; [0, 2, 3, 5].forEach((n, i) => { f = sino(K, d, t + i * 0.1, nota(n), 0.24, i === 3 ? 0.95 : 0.4); }); sino(K, K.ecoE, t + 0.3, nota(5), 0.12, 0.6); return f; },
     fase: (K, d, t) => {
       let f = t; [0, 1, 2, 3, 5].forEach((n, i) => { f = sino(K, d, t + i * 0.115, nota(n), 0.2, 0.5); });

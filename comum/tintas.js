@@ -49,9 +49,10 @@
   const fichas = {};
   function ficha(t, m) {
     if (fichas[t + m]) return fichas[t + m];
+    const longe = Pecas.longe; Pecas.longe = false; // a conta é sempre a da peça vista de perto
     const o = new Pecas.Obra(ESTILO), tracos = [], soma = partes[t].map(() => [0, 0]); if (V[t]) o.variante = V[t][m] || V[t][0];
     o.por = function (g, cor, p = {}) { const l = p.luz ? this.luzes : p.vidro ? this.vidros : this.partes; Pecas.Obra.prototype.por.call(this, g, cor, p); const c = new T.Color(cor), n = partes[t].findIndex(q => q.cores.has(c.getHexString())), L = paraLab(c)[0]; if (n >= 0) { const A = area(l[l.length - 1]); soma[n][0] += A * L; soma[n][1] += A; } tracos.push([n, L, paraLab(new T.Color(p.base || cor))[0]]); return this; };
-    FORMAS[t](o); return fichas[t + m] = { tracos, medio: soma.map(([s, a]) => a ? s / a : 0), area: soma.map(q => q[1]) };
+    FORMAS[t](o); Pecas.longe = longe; return fichas[t + m] = { tracos, medio: soma.map(([s, a]) => a ? s / a : 0), area: soma.map(q => q[1]) };
   }
   // c = 'azul', 'azul+mel' ou '+mel' (só a segunda parte). Cor que esta versão não conhece fica como a original e não se perde do save
   const separa = c => String(c || '').split('+'), junta = ids => ids.join('+').replace(/\++$/, '');
@@ -60,7 +61,5 @@
     const tom = (A, L, ref) => { const n = Math.max(0.12, Math.min(0.985, A[0] + (L - ref) * 0.85)), k = Math.min(1, n / A[0]) * (n > 0.9 ? (1 - n) / Math.max(0.02, 1 - Math.min(A[0], 0.9)) : 1); return deLab([n, A[1] * k, A[2] * k]); };
     o.por = function (g, cor, p = {}) { const [n, L, Lb] = tracos[i++] || [-1], A = n >= 0 && alvo[n]; return Pecas.Obra.prototype.por.call(this, g, A ? tom(A, L, medio[n]) : cor, A ? { ...p, base: tom(A, Lb, medio[n]) } : p); };
   }
-  // a geometria pintada usa a mesma forma da original, só o vetor de cor é novo
-  function vestir(geo, pintada) { if (!geo) return null; const g = new T.BufferGeometry(); for (const n of Object.keys(geo.attributes)) g.setAttribute(n, n === 'color' ? pintada.attributes.color : geo.attributes[n]); g.boundingBox = geo.boundingBox; g.boundingSphere = geo.boundingSphere; return g; }
-  Pecas.Tintas = { HEX, separa, junta, ficha, pintar, vestir, valida: c => typeof c === 'string' && /^[a-z0-9]*(\+[a-z0-9]+)?$/.test(c) && c.length < 40, tem: t => !!partes[t], usada: (t, m, n) => ficha(t, m).area[n] > 0 };
+  Pecas.Tintas = { HEX, separa, junta, ficha, pintar, valida: c => typeof c === 'string' && /^[a-z0-9]*(\+[a-z0-9]+)?$/.test(c) && c.length < 40, tem: t => !!partes[t], usada: (t, m, n) => ficha(t, m).area[n] > 0 };
 })();

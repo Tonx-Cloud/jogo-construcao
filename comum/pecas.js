@@ -9,6 +9,65 @@
     return r;
   }
 
+  // caixa arredondada que originou a geometria, no lugar onde ela foi parar: serve para saber o que ficou enterrado dentro dela
+  function acompanha(g, meio, m) {
+    g.solido = { meio, m: m.clone() };
+    g.applyMatrix4 = function (n) { T.BufferGeometry.prototype.applyMatrix4.call(this, n); this.solido.m.premultiply(n); return this; };
+  }
+  // tira o que ninguém vê (triângulo inteiro dentro de outra caixa) e junta vértices repetidos: mesma imagem, muito menos conta na placa
+  function semEnterrados(partes) {
+    const caixas = partes.filter(g => g.solido).map(g => { g.computeBoundingBox(); return { g, b: g.boundingBox, i: g.solido.m.clone().invert().elements, h: g.solido.meio }; });
+    return partes.map(g => {
+      if (!g.boundingBox) g.computeBoundingBox();
+      const perto = caixas.filter(c => c.g !== g && c.b.intersectsBox(g.boundingBox)); if (!perto.length) return g;
+      const p = g.attributes.position.array, fica = [], dentro = (c, j) => {
+        const x = p[j], y = p[j + 1], z = p[j + 2], e = c.i, [a, b, d, r] = c.h;
+        const u = Math.abs(e[0] * x + e[4] * y + e[8] * z + e[12]) - a + r, v = Math.abs(e[1] * x + e[5] * y + e[9] * z + e[13]) - b + r, w = Math.abs(e[2] * x + e[6] * y + e[10] * z + e[14]) - d + r, k = r - 0.002;
+        return u <= k && v <= k && w <= k && Math.max(u, 0) ** 2 + Math.max(v, 0) ** 2 + Math.max(w, 0) ** 2 <= k * k;
+      };
+      for (let i = 0; i < p.length; i += 9) if (!perto.some(c => dentro(c, i) && dentro(c, i + 3) && dentro(c, i + 6))) fica.push(i);
+      return fica.length * 9 === p.length ? g : so(g, fica);
+    }).filter(g => g.attributes.position.count);
+  }
+  const so = (g, fica) => { // fica: onde começa, no vetor, cada triângulo que continua
+    const r = new T.BufferGeometry();
+    for (const k in g.attributes) { const a = g.attributes[k].array, v = new Float32Array(fica.length * 9); fica.forEach((i, j) => v.set(a.subarray(i, i + 9), j * 9)); r.setAttribute(k, new T.BufferAttribute(v, 3)); }
+    return r;
+  };
+  function indexada(g) {
+    if (!g || g.index || g.attributes.suave) return g;
+    const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, n = P.length / 3;
+    let tam = 1; while (tam < n * 2) tam *= 2;
+    const mesa = new Int32Array(tam).fill(-1), chaves = new Int32Array(n * 9), quem = [], ix = new Uint32Array(n), q = new Int32Array(9);
+    for (let i = 0; i < n; i++) {
+      let h = 7; for (let e = 0; e < 3; e++) { q[e] = Math.round(P[i * 3 + e] * 5e3); q[e + 3] = Math.round(N[i * 3 + e] * 200); q[e + 6] = Math.round(C[i * 3 + e] * 500); }
+      for (let e = 0; e < 9; e++) h = Math.imul(h ^ q[e], 0x9E3779B1) ^ (h >>> 15);
+      let c = (h ^ (h >>> 13)) & (tam - 1), u;
+      while ((u = mesa[c]) >= 0) { let e = 0; while (e < 9 && chaves[u * 9 + e] === q[e]) e++; if (e === 9) break; c = (c + 1) & (tam - 1); }
+      if (u < 0) { u = quem.length; mesa[c] = u; chaves.set(q, u * 9); quem.push(i); }
+      ix[i] = u;
+    }
+    const m = quem.length, p2 = new Float32Array(m * 3), n2 = new Int16Array(m * 4), c2 = new Uint16Array(m * 4);
+    quem.forEach((i, j) => { for (let e = 0; e < 3; e++) { p2[j * 3 + e] = P[i * 3 + e]; n2[j * 4 + e] = Math.round(N[i * 3 + e] * 32767); c2[j * 4 + e] = Math.round(Math.min(1, C[i * 3 + e]) * 65535); } c2[j * 4 + 3] = 65535; }); // o quarto valor é a opacidade
+    const r = new T.BufferGeometry(); r.setAttribute('position', new T.BufferAttribute(p2, 3)); r.setAttribute('normal', new T.BufferAttribute(n2, 4, true)); r.setAttribute('color', new T.BufferAttribute(c2, 4, true));
+    r.setIndex(new T.BufferAttribute(m < 65536 ? Uint16Array.from(ix) : ix, 1)); return r;
+  }
+  // telha é um sólido e a barriga dela furava o forro, aparecendo por dentro da casa: o que passa do meio do forro sobe, e o que fica escondido nele sai
+  function apara(o, desde, forro, a, b, cume) { // cume: a telha para na cumeeira, senão a ponta fura o forro da água vizinha
+    for (let j = desde; j < o.partes.length; j++) {
+      const g = o.partes[j], p = g.attributes.position.array, fica = [], alto = (x, z) => forro(Math.max(a, Math.min(b, x)), Math.max(a, Math.min(b, z)));
+      for (let i = 0; i < p.length; i += 9) {
+        let some = 0; for (let v = i; v < i + 9; v += 3) { if (cume && p[v + 2] < a) p[v + 2] = a; const y = alto(p[v], p[v + 2]); if (p[v + 1] < y + 0.125) some++; if (p[v + 1] < y + 0.07) p[v + 1] = y + 0.07; }
+        const x = (p[i] + p[i + 3] + p[i + 6]) / 3, z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
+        if (some < 3 || x < a || x > b || z < a || z > b) fica.push(i);
+      }
+      if (fica.length * 9 < p.length) o.partes[j] = so(g, fica);
+    }
+  }
+
+  // Pecas.longe ligado: a peça sai na versão para ver de longe, em que quina e curva não passam de um ou dois pixels
+  const lados = (n, r) => Pecas.longe ? Math.min(n, 6 + Math.ceil(r * 9)) : n;
+
   class Obra {
     constructor(est) { this.est = est; this.partes = []; this.luzes = []; this.vidros = []; this.brilhos = []; }
 
@@ -46,32 +105,46 @@
         p.setXYZ(i, p.getX(i) + v[0], p.getY(i) + v[1], p.getZ(i) + v[2]);
       }
       if (o.soFora) g = soFrente(g);
+      if (o.solido) acompanha(g, o.solido, m);
       (o.luz ? this.luzes : o.vidro ? this.vidros : this.partes).push(g);
       return this;
     }
     bloco(w, h, d, cor, o = {}) {
+      if (Pecas.longe) return this.por(new T.BoxGeometry(w, h, d), cor, { ...o, solido: [w / 2, h / 2, d / 2, 0.002] });
       const r = Math.min(o.r ?? this.est.raio, Math.min(w, h, d) / 2 * 0.98);
-      return this.por(new T.RoundedBoxGeometry(w, h, d, o.seg ?? this.est.seg, r), cor, o);
+      return this.por(new T.RoundedBoxGeometry(w, h, d, o.seg ?? (r > 0.06 ? this.est.seg : 1), r), cor, { ...o, solido: [w / 2, h / 2, d / 2, r] }); // quina pequena com um chanfro só: a normal é redonda e na tela dá no mesmo
     }
-    cil(r1, r2, h, cor, o = {}) { return this.por(new T.CylinderGeometry(r1, r2, h, o.lados || 18), cor, o); }
-    bola(r, cor, o = {}) { return this.por(new T.SphereGeometry(r, o.lados || 18, Math.round((o.lados || 18) * 0.7)), cor, o); }
+    cil(r1, r2, h, cor, o = {}) { return this.por(new T.CylinderGeometry(r1, r2, h, lados(o.lados || 18, Math.max(r1, r2))), cor, o); }
+    bola(r, cor, o = {}) { const n = lados(o.lados || 18, r); return this.por(new T.SphereGeometry(r, n, Math.round(n * 0.7)), cor, o); }
     // perfil girado em volta do eixo Y: [raio, altura]
     torno(pts, cor, o = {}) {
       if (pts[0][1] > pts[pts.length - 1][1]) pts = [...pts].reverse(); // de baixo pra cima, senão sai do avesso
-      return this.por(new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), o.lados || 22), cor, o);
+      return this.por(new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), lados(o.lados || 22, Math.max(...pts.map(p => p[0])))), cor, o);
     }
     // contorno 2D com espessura, centrado em z
     chapa(pontos, e, cor, o = {}) {
       const sh = new T.Shape(pontos.map(p => new T.Vector2(p[0], p[1])));
       if (o.furo) sh.holes.push(new T.Path(o.furo.map(p => new T.Vector2(p[0], p[1]))));
       const b = Math.min(o.bisel ?? this.est.bisel, e * 0.45);
-      const g = new T.ExtrudeGeometry(sh, { depth: e - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: this.est.seg, curveSegments: 10 });
-      g.translate(0, 0, -(e - 2 * b) / 2);
+      const fundo = Pecas.longe ? e : e - 2 * b, g = new T.ExtrudeGeometry(sh, { depth: fundo, bevelEnabled: !Pecas.longe, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: b > 0.04 ? this.est.seg : 1, curveSegments: 10 });
+      g.translate(0, 0, -fundo / 2);
       return this.por(g, cor, { vinco: 0.9, ...o });
+    }
+    // Parte que se mexe (porta, janela, escada do alçapão). Na montagem comum só etiqueta, e a peça sai igual; em aberta() vira objeto à parte.
+    // cfg: { em: [x, y, z] do eixo, abre: +1 a folha cresce para +x, -1 para -x, 0 mexe própria; graus; pai: número da folha que carrega esta; mexe(grupo, u, sentido) }
+    folha(cfg, fn) {
+      const listas = [this.partes, this.luzes, this.vidros], n = listas.map(l => l.length); fn(this);
+      (this.folhas ||= []).push(cfg); const id = this.folhas.length;
+      listas.forEach((l, q) => { for (const g of l.slice(n[q])) g.userData.folha ||= id; });
+      return this;
+    }
+    aberta() { // { fixo, folhas: [{ cfg, geos }] }
+      const j = a => a.length ? T.mergeGeometries(a) : null, de = id => { const f = l => j(l.filter(g => (g.userData.folha || 0) === id)); return { corpo: f(this.partes), luz: f(this.luzes), vidro: f(this.vidros), brilhos: id ? [] : this.brilhos }; };
+      return { fixo: de(0), folhas: (this.folhas || []).map((cfg, n) => ({ cfg, geos: de(n + 1) })) };
     }
     geos() {
       const j = a => a.length ? T.mergeGeometries(a) : null;
-      return { corpo: j(this.partes), luz: j(this.luzes), vidro: j(this.vidros), brilhos: this.brilhos };
+      return { corpo: j(semEnterrados(this.partes)), luz: j(this.luzes), vidro: j(this.vidros), brilhos: this.brilhos };
     }
   }
 
@@ -84,6 +157,24 @@
     }
     pts.push([w / 2, y0]);
     return pts;
+  }
+  // só o lado x >= corte (s = 1) ou x <= corte (s = -1) de um contorno
+  function metadeDe(pts, s, corte = 0) {
+    const out = []; pts.forEach((a, j) => { const b = pts[(j + 1) % pts.length], u = (a[0] - corte) * s, v = (b[0] - corte) * s; if (u >= 0) out.push(a); if (u * v < 0) out.push([corte, a[1] + (b[1] - a[1]) * u / (u - v)]); });
+    return out.filter((p, j) => { const q = out[(j + 1) % out.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-4; });
+  }
+  // Vidraça que abre. Fechada desenha o que a peça sempre teve (`fechada`); mexendo, vira uma ou duas folhas com caixilho próprio.
+  function vidraca(o, furo, fechada, lados = [-1, 1], barra = 1.18) {
+    if (!o.mexendo) return fechada();
+    const e = o.est, c = e.c, xs = furo.map(p => p[0]), a = Math.min(...xs), b = Math.max(...xs), meio = (a + b) / 2;
+    for (const s of lados) {
+      const pts = lados.length > 1 ? metadeDe(furo, s, meio) : furo, x0 = s < 0 ? a : b, x1 = lados.length > 1 ? meio : a + b - x0, cx = (x0 + x1) / 2, ys = pts.map(p => p[1]), cy = (Math.min(...ys) + Math.max(...ys)) / 2, kx = 1 - 0.1 / Math.abs(x1 - x0), ky = 1 - 0.1 / (Math.max(...ys) - Math.min(...ys));
+      o.folha({ em: [x0, 0, e.esp / 2 + 0.05], abre: -s, graus: 100 }, () => {
+        o.chapa(pts, 0.05, c.vidro, { luz: e.acesa, bisel: 0.005, base: c.vidro2 });
+        o.chapa(pts, 0.1, c.moldura, { bisel: 0.015, furo: pts.map(([x, y]) => [cx + (x - cx) * kx, cy + (y - cy) * ky]) });
+        o.bloco(Math.abs(x1 - x0) * 0.94, 0.06, 0.11, c.moldura, { x: cx, y: barra, r: 0.02, seg: 1 });
+      });
+    }
   }
   const roda = (r, y, n = 28) => Array.from({ length: n }, (_, i) => [Math.cos(i / n * 2 * Math.PI) * r, y + Math.sin(i / n * 2 * Math.PI) * r]);
 
@@ -116,6 +207,29 @@
     return a.concat(b.reverse());
   }
 
+  // ---------- escada: 12 degraus de 18 cm por 17 cm, da largura do vão da porta ----------
+  const LARGA = 1.1, DEGRAUS = 12, FUNDO = 2 / DEGRAUS, retangulo = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+  const degraus = fn => { for (let j = 0; j < DEGRAUS; j++) fn((j + 1) * H / DEGRAUS, 1 - (j + 0.5) * FUNDO, j); }; // y de cima do degrau e meio do fundo
+  function corrimao(o, cor = o.est.c.cerca, cor2 = o.est.c.cerca2) { // um de cada lado, acompanhando a subida
+    const barra = (x, z, y0, y1, e, k) => o.por(new T.BoxGeometry(e, y1 - y0, e), k, { x, y: (y0 + y1) / 2, z }), piso = z => (1 - z) / 2 * H;
+    for (const s of [-1, 1]) {
+      const x = s * (LARGA / 2 - 0.05), sobe = u => (u + 1) / 2 * H;
+      o.chapa([[-0.97, sobe(-0.97) + 0.72], [0.97, sobe(0.97) + 0.72], [0.97, sobe(0.97) + 0.81], [-0.97, sobe(-0.97) + 0.81]], 0.08, cor, { x, ry: Math.PI / 2, bisel: 0.025 });
+      for (const z of [0.93, -0.93]) o.chapa(retangulo(0.12, 0.84), 0.12, cor, { x, y: piso(z) + 0.44, z, bisel: 0.03 });
+      for (const z of [0.56, 0.19, -0.19, -0.56]) barra(x, z, piso(z) + 0.02, piso(z) + 0.78, 0.055, cor2);
+    }
+  }
+  // quando há piso ao lado, no andar de cima: borda de cada lado do vão e guarda-corpo em volta, com a saída livre
+  function vaoEscada(o) {
+    const c = o.est.c, e = LARGA / 2 + 0.05, w = 1 - e, pau = (w, h, d, x, y, z, cor = c.cerca) => o.por(new T.BoxGeometry(w, h, d), cor, { x, y, z });
+    for (const s of [-1, 1]) {
+      const x = s * (e + 0.05); o.chapa(retangulo(w, 0.13), 2, c.piso, { x: s * (e + w / 2), y: H - 0.065, bisel: 0.03 });
+      pau(0.07, 0.07, 1.86, x, H + 0.72, 0.01); for (const z of [0.93, -0.9]) pau(0.1, 0.78, 0.1, x, H + 0.38, z);
+      for (const z of [0.56, 0.19, -0.19, -0.56]) pau(0.05, 0.7, 0.05, x, H + 0.35, z, c.cerca2);
+    }
+    pau(2 * e, 0.07, 0.07, 0, H + 0.72, 0.93); pau(2 * e, 0.13, 0.1, 0, H - 0.065, 0.95, c.piso); for (const x of [-0.3, 0, 0.3]) pau(0.05, 0.7, 0.05, x, H + 0.35, 0.93, c.cerca2);
+  }
+
   const FORMAS = {
     fundacao(o) {
       const e = o.est, c = e.c;
@@ -146,8 +260,10 @@
       const fora = e.janelaRedonda ? roda(0.66, 1.18) : vao(1.18, 1.2, e.arco[0] + 0.05, e.arco[1], 0.62);
       o.chapa(retParede(), e.esp, c.parede, { furo, base: c.parede2 });
       o.chapa(fora, e.esp + 0.14, c.moldura, { bisel: Math.min(e.bisel, 0.04), furo: furo.map(([x, y]) => [x * 0.95, 1.18 + (y - 1.18) * 0.95]) });
-      o.chapa(furo, 0.06, c.vidro, { luz: e.acesa, bisel: 0.01, base: c.vidro2, soFora: e.acesa }); // de fora o vidro brilha; de dentro ele some e a paisagem aparece
-      o.bloco(0.07, 1.0, 0.13, c.moldura, { y: 1.18, r: 0.03 }).bloco(0.94, 0.07, 0.13, c.moldura, { y: 1.18, r: 0.03 });
+      vidraca(o, furo, () => {
+        o.chapa(furo, 0.06, c.vidro, { luz: e.acesa, bisel: 0.01, base: c.vidro2, soFora: e.acesa }); // de fora o vidro brilha; de dentro ele some e a paisagem aparece
+        o.bloco(0.07, 1.0, 0.13, c.moldura, { y: 1.18, r: 0.03 }).bloco(0.94, 0.07, 0.13, c.moldura, { y: 1.18, r: 0.03 });
+      });
       for (const z of [1, -1]) o.bloco(1.26, 0.1, 0.2, c.moldura2, { y: 0.6, z: z * (e.esp / 2 + 0.08), r: 0.04 });
       if (e.floreira) {
         o.bloco(1.0, 0.2, 0.22, c.moldura2, { y: 0.46, z: e.esp / 2 + 0.15, r: 0.06 });
@@ -162,12 +278,14 @@
       const dentro = vao(1.0, 1.78, ry, n), fora = vao(1.24, 1.9, ry + 0.08, n);
       o.chapa([[-0.97, 0], ...dentro, [0.97, 0], [0.97, H], [-0.97, H]], e.esp, c.parede, { base: c.parede2 });
       o.chapa([...fora, ...dentro.map(([x, y]) => [x * 0.97, y - 0.02]).reverse()], e.esp + 0.16, c.moldura, { bisel: Math.min(e.bisel, 0.04) });
-      o.chapa(vao(0.98, 1.76, ry, n), 0.13, c.porta, { base: c.porta2 });
-      for (const z of [1, -1]) {
-        for (const x of [-0.17, 0.17]) o.bloco(0.035, 1.2, 0.03, c.porta2, { x, y: 0.7, z: z * 0.07, r: 0.012 });
-        o.chapa(roda(0.17, 1.32, 20), 0.05, c.vidro, { z: z * 0.07, luz: e.acesa, bisel: 0.01 });
-        o.bola(0.065, c.metal, { x: 0.35, y: 0.82, z: z * 0.12, lados: 12 });
-      }
+      o.folha({ em: [-0.49, 0, 0.065], abre: 1, graus: 96 }, () => { // a maçaneta fica do outro lado do eixo
+        o.chapa(vao(0.98, 1.76, ry, n), 0.13, c.porta, { base: c.porta2 });
+        for (const z of [1, -1]) {
+          for (const x of [-0.17, 0.17]) o.bloco(0.035, 1.2, 0.03, c.porta2, { x, y: 0.7, z: z * 0.07, r: 0.012 });
+          o.chapa(roda(0.17, 1.32, 20), 0.05, c.vidro, { z: z * 0.07, luz: e.acesa, bisel: 0.01 });
+          o.bola(0.065, c.metal, { x: 0.35, y: 0.82, z: z * 0.12, lados: 12 });
+        }
+      });
       if (e.acesa) o.brilhos.push([0, 1.32, 0.3, 1]);
       for (const x of [-1, 1]) o.bloco(0.4, 0.16, e.esp + 0.08, c.rodape, { x: x * 0.74, y: 0.09 });
       postes(o, H);
@@ -183,7 +301,7 @@
     telhado(o) {
       const e = o.est, c = e.c;
       o.chapa(faixaTelhado(e, 0.04, 0.13), 2, c.beiral2, { ry: -Math.PI / 2, bisel: 0.01 });
-      const nf = e.fiadas, nc = e.colunas, passo = (1 - PONTA) / nf;
+      const n = o.partes.length, nf = e.fiadas, nc = e.colunas, passo = (1 - PONTA) / nf;
       for (let f = 0; f < nf; f++) {
         const s = PONTA + (f + 0.5) * passo, ds = 0.02;
         const ang = Math.atan2(curva(e, s + ds) - curva(e, s - ds), 4 * ds);
@@ -193,6 +311,7 @@
           e.telha(o, larg, comp, cor, { x: -1 + (k + 0.5) * larg, y: curva(e, s) + 0.17, z: 1 - 2 * s, rx: ang - 0.09 }, f);
         }
       }
+      if (!e.transparente) apara(o, n, (x, z) => curva(e, (1 - z) / 2), -1, 1 - 2 * PONTA, true);
       o.cil(0.17, 0.17, 2, c.cumeeira, { y: R + 0.2, z: -1, rz: Math.PI / 2, lados: 14 });
     },
     chamine(o) {
@@ -217,9 +336,9 @@
       for (let j = 0; j < 4; j++) o.bloco(0.14, 0.6, 0.09, c.cerca, { x: -0.6 + j * 0.4, y: 0.44, r: 0.045 });
     },
     escada(o) {
-      const c = o.est.c, n = 8;
-      for (const x of [-0.78, 0.78]) o.chapa([[-1, 0], [-0.7, 0], [1, H - 0.32], [1, H - 0.02], [-1, 0.2]], 0.14, c.viga2, { x, ry: Math.PI / 2 });
-      for (let j = 0; j < n; j++) o.bloco(1.66, 0.13, 0.33, j % 2 ? c.piso : c.piso2, { y: (j + 1) * H / n - 0.05, z: 1 - (j + 0.5) * 2 / n, r: 0.05 });
+      const c = o.est.c;
+      for (const x of [-1, 1]) o.chapa([[-1, 0], [-0.76, 0], [1, H - 0.27], [1, H - 0.02], [-1, 0.15]], 0.1, c.viga2, { x: x * (LARGA / 2 - 0.07), ry: Math.PI / 2, bisel: 0.03 });
+      degraus((y, z, j) => o.chapa(retangulo(LARGA, 0.1), FUNDO + 0.05, j % 2 ? c.piso : c.piso2, { y: y - 0.05, z, bisel: 0.03 })); corrimao(o);
     },
     degrau(o) {
       const c = o.est.c;
@@ -308,7 +427,7 @@
   p('cama', 0, 0, 0, 0); p('estante', 1, 0, 0, 0); p('mesa', 2, 0, 0, 0); p('tapete', 1, 1, 0, 0); p('luminaria', 2, 1, 0, 0);
   p('banco', 0, 2, 0, 0); p('planta', 2, 2, 0, 0);
 
-  window.Pecas = { S, H, F, R, Obra, FORMAS, PECAS, CATEGORIAS, CASA, curva, PONTA, vao, postes, acabamentoParede };
+  window.Pecas = { ESCADA: { larga: LARGA, degraus: DEGRAUS, fundo: FUNDO }, degraus, corrimao, vaoEscada, S, H, F, R, Obra, FORMAS, PECAS, CATEGORIAS, CASA, curva, PONTA, vao, metadeDe, vidraca, postes, acabamentoParede, apara, enxuga: q => ({ ...q, corpo: indexada(q.corpo), luz: indexada(q.luz), vidro: indexada(q.vidro) }) };
 })();
 // posições da paisagem, iguais nos três estilos: [x, z, tamanho]
 Pecas.PAISAGEM = {
