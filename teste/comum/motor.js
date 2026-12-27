@@ -525,6 +525,7 @@
       },
       revestir(c, n) { const p = tem(typeof c === 'string' ? c : chave(c)); if (!p || !vestirPiso(p, n)) return false; guardar(); mudouSombra(); avisar(); return true; }, // para a filmagem e as fases
       pisos: pisosDe,
+      folga(baixo = 0, lado = 0) { folgaAlvo = [baixo, lado]; if (semMovimento) { folga = [...folgaAlvo]; enquadrar(); } }, // painel aberto embaixo ou na direita: a vista se afasta dele, sem mudar a distância da câmera
       cancelar() { sairRevestir(); escolhida = null; prev = null; tirando = false; marcar(null); mostrar(); avisar(); },
       apontar(p) { if (escolhida !== p.t) return; giro = p.r; prev = avaliar({ ...p }); mostrar(); avisar(); return prev.motivo; },
       girar() { if (!escolhida) return; giro = (giro + 1) % 4; Som.efeito('girar'); if (toque && prev) giraNoLugar(); else procurar(!temPonteiro); mostrar(); avisar(); },
@@ -651,13 +652,14 @@
     controles.enableDamping = true; controles.dampingFactor = 0.08; controles.maxPolarAngle = 1.42; controles.minPolarAngle = 0.25; controles.screenSpacePanning = false; controles.enablePan = toque || ESCALA > 1;
     controles.target.copy(CENTRO);
     let margens = { cima: 0, baixo: 0, esq: 0, dir: 0 };
-    let ultimaDist = 0;
+    let ultimaDist = 0, folga = [0, 0], folgaAlvo = [0, 0];
+    const enquadrar = () => cam.setViewOffset(innerWidth, innerHeight, (Math.max(margens.dir, folga[1]) - margens.esq) / 2, (Math.max(margens.baixo, folga[0]) - margens.cima) / 2, innerWidth, innerHeight);
     function medidas() {
       if (api.aoMedir) api.aoMedir(true); // o passeio devolve a câmera do jogo antes da conta e a retoma depois
       const w = innerWidth, h = innerHeight; margens = { cima: 0, baixo: 0, esq: 0, dir: 0, ...(est.margens ? est.margens(w, h) : {}) };
       rend.setPixelRatio(Math.min(devicePixelRatio, window.Cenario ? Cenario.nitidez() : 2)); rend.setSize(w, h);
       cam.aspect = w / h;
-      cam.setViewOffset(w, h, (margens.dir - margens.esq) / 2, (margens.baixo - margens.cima) / 2, w, h);
+      enquadrar();
       const tan = Math.tan(cam.fov * Math.PI / 360), lh = (h - margens.cima - margens.baixo) / h, lw = (w - margens.esq - margens.dir) / w;
       const d = Math.max(4.3 / (tan * lh), 5.9 / (tan * cam.aspect * lw));
       const dir = cam.position.lengthSq() ? cam.position.clone().sub(controles.target) : new T.Vector3(...est.olhar);
@@ -787,6 +789,7 @@
       if (anima) anima(semMovimento ? 0 : agora / 1000, cam);
       mestre.quadro(agora / 1000, naMao(), marcada ? alvo(marcada) : null);
       cao.quadro(agora / 1000, escolhida && prev ? alvo(prev) : null);
+      if (!api.filmando && folga.some((v, n) => v !== folgaAlvo[n])) { folga = folga.map((v, n) => Math.abs(folgaAlvo[n] - v) < 1 ? folgaAlvo[n] : v + (folgaAlvo[n] - v) * 0.18); enquadrar(); }
       controles.update(); refazFotos();
       // girando em volta da casa a câmera pode entrar num morro: ela passa por cima, só neste quadro
       const y = cam.position.y, piso = est.longe && window.Cenario && !api.filmando ? Cenario.altura(cam.position.x, cam.position.z) + 1.8 : -1e3;

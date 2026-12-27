@@ -71,7 +71,7 @@
         const daVez = () => { const e = estado.etapas.find(x => x.faltam.length), dela = quis && proxima(todas().filter(p => mesma(p, quis)), null, J); if (!dela) quis = null; return dela || (e && proxima(e.faltam, naMao(), J)); };
         let figura = '', proximas = [];
         function mostraVez() { // botão grande do rodapé e coluna da direita, com o desenho da peça que vão entregar
-          const e = estado && estado.etapas.find(x => x.faltam.length); pecaVez.hidden = !e || !(modo === DICAS || (modo === null && !robo)); // modo nulo = casa começada antes desta novidade
+          const e = estado && estado.etapas.find(x => x.faltam.length); pecaVez.hidden = !e || modo === JEITO || robo; // nos outros caminhos, tocar nele liga as dicas
           if (pecaVez.hidden) { figura = ''; proximas = []; return; }
           const mao = naMao(), chave = [J.versao(), mao && mao.t, mao && mao.m, quis && quis.t].join(); if (chave === figura) return; figura = chave; // este aviso chega a cada movimento do mouse
           const p = daVez() || e.faltam[0]; pecaVez.firstElementChild.src = J.miniatura(p.t, p.m || 0); pecaVez.querySelector('b').textContent = J.PECAS[p.t]; pecaVez.setAttribute('aria-label', `Peça da vez: ${J.PECAS[p.t]}`);
