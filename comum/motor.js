@@ -42,6 +42,7 @@
   const sobe = q => ['escada', 'meiaescada', 'meiaescadadir'].includes(q.t);
   function chave(p) {
     const { t, i, k, l, r } = p, m = metade(t);
+    if (FAMILIA[t] === 'v') return `${l < 0 ? 'v' : 'm'},${i},${k},${l}`; // na rua tem vaga própria, em cima da calçada; dentro de casa é um móvel
     if (ehBorda(t)) return chaveBorda(i, k, l, r) + (m ? naBorda(p) === 1 ? ',a' : ',b' : '');
     return ehAnexo(t) ? 'a' + chaveBorda(i, k, l, r) : `${FAMILIA[t] || 'm'},${i},${k},${l}${m ? lado(p) > 1 ? ',a' : ',b' : ''}`;
   }
@@ -50,6 +51,7 @@
     const v = new T.Vector3((p.i + 0.5) * S, alturaNivel(p.l), (p.k + 0.5) * S);
     if (BASES.includes(p.t) || p.t === 'degrau') v.y = folgaChao;
     if (FAMILIA[p.t] === 'p') v.set(p.i * S, v.y, p.k * S);
+    if (p.l < 0 && FAMILIA[p.t] === 'v') v.y = agua.has(`${p.i},${p.k}`) ? 0.12 : 0.05; // piso da ponte, piso da rua
     if (ehBorda(p.t) || ehAnexo(p.t)) { v.x += DIR[p.r][0]; v.z += DIR[p.r][1]; }
     return v;
   }
@@ -85,6 +87,7 @@
     const paredeEm = (a, b, n, g) => juntas(tem, chaveBorda(a, b, n, g)).reduce((s, q) => PAREDES.includes(q.t) ? s | naBorda(q) : s, 0);
     const pilarEm = (a, b, n) => tem(`p,${a},${b},${n}`);
     const noChao = l < 0 || (l === 0 && FAMILIA[t] === 'c'), molhado = agua.has(`${i},${k}`);
+    if (l < 0 && molhado && FAMILIA[t] === 'v' && tem(`k,${i},${k},-1`)?.t === 'ponte') return '';
     if (noChao && SO_AGUA.includes(t) !== molhado) return molhado ? 'aqui é água. Use palafita, casco ou ponte' : 'essa peça vai na água';
     if (BASES.includes(t)) return '';
     if (t === 'degrau') return pisoEm(i - DIR[r][0], k - DIR[r][1], 0, r) === 3 ? '' : 'o degrau precisa encostar numa fundação. Tente girar';
@@ -145,11 +148,13 @@
   function ocupado(p, tem) {
     const { t, i, k, l, r } = p, q0 = tem(chave(p));
     if (q0) { if (podeTrocar(p, q0)) return ''; return 'já tem peça nesse lugar'; }
-    const movel = !ehBorda(t) && !FAMILIA[t], naCelula = (f, n) => juntas(tem, `${f},${i},${k},${n}`), d = tem(`d,${i},${k},${l}`), n = tem(`n,${i},${k},${l}`);
+    const movel = !ehBorda(t) && (!FAMILIA[t] || FAMILIA[t] === 'v'), naCelula = (f, n) => juntas(tem, `${f},${i},${k},${n}`), d = tem(`d,${i},${k},${l}`), n = tem(`n,${i},${k},${l}`);
     if (ehBorda(t) ? juntas(tem, chaveBorda(i, k, l, r)).some(q => naBorda(q) & naBorda(p)) : movel && naCelula('m', l).some(q => colide(p, q))) return 'já tem peça nesse lugar';
     if ((FAMILIA[t] === 'c' || ehCobertura(t)) && naCelula(FAMILIA[t], l).some(q => colide(p, q))) return lado(p) >= 0 && !tem(`${FAMILIA[t]},${i},${k},${l}`) ? 'não fecha com a outra metade. Tente girar' : 'já tem peça nesse lugar';
     if (l < 1 && (l < 0 || FAMILIA[t] === 'c')) {
       for (const [x, z, nome] of obstaculos) if (Math.floor(x / S) === i && Math.floor(z / S) === k) return nome;
+      if (l < 0 && FAMILIA[t] === 'v') return tem(`m,${i},${k},-1`) ? 'tem um enfeite no jardim nesse lugar' : '';
+      if (FAMILIA[t] !== 'k' && tem(`v,${i},${k},-1`)) return `tem ${PECAS[tem(`v,${i},${k},-1`).t].toLowerCase()} nesse lugar`;
       if (l < 0 && tem(`${FAMILIA[t] === 'k' ? 'm' : 'k'},${i},${k},-1`)) return FAMILIA[t] === 'k' ? 'tem um enfeite no jardim nesse lugar' : 'tem calçada nesse lugar';
       if (l === 0 && tem(`k,${i},${k},-1`)) return 'tem calçada nesse lugar';
       if (l === 0 && tem(`m,${i},${k},-1`)) return 'tem um enfeite no jardim nesse lugar';
