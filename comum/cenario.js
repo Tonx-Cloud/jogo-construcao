@@ -38,6 +38,15 @@ vec4 nevoa(vec3 w) {
   float s = pow(max(0., dot(p / max(r, .01), normalize(uSol.xz))), 5.);
   return vec4(mix(uNev, uNevS, s * .75), f);
 }`;
+  // a sombra é desenhada uma vez e guardada: só refaz quando uma árvore de perto some ou volta (uCamS é a câmera daquela hora)
+  const uCamS = { value: new T.Vector3(20, 9, 30) };
+  const tetoDe = (x, z, c) => { const cx = c.x - 4, cz = c.z - 4, R = Math.max(0.01, Math.hypot(cx, cz)), dx = cx / R, dz = cz / R, al = x * dx + z * dz, la = Math.abs(x * dz - z * dx), w = U.uRecuo.value * pr(12, 18, R) * (1 - pr(14, 22, la)) * pr(1, 7, al) * (1 - pr(R + 1, R + 9, al)); return mix(70, c.y * al / Math.max(R, 1) * 0.6 - 0.7, w); };
+  const matSombra = new T.MeshDepthMaterial();
+  matSombra.onBeforeCompile = s => { Object.assign(s.uniforms, U, { uCam: uCamS }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + COMUM + '\nattribute vec3 pv;').replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+vec3 pe = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz;
+transformed *= step(.55, (teto(pe.xz - vec2(4.)) - pe.y) / (pv.z * length(instanceMatrix[1].xyz)));
+#endif`); };
   function material({ duplo = false, chao = null, nome }) {
     const m = new T.MeshLambertMaterial({ vertexColors: true, side: duplo ? T.DoubleSide : T.FrontSide });
     m.customProgramCacheKey = () => 'cenario-' + nome;
@@ -170,7 +179,7 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz;`);
     let tm = performance.now(); const tempos = {}, marca = k => { const a = performance.now(); tempos[k] = Math.round(a - tm); tm = a; };
     const R0 = W.R0 || 14, q = QUANTO[nivel], alta = nivel === 'alta', grupo = new T.Group(); grupo.name = 'cenario'; cena.add(grupo);
     const por = o => { o.matrixAutoUpdate = false; o.updateMatrix(); o.raycast = () => {}; grupo.add(o); return o; };
-    const mar = m.mar || W.mar, yMar = W.yMar ?? -0.25;
+    const cerca = W.cerca || [9.2, 9.2], mar = m.mar || W.mar, yMar = W.yMar ?? -0.25;
 
     // relevo
     const rios = (W.rios || []).map(r => { const c = new T.CatmullRomCurve3(r.pts.map(([x, z, y]) => new T.Vector3(x, y ?? r.y, z))), n = r.n || 48; const ps = c.getSpacedPoints(n), f = r.larg * 2.5 + 4, xs = ps.map(p => p.x), zs = ps.map(p => p.z); return { ...r, ps, curva: c, x0: Math.min(...xs) - f, x1: Math.max(...xs) + f, z0: Math.min(...zs) - f, z1: Math.max(...zs) + f }; });
@@ -242,10 +251,11 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz;`);
     // ---------- plantas ----------
     const M4 = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), E = new T.Vector3(), CIMA = new T.Vector3(0, 1, 0), matCopa = material({ nome: 'copa' }), matFolha = material({ nome: 'folha', duplo: true }), mudas = [];
     const longeDe = (ps, x, z, d) => ps.every(p => (p.x - x) ** 2 + (p.z - z) ** 2 > d * d);
+    const sombras = []; let refaz = false, antes = '', olhou = 0; uCamS.value.copy(U.uCam.value);
     function plantar(tipo, perto2, lista, sombra) { // lista de [x, z, y, tamanho, giro, cor]
       if (!lista.length) return; const [t, neve] = tipo.split('-'), g = MOLDES[t](perto2, !!neve), im = new T.InstancedMesh(g, DUPLAS.includes(t) ? matFolha : matCopa, lista.length);
       lista.forEach(([x, z, y, s, giro, c], j) => { im.setMatrixAt(j, M4.compose(V.set(x + CX, y, z + CZ), Q.setFromAxisAngle(CIMA, giro), Array.isArray(s) ? E.set(...s) : E.setScalar(s))); im.setColorAt(j, tmp.set(c)); });
-      im.frustumCulled = false; im.castShadow = !!sombra; im.receiveShadow = false; im.userData = { total: lista.length, tipo, perto: !!perto2 }; por(im); mudas.push(im); return im;
+      im.frustumCulled = false; im.castShadow = !!sombra; if (sombra) { im.customDepthMaterial = matSombra; const alto = g.attributes.pv.array[2]; for (const [x, z, y, s] of lista) sombras.push([x, z, y, alto * (Array.isArray(s) ? s[1] : s)]); im.onBeforeRender = r => { if (refaz) { refaz = false; r.shadowMap.needsUpdate = true; } }; } im.receiveShadow = false; im.userData = { total: lista.length, tipo, perto: !!perto2 }; por(im); mudas.push(im); return im;
     }
     // árvores que o próprio mapa colocou no terreno
     const juntas = {}; for (const [tipo, x, z, s, cores, y = 0] of perto) (juntas[tipo] = juntas[tipo] || []).push([x - CX, z - CZ, y, s, x * 1.7 + z, (cores && cores[Math.floor(acaso(x * 9, z * 7) * cores.length)]) || '#6fae7a']);
@@ -253,7 +263,7 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz;`);
     for (const p of W.plantas || []) {
       const n = Math.round(p.n * (p.fixo ? 1 : q === 0.42 ? 1 : q)), l = [], [r0, r1] = p.r; for (let j = 0; l.length < n && j < n * 14; j++) {
         const a = j * 2.39996 + (p.semente || 0), f = (j * 0.7548776662 + 0.13) % 1, r = p.reto ? r0 + (r1 - r0) * f : Math.sqrt(r0 * r0 + (r1 * r1 - r0 * r0) * Math.pow(f, p.junto || 1.5)), x = Math.cos(a) * r + (acaso(j, 3) - 0.5) * 2, z = Math.sin(a) * r + (acaso(j, 4) - 0.5) * 2;
-        if (x > -9.2 && x < 9.2 && z > -9.2 && z < 9.2) continue; if (W.livre && W.livre(x, z)) continue; if (r < R0 && [...(m.lista || []), m.morador].some(c => c && Math.hypot(c[0] - CX - x, c[1] - CZ - z) < 0.8)) continue;
+        if (Math.abs(x) < cerca[0] && Math.abs(z) < cerca[1]) continue; if (W.livre && W.livre(x, z)) continue; if (r < R0 && [...(m.lista || []), m.morador].some(c => c && Math.hypot(c[0] - CX - x, c[1] - CZ - z) < 0.8)) continue;
         if (mar && (r < R0 + 1 ? molha(x + 0.4, z + 0.4) || molha(x - 0.4, z - 0.4) || molha(x + 0.4, z - 0.4) || molha(x - 0.4, z + 0.4) : rapida(x, z) < yMar + 0.35)) continue;
         if (p.mata && soma(x * 0.055, z * 0.055, p.mancha || 31) < p.mata) continue; const h = rapida(x, z), li = naGrade(x, z) ? inclina(x, z) : Math.hypot(altura(x + 0.8, z) - h, altura(x, z + 0.8) - h) / 0.8; if (h < yMar + 0.3 && (mar || W.oceano)) continue; if (li > (p.ladeira || 0.75)) continue; if (p.alto !== undefined && h > p.alto) continue; if (p.baixo !== undefined && h < p.baixo) continue;
         if (!trilhas.every(t => longeDe(t.ps, x, z, t.larg * 0.6 + (p.folga ?? 0.8)))) continue; if (!rios.every(t => longeDe(t.ps, x, z, t.larg * 0.6 + 0.7 + (p.folga ?? 0.8)))) continue;
@@ -341,11 +351,23 @@ void main() { vec3 d = normalize(vD); float h = max(d.y, 0.), s = pow(max(0., do
 
     const vida = Cenario.vida ? Cenario.vida({ T, U, cena: grupo, por, W, m, est, altura, polar, ruido, acaso, mix, pr, TAU, CX, CZ, material, matCopa, matFolha, Molde, lisa, nivel: () => nivel, quanto: q, COMUM, toque }) : null;
 
-    function qualidade() { const b = nivel === 'baixa'; gc.setIndex(b ? ixB : ix); for (const i of mudas) { const d = i.userData; i.count = d.fixo || d.perto ? d.total : Math.ceil(d.total * (b ? 0.42 : 1)); i.visible = !(b && d.some); } }
+    // teto de triângulos por nível: quem paga a conta é a quantidade de plantas de longe, nunca o relevo
+    const TETO = { baixa: 22e3, media: 57e3, alta: 13e4 }, conta = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+    function qualidade() {
+      const b = nivel === 'baixa'; gc.setIndex(b ? ixB : ix); let fixos = (perto && perto.gasto) || 0, soltas = 0;
+      // na baixa ficam só os quatro grupos de longe que mais aparecem
+      const longe = mudas.filter(i => !i.userData.fixo && !i.userData.perto && !i.userData.some).sort((x, y) => conta(y.geometry) * y.userData.total - conta(x.geometry) * x.userData.total);
+      for (const i of mudas) { const d = i.userData; i.visible = !(b && (d.some || longe.indexOf(i) > 3)); d.quer = d.fixo || d.perto ? d.total : d.total * (b ? 0.42 : 1); if (i.visible) { const t = conta(i.geometry) * d.quer; if (d.fixo || d.perto) fixos += t; else soltas += t; } }
+      grupo.traverse(o => { if (o.isMesh && !mudas.includes(o) && o.geometry) fixos += conta(o.geometry) * (o.isInstancedMesh ? o.count : 1); });
+      const f = Math.min(1, Math.max(0.3, (TETO[nivel] - fixos) / Math.max(1, soltas)));
+      for (const i of mudas) { const d = i.userData; i.count = d.fixo || d.perto ? d.total : Math.ceil(d.quer * f); }
+    }
     qualidade(); marca('resto');
     return { tempos,
       altura: (x, z) => altura(x - CX, z - CZ), qualidade, grupo,
-      quadro(t, cam) { U.uT.value = t; U.uCam.value.copy(cam.position); for (const [o, v] of giros) o.rotation.y = t * v; for (const f of mexe) f(t, cam); if (vida) vida(t, cam); },
+      quadro(t, cam) { U.uT.value = t; U.uCam.value.copy(cam.position);
+        if (sombras.length && Math.abs(t - olhou) > 0.4) { olhou = t; let k = ''; for (const [x, z, y, h] of sombras) k += (tetoDe(x, z, cam.position) - y) / h > 0.55 ? 1 : 0; if (k !== antes) { antes = k; uCamS.value.copy(cam.position); refaz = true; } }
+        for (const [o, v] of giros) o.rotation.y = t * v; for (const f of mexe) f(t, cam); if (vida) vida(t, cam); },
     };
   }
 
@@ -369,6 +391,11 @@ void main() { vec3 d = normalize(vD); float h = max(d.y, 0.), s = pow(max(0., do
       const W = Cenario.mundo(m); atual = construir(cena, m, W, est, perto);
       const olha = pedido || parado ? null : vigia(() => { if (nivel === 'baixa') return; nivel = nivel === 'alta' ? 'media' : 'baixa'; atual.qualidade(); if (nivel === 'baixa') { try { localStorage.setItem(GUARDA, JSON.stringify({ quando: Date.now() })); } catch {} dispatchEvent(new Event('resize')); } });
       return (t, cam) => { atual.quadro(t, cam); if (olha) olha(); };
+    },
+    // o modo livre sem mapa: mantém a luz, o poste e o morador do estilo, e ganha o mundo do campo
+    livre(est) {
+      const W = Cenario.MUNDOS.livre || Cenario.MUNDOS.campo, P = Pecas.PAISAGEM, m = { id: 'livre', mundo: W, dia: false, sol: [], ceu: '#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%', lista: [...P.arvores, ...P.moitas, ...P.pedras], morador: P.boneco }; let perto = [];
+      return { ...est, longe: 330, olhar: [0.62, 0.3, 1], cenario(o) { Cenario.coletar(true); est.cenario(o); perto = Cenario.coletar(false); }, animar: cena => Cenario.montar(cena, m, est, perto) };
     },
     trocar(n) { nivel = n; if (atual) atual.qualidade(); },
     get tempos() { return atual && atual.tempos; },

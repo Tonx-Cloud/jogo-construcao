@@ -13,6 +13,7 @@
 
   // duas muralhas de pedra, e o rio passando no meio até sumir na garganta
   M.desfiladeiro = {
+    praia: 0.16,
     ombro: 7, fundo: 0, neve: 25, pedraDe: 0.75, bruma: '#bcd8ec', brumaSol: '#ffeccc', neblina: [40, 130, 30], sombra: '#2f5a5c', oceano: true,
     perfil: (x, z, r) => 0.5 + pr(15, 40, r) * 4 + onda(x, z, 2, 4) * pr(15, 30, r) + 5 * pr(8, 34, Math.abs(x)),
     picos: [{ a: 206, d: 47, r: 31, h: 41 }, { a: 302, d: 49, r: 29, h: 36 }, { a: 247, d: 86, r: 34, h: 40 }, { a: 280, d: 104, r: 40, h: 46 }, { a: 170, d: 74, r: 36, h: 38 }, { a: 340, d: 72, r: 38, h: 33 }, { a: 225, d: 118, r: 42, h: 52 }, { a: 20, d: 92, r: 42, h: 34 }, { a: 62, d: 108, r: 44, h: 42 }, { a: 112, d: 88, r: 38, h: 33 }, { a: 140, d: 100, r: 42, h: 42 }],
@@ -56,6 +57,7 @@
   };
 
   M.termas = {
+    praia: 0.16,
     ombro: 8, fundo: 0, oceano: true, neve: 5, pedraDe: 0.7, bruma: '#d8b4cc', brumaSol: '#ffd4c0', neblina: [30, 100, 30], sombra: '#2b2748', perfil: (x, z, r) => 0.6 + pr(15, 40, r) * 1.4 + onda(x, z, 7, 4) * pr(15, 30, r),
     picos: [{ a: 236, d: 84, r: 46, h: 38, liso: true, cratera: 0.86 }, { a: 205, d: 98, r: 40, h: 26 }, { a: 270, d: 96, r: 40, h: 28 }, ...fila(6, 300, 92, 40, 27)],
     cor: { chao: '#5f5c78', chao2: '#747090', longe: '#6c6888', rocha: '#6c6890', rocha2: '#524c78', neve: '#fbf6ff', musgo: '#7fa86a', areia: '#e4d0cc' }, toques: ['#8c88a8', '#4c4868'],

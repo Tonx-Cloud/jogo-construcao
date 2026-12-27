@@ -158,7 +158,7 @@ const LUGAR = !FASE && Pecas.MAPAS.find(m => m.id === new URLSearchParams(locati
 if (MAPA) document.body.style.background = `linear-gradient(${MAPA.ceu})`;
 const CORES = 'jogo-construcao:paleta'; let cores = ''; try { cores = localStorage.getItem(CORES) || ''; } catch {}
 const base = Pecas.comPaleta(estilo, FASE ? FASE.paleta : cores);
-try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: [], guarda: `jogo-construcao:fase:${NF + 1}` } : LUGAR ? { ...Pecas.comMapa(base, LUGAR), casa: [], guarda: `jogo-construcao:livre:${LUGAR.id}` } : base); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
+try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: [], guarda: `jogo-construcao:fase:${NF + 1}` } : LUGAR ? { ...Pecas.comMapa(base, LUGAR), casa: [], guarda: `jogo-construcao:livre:${LUGAR.id}` } : Cenario.livre(base)); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
 Motor.ligarInterface(J);
 const musicaDaqui = FASE ? FASE.mapa.id : 'campo';
 Som.musica(musicaDaqui);
