@@ -1,0 +1,12 @@
+// Rede primeiro, para versão nova aparecer logo; a cópia guardada só entra sem internet.
+const COPIA = 'fim-de-tarde-1';
+const ARQUIVOS = ['./', 'app.webmanifest', 'icones/192.png', 'icones/512.png', 'comum/base.css', 'comum/fonte-averia-serif-libre.css', 'comum/three.js', 'comum/pecas.js', 'comum/motor.js'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(COPIA).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('fim-de-tarde-') && k !== COPIA).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(fetch(e.request).then(r => {
+    if (r.ok) { const c = r.clone(); e.waitUntil(caches.open(COPIA).then(x => x.put(e.request, c))); }
+    return r;
+  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+});
