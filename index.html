@@ -34,6 +34,7 @@ dialog button[hidden]{display:none}
 </style>
 </head>
 <body>
+<script src="comum/inicio.js"></script>
 <canvas id="tela" aria-label="Casinha em 3D. Arraste para girar."></canvas>
 <header class="placa bl"><button type="button" id="verprojeto"><i class="anel"></i><span><b id="nomeobra"></b><small id="placar"></small></span></button><button type="button" id="menu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
 <div class="lado"><nav class="ferramentas" aria-label="Ferramentas">
@@ -58,6 +59,23 @@ dialog button[hidden]{display:none}
   <div class="linha so-parado"><button type="button" class="bl bt longe" id="modo" data-icone="modo" aria-haspopup="dialog" hidden><span></span></button><i id="vez" hidden></i><button type="button" id="adiante" class="bl grande" hidden>Próxima fase</button><button type="button" class="bl bt longe" id="pintar" data-acao="pintar" data-icone="pintar" hidden><span>Pintar</span></button><button type="button" class="bl bt longe" id="abrir" data-icone="estante"><span>Peças</span></button></div>
 </div>
 <output id="fps" hidden></output>
+<section id="inicio" aria-label="Tela inicial"><h1 aria-label="Fim de tarde"><i aria-hidden="true" style="--n:0">F</i><i aria-hidden="true" style="--n:1">i</i><i aria-hidden="true" style="--n:2">m</i> <i aria-hidden="true" style="--n:4">d</i><i aria-hidden="true" style="--n:5">e</i> <i aria-hidden="true" style="--n:7">t</i><i aria-hidden="true" style="--n:8">a</i><i aria-hidden="true" style="--n:9">r</i><i aria-hidden="true" style="--n:10">d</i><i aria-hidden="true" style="--n:11">e</i></h1>
+  <div id="folhainicio">
+    <button type="button" class="ok" id="jogar" data-i="jogar"><b>Jogar</b><small></small></button>
+    <button type="button" class="linha-menu so-volta" data-i="fases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg><span>Fases</span><em id="quantasfases"></em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" class="linha-menu so-volta" data-i="obras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/></svg><span>Minhas construções</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" class="linha-menu" data-i="livre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18M3 20h18M5 11V5h5v6M14 11V7.5h5V11M6 20v-5h4v5M14 20l2.5-5 2.5 5"/></svg><span>Construção livre</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="quietos"><button type="button" data-i="como">Como jogar</button><button type="button" data-i="novidades">Novidades</button><button type="button" data-i="som" id="sominicio">Som</button><button type="button" data-i="mais">Mais</button></div>
+  </div>
+</section>
+<dialog id="como"><h2>Como jogar</h2><ol class="passos">
+  <li><img alt="" data-fig="planta"><div><b>Olhe em volta</b><p data-toque="Um dedo gira a vista. Dois dedos aproximam." data-mouse="Arraste pra girar a vista. A rodinha aproxima."></p></div></li>
+  <li><img alt="" data-fig="porta"><div><b>Pegue a peça da vez</b><p>Ela já vem no lugar sugerido.</p></div></li>
+  <li><img alt="" data-fig="fundacao"><div><b>Quer noutro lugar?</b><p data-toque="Toque lá. A peça encaixa no ponto mais perto." data-mouse="Leve o mouse até lá. A peça encaixa no ponto mais perto."></p></div></li>
+  <li><img alt="" data-fig="janela"><div><b>Confirme</b><p data-toque="Ou gire, largue e escolha outra em Peças." data-mouse="Clique pra pôr. R gira, Esc larga e E abre as peças."></p></div></li></ol>
+  <p id="ajuda"></p><p>Sem peça na mão, toque numa porta, janela ou alçapão pra abrir e fechar. Toque no cachorro pra fazer carinho. Tudo fica salvo sozinho neste aparelho.</p></dialog>
+<dialog id="novidades"><h2>Novidades</h2><ul class="passos" id="novas"></ul></dialog>
+<dialog id="mais"><h2>Mais</h2><button type="button" id="instalarmais" hidden>Instalar como aplicativo</button><button type="button" id="opinarmais">Dar minha opinião (abre o YouTube)</button><a href="https://tonx-cloud.github.io/site-jogos/" target="_blank" rel="noopener">Outros jogos do Ton</a></dialog>
 <dialog id="projeto"><h2></h2><p id="onde"></p>
   <canvas id="retrato" width="560" height="420" role="img" aria-label="Projeto da casa pronta. Arraste para girar."></canvas>
   <div class="dupla"><button type="button" id="dentro" aria-pressed="false">Ver por dentro</button><button type="button" id="guiar" aria-pressed="false">Mostrar guia</button></div>
@@ -65,11 +83,9 @@ dialog button[hidden]{display:none}
 </dialog>
 <dialog id="fases"><h2>Escolha a fase</h2><div id="cartas"></div><button type="button" id="livre">Construção livre</button><button type="button" id="verobras">Minhas construções</button></dialog>
 <dialog id="cores"><h2>Cores da casa</h2><p>Muda paredes, telhado, porta e móveis desta construção.</p><div id="amostras"></div></dialog>
-<dialog id="venceu"><h2>Ficou igualzinha!</h2><p></p><button type="button" class="ok" id="proxima"></button><button type="button" id="filmar">Ver o vídeo da casa</button><button type="button" id="juntar">Ganhar moedas no caminhão</button><button type="button" id="ficar">Ficar olhando a casa</button><button type="button" id="opinar">Dar minha opinião</button></dialog>
+<dialog id="venceu"><h2>Ficou igualzinha!</h2><p></p><button type="button" class="ok" id="proxima"></button><button type="button" id="filmar">Ver o vídeo da casa</button><button type="button" id="juntar">Ganhar moedas no caminhão</button><button type="button" id="ficar">Ficar olhando a casa</button><button type="button" id="opinar">Dar minha opinião</button><button type="button" data-i="inicio">Início</button></dialog>
 <dialog id="apagar"><h2>Trocar ou apagar peças</h2><p id="apagardiz"></p><div id="tipos"></div><button type="button" id="apagarsim" class="perigo"></button><button type="button" id="apagarnao" hidden>Voltar</button></dialog>
 <dialog id="caixa"><h2>Fim de tarde</h2>
-  <p id="ajuda"></p>
-  <p>Sem peça na mão, toque numa porta, janela ou alçapão pra abrir e fechar. Toque no cachorro pra fazer carinho. Tudo fica salvo sozinho neste aparelho.</p>
   <button type="button" data-m="obras">Minhas construções</button>
   <button type="button" data-m="video">Ver o vídeo da construção</button>
   <button type="button" data-m="gravar" hidden>Gravar vídeo em arquivo</button>
@@ -85,6 +101,7 @@ dialog button[hidden]{display:none}
   <label class="vol">Efeitos e vozes<input type="range" id="vol-efeitos" min="0" max="100"></label>
   <button type="button" data-m="opiniao">Dar minha opinião (abre o YouTube)</button>
   <button type="button" data-m="fps">Mostrar desempenho</button>
+  <div class="jpe"><button type="button" data-i="inicio">Início</button><button type="button" data-i="como">Como jogar</button><button type="button" data-i="novidades">Novidades</button></div>
 </dialog>
 <div id="veu" role="dialog" aria-label="Estante de peças"><div class="estante"><div id="paginas" role="tablist"></div><div id="prateleiras"></div><div id="rodapeca"></div></div></div>
 <script src="comum/three.js"></script>
@@ -126,6 +143,7 @@ dialog button[hidden]{display:none}
 <script src="comum/caminhada.js"></script>
 <script src="comum/passeio.js"></script>
 <script src="comum/janelas.js"></script>
+<script src="comum/novidades.js"></script>
 <script src="comum/galeria.js"></script>
 <script src="comum/modo-fase.js"></script>
 <script src="comum/lista-pecas.js"></script>
@@ -142,7 +160,7 @@ const cores = OBRA ? OBRA.cores : '';
 Galeria.preparar(); ModoFase.telas(); Janelas.arrumar();
 const MODO = FASE ? ModoFase.preparar(NF + 1, FASE) : null;
 const base = Pecas.comPaleta(estilo, FASE ? FASE.paleta : cores);
-try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: MODO.pecas, pisos: MODO.pisos, tintas: MODO.tintas, salvar: MODO.salvar } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, pisos: OBRA.pisos, tintas: OBRA.tintas || {}, salvar: (ps, pisos, tintas) => Galeria.salvar(OBRA, ps, pisos, tintas) }); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
+try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: MODO.pecas, pisos: MODO.pisos, tintas: MODO.tintas, salvar: MODO.salvar } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, pisos: OBRA.pisos, tintas: OBRA.tintas || {}, salvar: (ps, pisos, tintas) => Galeria.salvar(OBRA, ps, pisos, tintas) }); } catch (e) { document.body.classList.remove('inicio'); document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
 Motor.ligarInterface(J);
 const GAL = Galeria.ligar({ J, obra: OBRA, fase: FASE ? NF + 1 : 0, jeito: () => MODO && MODO.obra() });
 const musicaDaqui = MAPA ? MAPA.id : 'campo';
@@ -150,6 +168,7 @@ Som.musica(musicaDaqui);
 for (const d of document.querySelectorAll('dialog')) new MutationObserver(() => { if (d.id !== 'venceu') Som.efeito(d.open ? 'abrir' : 'fechar'); if (d.id === 'fases') Som.musica(d.open ? 'menu' : musicaDaqui); }).observe(d, { attributes: true, attributeFilter: ['open'] });
 new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.contains('aberto') ? 'abrir' : 'fechar')).observe(document.getElementById('veu'), { attributes: true, attributeFilter: ['class'] });
 
+let ligaInicio;
 // menu, instalação e medidor
 (function () {
   const caixa = document.getElementById('caixa'), fps = document.getElementById('fps'), $ = m => caixa.querySelector(`[data-m=${m}]`);
@@ -159,11 +178,11 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
   document.getElementById('menu').onclick = () => caixa.showModal();
   // a opinião vai nos comentários do vídeo: não pede cadastro novo nem guarda dado de ninguém
   const opinar = () => window.open('https://www.youtube.com/watch?v=vAZwLPx-X-k', '_blank', 'noopener');
-  $('opiniao').onclick = opinar; document.getElementById('opinar').onclick = opinar;
-  let convite = null;
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); convite = e; $('instalar').hidden = false; });
-  addEventListener('appinstalled', () => { $('instalar').hidden = true; });
-  $('instalar').onclick = () => { convite.prompt(); $('instalar').hidden = true; caixa.close(); };
+  $('opiniao').onclick = document.getElementById('opinar').onclick = document.getElementById('opinarmais').onclick = opinar;
+  let convite = null; const maisInstalar = document.getElementById('instalarmais');
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); convite = e; $('instalar').hidden = maisInstalar.hidden = false; });
+  addEventListener('appinstalled', () => { $('instalar').hidden = maisInstalar.hidden = true; });
+  $('instalar').onclick = maisInstalar.onclick = () => { convite.prompt(); $('instalar').hidden = maisInstalar.hidden = true; caixa.close(); document.getElementById('mais').close(); };
   // ---------- cores e moedas ----------
   const irJuntar = () => { location.href = 'merge.html' + (FASE ? `?fase=${NF + 1}` : ''); }, contaMoedas = () => { $('moedas').textContent = `Caminhão de mudança: ${Carteira.moedas()} moedas`; };
   contaMoedas(); Carteira.aoMudar(contaMoedas); $('moedas').onclick = irJuntar; document.getElementById('juntar').onclick = irJuntar;
@@ -177,13 +196,13 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
   // ---------- fases ----------
   const FEITAS = 'jogo-construcao:fases', el = id => document.getElementById(id);
   let feitas = []; try { feitas = JSON.parse(localStorage.getItem(FEITAS)) || []; } catch {}
-  const abrirFase = n => { location.search = n ? `?fase=${n}` : '?livre'; };
+  const abrirFase = n => { if (Inicio.aberto() && n === (FASE ? NF + 1 : 0)) { el('fases').close(); return Inicio.entrar(); } location.search = n ? `?fase=${n}` : '?livre'; };
   function mostrarFases() {
     el('cartas').innerHTML = Fases.FASES.map((f, n) => { const livre = !n || feitas.includes(n) || feitas.includes(n + 1); return `<button type="button" data-n="${n + 1}" ${livre ? '' : 'disabled'} style="background-image:url(mapas/${n + 1}.jpg),linear-gradient(${f.mapa.ceu})"><span><b>${n + 1}. ${f.mapa.nome}</b><small>${feitas.includes(n + 1) ? 'Concluída' : livre ? f.nome : `Termine a fase ${n} para abrir`}</small></span></button>`; }).join('');
     if (!el('fases').open) el('fases').showModal();
   }
   el('cartas').onclick = e => { const b = e.target.closest('button'); if (b) abrirFase(+b.dataset.n); };
-  el('livre').onclick = () => { if (FASE) abrirFase(0); else el('fases').close(); };
+  el('livre').onclick = () => { if (FASE) abrirFase(0); else { el('fases').close(); Inicio.entrar(); } };
   $('fases').onclick = () => { caixa.close(); mostrarFases(); };
   $('obras').onclick = el('verobras').onclick = () => GAL.mostrar();
   $('video').onclick = el('filmar').onclick = () => GAL.assistir(false); $('gravar').onclick = () => GAL.assistir(true); $('gravar').hidden = !Passeio.podeGravar();
@@ -229,7 +248,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
         const ult = NF === Fases.FASES.length - 1; el('venceu').querySelector('p').innerHTML = `${FASE.lugar ? `<b>${FASE.lugar}</b><br>${FASE.curiosidade || ''}<br><br>` : ''}${ult ? 'Você terminou a viagem inteira. Que obra!' : `A fase ${NF + 2} abriu: ${Fases.FASES[NF + 1].nome}.`}`;
         el('proxima').textContent = ult ? 'Ver as fases' : 'Próxima fase';
         ModoFase.confete();
-        setTimeout(() => { if (venceu && !el('venceu').open) el('venceu').showModal(); }, 1700); // pode ter apagado peça nesse meio-tempo
+        setTimeout(() => { if (venceu && !el('venceu').open && !Inicio.aberto()) el('venceu').showModal(); }, 1700); // pode ter apagado peça nesse meio-tempo
       } else if (!estado.pronta) venceu = false;
       MODO.conferiu(estado);
     }
@@ -273,8 +292,10 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     el('apagarnao').onclick = () => listar();
   }
   $('pronta').onclick = () => { J.recomecar(false); caixa.close(); };
-  const pinta = () => { $('som').textContent = Som.mudo() ? 'Som: desligado' : 'Som: ligado'; for (const k of ['musica', 'efeitos']) el('vol-' + k).value = Som.volume()[k] * 100; };
-  $('som').onclick = () => { Som.mudo(!Som.mudo()); pinta(); };
+  const pinta = () => { $('som').textContent = el('sominicio').textContent = Som.mudo() ? 'Som: desligado' : 'Som: ligado'; for (const k of ['musica', 'efeitos']) el('vol-' + k).value = Som.volume()[k] * 100; };
+  const trocaSom = () => { Som.mudo(!Som.mudo()); pinta(); }; $('som').onclick = trocaSom;
+  for (const p of document.querySelectorAll('[data-toque]')) p.textContent = J.toque ? p.dataset.toque : p.dataset.mouse;
+  ligaInicio = () => Inicio.ligar({ J, GAL, MODO, FASE, fase: NF + 1, OBRA, dia: !!MAPA && MAPA.dia, abrirFase, mostrarFases, prontas: () => feitas.length, som: trocaSom });
   for (const k of ['musica', 'efeitos']) el('vol-' + k).oninput = e => Som.volume({ [k]: e.target.value / 100 });
   pinta();
   $('fps').onclick = () => {
@@ -296,6 +317,8 @@ Cartela.ligar(J);
   const naMao = () => { const t = J.estado().escolhida; return !!t && J.pintavel(t); };
   Estante.acoes.push({ nome: aba => aba !== 'Mobiliar' ? '' : naMao() ? 'Cor do móvel' : temMovel() ? 'Pintar um móvel' : '', faz: () => { if (naMao()) Cartela.alternar(); else if (!J.estado().pintando) J.modoPintar(); } }); }
 Estante.ligar({ J, FASE, MODO });
+ligaInicio();
+Janelas.voltar([{ el: document.getElementById('veu'), classe: 'aberto', fechar: () => Estante.fechar() }, { el: document.body, classe: 'com-cartela', fechar: () => Cartela.fechar() }]);
 </script>
 </body>
 </html>
