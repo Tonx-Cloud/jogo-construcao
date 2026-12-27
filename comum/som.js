@@ -12,7 +12,7 @@
     const teto = c.createWaveShaper(), curva = new Float32Array(4097), J = 0.55;
     for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 4, a = Math.abs(x); curva[i] = Math.sign(x) * (a < J ? a : J + (TETO - J) * Math.tanh((a - J) / (TETO - J))); }
     teto.curve = curva;
-    const K = { c, geral: g(1), efeitos: g(1), voz: g(1), musica: g(1), abafa: g(1) }, entra = g(0.25);
+    const K = { c, saida: teto, geral: g(1), efeitos: g(1), voz: g(1), musica: g(1), abafa: g(1) }, entra = g(0.25);
     K.efeitos.connect(K.geral); K.voz.connect(K.efeitos); K.musica.connect(K.abafa).connect(K.geral); K.geral.connect(entra).connect(teto).connect(c.destination);
     // eco curto e escuro no lugar de reverberação por convolução, que pesa no celular
     const eco = (alvo, volta) => { const e = g(1); for (const [s, r] of [[0.137, volta], [0.211, volta * 0.9]]) { const d = c.createDelay(0.5), f = c.createBiquadFilter(), v = g(r); d.delayTime.value = s; f.type = 'lowpass'; f.frequency.value = 2200; e.connect(d); d.connect(f).connect(v).connect(d); f.connect(alvo); } return e; };
@@ -349,6 +349,8 @@
     volume(v) { if (v) { for (const k in vol) if (Number.isFinite(v[k])) vol[k] = limitar(v[k], 0, 1); try { localStorage.setItem(VOL, JSON.stringify(vol)); } catch {} acertar(); } return { ...vol }; },
     mudo(b) { if (b !== undefined) { mudo = !!b; try { mudo ? localStorage.setItem(MUDO, 1) : localStorage.removeItem(MUDO); } catch {} if (mudo) adormecer(); else acordar(); } return mudo; },
     lista: () => ({ efeitos: ['flutuar', ...Object.keys(EFEITOS)], materiais: Object.keys(MATERIAIS), chaos: ['grama', 'areia', 'neve', 'duro'], vozes: Object.fromEntries(Object.entries(VOZES).map(([k, l]) => [k, l.length])), latidos: Object.fromEntries(Object.entries(LATIDOS).map(([k, l]) => [k, l.length])), musicas: Object.keys(TEMAS) }),
+    // o que está tocando, como fluxo, para gravar junto com o vídeo do passeio
+    fluxo() { if (!K || !K.c.createMediaStreamDestination) return null; const d = K.c.createMediaStreamDestination(); K.saida.connect(d); return { stream: d.stream, soltar() { K.saida.disconnect(d); } }; },
     estado: () => ({ audio: K ? K.c.state : 'esperando o primeiro toque', mudo, volume: { ...vol }, desejada, musica: tocando && tocando.id, compassos: tocando ? tocando.M.n : 0, flutuando: !!hum, vivos: K ? vivos.filter(x => x > K.c.currentTime).length : 0 }),
   };
   let vozAte = -9, cachorroAte = -9; const vozPor = {}, saiu = {};

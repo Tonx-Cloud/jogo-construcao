@@ -230,7 +230,7 @@
     // ---------- casa guardada no aparelho ----------
     const GUARDA = est.guarda || 'jogo-construcao:casa:1';
     const lista = () => [...mapa.values()].map(p => [p.t, p.i, p.k, p.l, p.r, p.m || 0]);
-    function guardar() { try { localStorage.setItem(GUARDA, JSON.stringify(lista())); return true; } catch { return false; } } // aba anônima ou sem espaço
+    function guardar() { if (est.salvar) return est.salvar(lista()); try { localStorage.setItem(GUARDA, JSON.stringify(lista())); return true; } catch { return false; } } // aba anônima ou sem espaço
     function guardada() {
       try {
         const c = JSON.parse(localStorage.getItem(GUARDA));
@@ -241,7 +241,7 @@
       for (const p of [...mapa.values()]) excluir(p);
       for (const [t, i, k, l, r, m = 0] of nova) incluir({ t, i, k, l, r, m });
     }
-    trocarCasa(guardada() || est.casa || CASA);
+    trocarCasa((!est.salvar && guardada()) || est.casa || CASA);
     const semApoio = soltasSem(null).map(p => p.t);
 
     // ---------- fantasma ----------
@@ -330,7 +330,7 @@
     api_planta = casas => { // contorno da casa riscado no terreno
       const tem2 = new Set(casas.map(c => c.join())), gs = [];
       for (const [i, k] of casas) DIR.forEach(([a, b]) => { if (tem2.has([i + a, k + b].join())) return; const g = new T.PlaneGeometry(a ? 0.13 : S + 0.13, a ? S + 0.13 : 0.13); g.rotateX(-Math.PI / 2); g.translate((i + 0.5 + a / 2) * S, 0.035, (k + 0.5 + b / 2) * S); gs.push(g); });
-      cena.add(new T.Mesh(T.mergeGeometries(gs), new T.MeshBasicMaterial({ color: '#fff0dc', transparent: true, opacity: 0.85, depthWrite: false })));
+      const risco = new T.Mesh(T.mergeGeometries(gs), new T.MeshBasicMaterial({ color: '#fff0dc', transparent: true, opacity: 0.85, depthWrite: false })); cena.add(risco); api._.ajudas.push(risco);
     };
 
     const matMarca = new T.MeshBasicMaterial({ color: VERM, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
@@ -387,6 +387,7 @@
       guia: (...a) => api_guia(...a), planta: c => api_planta(c), versao: () => versao, chave, mapa,
       motivo: p => faltaApoio(p, tem) || ocupado(p, tem),
       acabar(m) { acabamento = m; Som.efeito('toque'); if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
+      salvar: guardar,
       recomecar(vazio) {
         historico.push({ trocou: lista() }); trocarCasa(vazio ? [] : CASA); guardar();
         api.cancelar();
@@ -398,7 +399,8 @@
       },
       // usado só para conferir o desempenho e as regras durante os testes
       medir() { return { chamadas: rend.info.render.calls, triangulos: rend.info.render.triangles, pecas: mapa.size, semApoio, pr: rend.getPixelRatio() }; },
-      _: { cam, rend, cena, mapa, naTela, get controles() { return controles; }, desenhar: () => rend.render(cena, cam) },
+      // ajudas = o que é só de construir e some no passeio e na capa: pontinhos, fantasma, guia e marca
+      _: { cam, rend, cena, mapa, naTela, ajudas: [malha, fantasma, guia, marca], get controles() { return controles; }, desenhar: () => rend.render(cena, cam) },
     };
 
     // ---------- miniaturas ----------
