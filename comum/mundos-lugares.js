@@ -34,7 +34,7 @@
   };
 
   // o morro da casa continua subindo atrás, riscado de vinha, e desce até o rio
-  const morroSoc = (x, z, r) => mix(2.2, -9, pr(2, 48, z + x * 0.25)) + 13 * pr(-6, -52, z) + onda(x, z, 5, 7) * pr(15, 32, r);
+  const morroSoc = (x, z, r) => mix(2.2, -9, pr(2, 48, z + x * 0.25)) + 3 * pr(-6, -15, z) + 13 * pr(-30, -66, z) + onda(x, z, 5, 5) * pr(15, 32, r);
   M.socalcos = {
     pisoProprio: true, R0: 13.9, ombro: 9, fundo: -9, pedraDe: 1.5, bruma: '#e8d4c4', brumaSol: '#ffd09c', neblina: [36, 120, 34], sombra: '#5a4a5c', beira: degrau('socalcos'), perfil: morroSoc,
     picos: [...fila(9, 190, 84, 40, 30, { liso: true }), { a: 206, d: 58, r: 28, h: 25, liso: true }, { a: 330, d: 60, r: 28, h: 23, liso: true }],
@@ -112,7 +112,7 @@
   // no alto: o chão despenca em volta e os picos saem do mar de nuvens
   M.altodaserra = {
     ...M.neve, R0: 13.9, pisoProprio: true, beira: degrau('altodaserra'), ombro: 6, marcos: undefined, vila: undefined, lagos: undefined, trilhas: undefined, livre: undefined, bruma: '#d4e0f6', brumaSol: '#ffe8dc', neblina: [26, 105, 14],
-    perfil: (x, z, r) => mix(0, -24, pr(16, 36, r)) + onda(x, z, 2, 8) * pr(16, 30, r) + (H + 9 * pr(-14, -34, z) + 22 * pr(18, 34, r)) * lado(x, z, 285, 26),
+    perfil: (x, z, r) => mix(0, -24, pr(16, 36, r)) + onda(x, z, 2, 8) * pr(16, 30, r) + (H + 3 * pr(-14, -34, z) + 22 * pr(36, 60, r)) * lado(x, z, 285, 26),
     plantas: M.neve.plantas.map(p => p.t === 'pinheiro-neve' ? { ...p, n: 120, r: [16, 60] } : p),
     vida: { caindo: { cor: '#ffffff', n: 240, tam: 0.13, vel: 1, sempre: 0.35 }, folhas: false, borboletas: false, passaros: { cor: '#5f6a94', ponta: '#46507c', n: 5 } },
     extra: a => { const f = Pecas.CENARIO2.vapor(a.cena, Array.from({ length: 16 }, (_, j) => { const [x, z] = polar(j * 22.5, 34 + (j % 3) * 9); return [x + 4, -10, z + 4]; }), 15, '#ffffff', 3, 0.5); return f; },

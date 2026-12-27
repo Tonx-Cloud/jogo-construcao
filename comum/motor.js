@@ -652,7 +652,10 @@
       if (anima) anima(semMovimento ? 0 : agora / 1000, cam);
       mestre.quadro(agora / 1000, naMao(), marcada ? alvo(marcada) : null);
       cao.quadro(agora / 1000, escolhida && prev ? alvo(prev) : null);
-      controles.update(); rend.render(cena, cam);
+      controles.update();
+      // girando em volta da casa a câmera pode entrar num morro: ela passa por cima, só neste quadro
+      const y = cam.position.y, piso = est.longe && window.Cenario ? Cenario.altura(cam.position.x, cam.position.z) + 1.8 : -1e3;
+      if (y < piso) { cam.position.y = piso; cam.lookAt(controles.target); } rend.render(cena, cam); if (y < piso) { cam.position.y = y; cam.lookAt(controles.target); }
       if (api.aoVirar) api.aoVirar();
       if (api.aoDesenhar) api.aoDesenhar(agora);
       requestAnimationFrame(quadro);
