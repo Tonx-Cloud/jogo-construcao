@@ -137,6 +137,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/mais-pecas.js"></script>
 <script src="comum/pecas-novas.js"></script>
 <script src="comum/pecas-metade.js"></script>
+<script src="comum/pecas-telhados.js"></script>
 <script src="comum/pecas-cidade.js"></script>
 <script src="comum/materiais.js"></script>
 <script src="comum/paletas.js"></script>
@@ -288,7 +289,13 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
 // roda de peças: anel de dentro escolhe a categoria, anel de fora escolhe a peça
 (function () {
   const veu = document.getElementById('veu'), roda = document.getElementById('roda'), abrir = document.getElementById('abrir');
-  let cat = 0;
+  let cat = 0, folha = 0; // folha dos telhados: 0 = os do material escolhido, depois todos, uma categoria por vez
+  const doTelhado = () => J.CATEGORIAS.filter(c => c.nome === 'Telhado' || c.dentroDe === 'Telhado');
+  function pecasDaVez() {
+    const c = J.CATEGORIAS[cat]; if (c.nome !== 'Telhado') return c.pecas; if (folha) return doTelhado()[folha - 1].pecas;
+    const pedidas = FASE ? [...new Set(FASE.etapas.flatMap(e => e.pecas.map(p => p.t)))].filter(t => doTelhado().some(q => q.pecas.includes(t))) : []; // na fase, o que o projeto pede
+    return pedidas.length ? pedidas : Pecas.telhadosDe(J.estado().acabamento);
+  }
   const daVez = () => !!J.CATEGORIAS[cat].cidade; // a roda tem duas páginas: casa e cidade
   const pt = (r, a) => [50 + Math.sin(a) * r, 50 - Math.cos(a) * r];
   function fatia(r0, r1, a0, a1) {
@@ -296,18 +303,23 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     return `M${f(pt(r0, a0 + d0))} L${f(pt(r1, a0 + d1))} A${r1} ${r1} 0 ${G} 1 ${f(pt(r1, a1 - d1))} L${f(pt(r0, a1 - d0))} A${r0} ${r0} 0 ${G} 0 ${f(pt(r0, a0 + d0))}Z`;
   }
   function desenhar() {
-    const cs = J.CATEGORIAS, ps = cs[cat].pecas, esc = J.estado().escolhida; let svg = '', rot = '';
-    const pagina = cs.map((c, i) => [c.nome, i]).filter(([, i]) => !!cs[i].cidade === daVez()); pagina.push([daVez() ? 'Casa' : 'Cidade', daVez() ? 0 : cs.findIndex(c => c.cidade)]);
+    const cs = J.CATEGORIAS, ps = pecasDaVez(), tetos = cs[cat].nome === 'Telhado', esc = J.estado().escolhida; let svg = '', rot = '';
+    const pagina = cs.map((c, i) => [c.nome, i]).filter(([, i]) => !!cs[i].cidade === daVez() && !cs[i].dentroDe); pagina.push([daVez() ? 'Casa' : 'Cidade', daVez() ? 0 : cs.findIndex(c => c.cidade)]);
     pagina.forEach(([nome, i], n) => {
       const u = 2 * Math.PI / pagina.length, a = n * u, troca = n === pagina.length - 1, [x, y] = pt(24.5, a);
       svg += `<path class="cat ${troca ? 'pag' : i === cat ? 'sim' : ''}" tabindex="0" role="button" aria-label="${troca ? `Ver peças de ${nome.toLowerCase()}` : nome}" data-c="${i}" d="${fatia(17.5, 31, a - u / 2, a + u / 2)}"/>`;
       rot += `<div class="rot ${i === cat ? 'sim' : ''}" style="left:${x}%;top:${y}%">${nome}${troca ? ' ›' : ''}</div>`;
     });
+    const vagas = ps.length + (tetos ? 1 : 0);
+    if (tetos) { // última fatia: abre a lista inteira e vai passando as folhas
+      const u = 2 * Math.PI / vagas, a = ps.length * u, [x, y] = pt(40.5, a), nome = !folha ? 'Ver todos' : folha < doTelhado().length ? 'Mais telhados' : 'Só os deste material';
+      svg += `<path class="pag" tabindex="0" role="button" aria-label="${nome}" data-v="1" d="${fatia(32, 50, a - u / 2, a + u / 2)}"/>`; rot += `<div class="rot" style="left:${x}%;top:${y}%;width:13%">${nome} ›</div>`;
+    }
     ps.forEach((t, i) => {
-      const u = 2 * Math.PI / ps.length, a = i * u, [x, y] = pt(40.5, a);
+      const u = 2 * Math.PI / vagas, a = i * u, [x, y] = pt(40.5, a);
       svg += `<path class="${t === esc ? 'sim' : ''}" tabindex="0" role="button" aria-label="${J.PECAS[t]}" data-t="${t}" d="${fatia(32, 50, a - u / 2, a + u / 2)}"/>`;
       const curto = cs[cat].nome === 'Metade' ? J.PECAS[t].replace(/^Mei[ao] (.)/, (_, l) => l.toUpperCase()) : J.PECAS[t]; // a categoria já diz que é metade
-      rot += `<div class="rot${ps.length > 12 ? ' cheia' : ''}" style="left:${x}%;top:${y}%"><img alt="" src="${J.miniatura(t)}">${curto}</div>`;
+      rot += `<div class="rot${vagas > 12 ? ' cheia' : ''}" style="left:${x}%;top:${y}%"><img alt="" src="${J.miniatura(t)}">${curto}</div>`;
     });
     roda.innerHTML = `<svg viewBox="0 0 100 100">${svg}</svg>${rot}${ps.some(t => Pecas.ESTRUTURA.includes(t)) ? `<button type="button" id="centro" data-m="1"><small>Acabamento</small>${Pecas.ACABAMENTOS[J.estado().acabamento].nome}<small>toque pra trocar</small></button>` : `<div id="centro">${cs[cat].nome}</div>`}`;
   }
@@ -315,7 +327,8 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
   abrir.onclick = () => { desenhar(); veu.classList.add('aberto'); };
   function usar(el) {
     if (el.closest('[data-m]')) { let m = J.estado().acabamento; do m = (m + 1) % Pecas.ACABAMENTOS.length; while (!FASE && !Carteira.tem(m)); J.acabar(m); desenhar(); } // na fase o material é emprestado
-    else if (el.dataset.c) { cat = +el.dataset.c; desenhar(); }
+    else if (el.dataset.v) { folha = (folha + 1) % (doTelhado().length + 1); desenhar(); }
+    else if (el.dataset.c) { cat = +el.dataset.c; folha = 0; desenhar(); }
     else if (el.dataset.t) { if (J.estado().escolhida !== el.dataset.t) J.escolher(el.dataset.t); fechar(); }
     else fechar();
   }
