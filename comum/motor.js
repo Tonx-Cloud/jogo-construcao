@@ -11,7 +11,7 @@
   // ---------- encaixe ----------
   const chaveBorda = (i, k, l, r) => r === 0 ? `e,z,${i},${k + 1},${l}` : r === 2 ? `e,z,${i},${k},${l}` : r === 1 ? `e,x,${i + 1},${k},${l}` : `e,x,${i},${k},${l}`;
   const ehBorda = t => PAREDES.includes(t) || t === 'cerca' || t === 'empena' || t === 'rampa' || t === 'rampainv';
-  const FAMILIA = { fundacao: 'c', fundtri: 'c', degrau: 'c', piso: 'c', pisotri: 'c', telhado: 't', canto: 't', vale: 't', piramide: 't', pilar: 'p', chamine: 'h', tapete: 'g', tapeteg: 'g', paredediag: 'd', cercadiag: 'd' };
+  const FAMILIA = { fundacao: 'c', fundtri: 'c', degrau: 'c', piso: 'c', pisotri: 'c', telhado: 't', canto: 't', vale: 't', piramide: 't', pilar: 'p', chamine: 'h', tapete: 'g', tapeteg: 'g', paredediag: 'd', cercadiag: 'd', calcada: 'k', calcadacurva: 'k', patio: 'k' };
   const ehCobertura = t => FAMILIA[t] === 't';
   function chave(p) {
     const { t, i, k, l, r } = p;
@@ -26,7 +26,7 @@
     return v;
   }
   const MEIO = H / 2, TETO = R / 2;
-  const ALTURA_ALVO = { fundacao: F, fundtri: F, degrau: 0.2, piso: 0, pisotri: 0, pilar: MEIO, parede: MEIO, porta: MEIO, janela: MEIO, portao: MEIO, paredediag: MEIO, rampa: MEIO, rampainv: MEIO, cerca: 0.45, cercadiag: 0.45, telhado: TETO, canto: TETO, vale: TETO, piramide: TETO, empena: TETO, chamine: 1.3, escada: MEIO, cantoescada: MEIO, tapete: 0, tapeteg: 0 };
+  const ALTURA_ALVO = { fundacao: F, fundtri: F, degrau: 0.2, piso: 0, pisotri: 0, pilar: MEIO, parede: MEIO, porta: MEIO, janela: MEIO, portao: MEIO, paredediag: MEIO, rampa: MEIO, rampainv: MEIO, cerca: 0.45, cercadiag: 0.45, telhado: TETO, canto: TETO, vale: TETO, piramide: TETO, empena: TETO, chamine: 1.3, escada: MEIO, cantoescada: MEIO, tapete: 0, tapeteg: 0, calcada: 0.05, calcadacurva: 0.05, patio: 0.05 };
   function alvo(p) {
     const v = lugar(p); v.y += ALTURA_ALVO[p.t] ?? 0.4;
     return v;
@@ -96,6 +96,8 @@
     if (q0) { if (podeTrocar(p, q0)) return ''; return 'já tem peça nesse lugar'; }
     if (l < 1 && (l < 0 || FAMILIA[t] === 'c')) {
       for (const [x, z, nome] of obstaculos) if (Math.floor(x / S) === i && Math.floor(z / S) === k) return nome;
+      if (l < 0 && tem(`${FAMILIA[t] === 'k' ? 'm' : 'k'},${i},${k},-1`)) return FAMILIA[t] === 'k' ? 'tem um enfeite no jardim nesse lugar' : 'tem calçada nesse lugar';
+      if (l === 0 && tem(`k,${i},${k},-1`)) return 'tem calçada nesse lugar';
       if (l === 0 && tem(`m,${i},${k},-1`)) return 'tem um enfeite no jardim nesse lugar';
     }
     const telhadoAqui = 'tem um telhado no caminho';
@@ -122,7 +124,7 @@
 
   // ---------- jogo ----------
   function criar(est) {
-    obstaculos.push([...Pecas.PAISAGEM.boneco, 'o morador está nesse lugar']);
+    if (est.obstaculos) obstaculos.push(...est.obstaculos); else obstaculos.push([...Pecas.PAISAGEM.boneco, 'o morador está nesse lugar']);
     if (est.temPoste) obstaculos.push([...Pecas.PAISAGEM.poste, 'tem um poste nesse lugar']);
     const tela = document.getElementById('tela');
     folgaChao = est.contorno ? 0.03 : 0;
@@ -207,7 +209,7 @@
     }
 
     // ---------- casa guardada no aparelho ----------
-    const GUARDA = 'jogo-construcao:casa:1';
+    const GUARDA = est.guarda || 'jogo-construcao:casa:1';
     const lista = () => [...mapa.values()].map(p => [p.t, p.i, p.k, p.l, p.r, p.m || 0]);
     function guardar() { try { localStorage.setItem(GUARDA, JSON.stringify(lista())); return true; } catch { return false; } } // aba anônima ou sem espaço
     function guardada() {
@@ -220,14 +222,14 @@
       for (const p of [...mapa.values()]) excluir(p);
       for (const [t, i, k, l, r, m = 0] of nova) incluir({ t, i, k, l, r, m });
     }
-    trocarCasa(guardada() || CASA);
+    trocarCasa(guardada() || est.casa || CASA);
     const semApoio = soltasSem(null).map(p => p.t);
 
     // ---------- fantasma ----------
     const matFantasma = new T.MeshLambertMaterial({ transparent: true, opacity: 0.68, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const fantasma = new T.Group(); fantasma.visible = false; cena.add(fantasma);
     const VERDE = new T.Color(est.verde || '#39d66b'), VERM = new T.Color(est.vermelho || '#ff3b3b');
-    let acabamento = 0;
+    let acabamento = 0, api_guia, api_planta;
     const acabDe = t => Pecas.ESTRUTURA.includes(t) ? acabamento : 0;
     let escolhida = null, giro = 0, prev = null, tirando = false, marcada = null, tipoFantasma = null;
     const ponteiro = new T.Vector2(0, 0); let temPonteiro = false;
@@ -254,7 +256,7 @@
     const ray = new T.Raycaster(), planoChao = new T.Plane(new T.Vector3(0, 1, 0), 0);
     const v1 = new T.Vector3();
     const naTela = p => { v1.copy(alvo(p)).project(cam); return [(v1.x + 1) / 2 * innerWidth, (1 - v1.y) / 2 * innerHeight]; };
-    const niveis = t => t === 'fundacao' || t === 'fundtri' || t === 'degrau' ? [0] : t === 'piso' || t === 'pisotri' || ehTelhado(t) ? [1, 2, 3, 4] : Pecas.NA_GRAMA.includes(t) ? [-1, 0, 1, 2, 3] : [0, 1, 2, 3];
+    const niveis = t => t === 'fundacao' || t === 'fundtri' || t === 'degrau' ? [0] : t === 'piso' || t === 'pisotri' || ehTelhado(t) ? [1, 2, 3, 4] : FAMILIA[t] === 'k' ? [-1] : Pecas.NA_GRAMA.includes(t) ? [-1, 0, 1, 2, 3] : [0, 1, 2, 3];
     function avaliar(p) {
       p.motivo = ocupado(p, tem) || faltaApoio(p, tem); p.ok = !p.motivo; return p;
     }
@@ -277,7 +279,7 @@
           const [x, y] = naTela(p);
           let n = Math.hypot(x - px, y - py) / celPx + alvo(p).distanceTo(cam.position) * 0.012;
           if (borda && r !== giro) n += 0.45 + ((r - giro + 4) % 4) * 0.01;
-          if (tem(chave(p)) || ocupado(p, tem)) { if (n < notaPerto) { notaPerto = n; perto = p; } } else livres.push([n, p]);
+          if (tem(chave(p)) || ocupado(p, tem)) { if (n < notaPerto) { notaPerto = n; perto = p; } } else { if (guiando && guiando(p)) n -= 0.5; livres.push([n, p]); }
         }
       const limite = 1.15 + dist * 0.012;
       // entre as vagas livres mais próximas, fica com a primeira que não esteja escondida atrás da casa
@@ -294,6 +296,23 @@
         prev = avaliar(p);
       }
     }
+
+    // ---------- projeto da fase: planta no chão, guia e retrato ----------
+    let guiando = null;
+    const guia = new T.Group(); cena.add(guia);
+    const matGuia = new T.MeshLambertMaterial({ color: '#8fd4ff', emissive: '#3b78c9', transparent: true, opacity: 0.34, depthWrite: false });
+    api_guia = (faltam, erradas, confere) => {
+      guia.clear(); guiando = confere || null;
+      for (const [ps, mt, e] of [[faltam || [], matGuia, 1], [erradas || [], matMarca, 1.01]]) for (const p of ps) {
+        const q = geosDe(p.t, p.m), g = new T.Group(); for (const geo of [q.corpo, q.luz]) if (geo) g.add(new T.Mesh(geo, mt));
+        g.position.copy(lugar(p)); g.rotation.y = p.r * Math.PI / 2; g.scale.setScalar(e); g.renderOrder = 4; guia.add(g);
+      }
+    };
+    api_planta = casas => { // contorno da casa riscado no terreno
+      const tem2 = new Set(casas.map(c => c.join())), gs = [];
+      for (const [i, k] of casas) DIR.forEach(([a, b]) => { if (tem2.has([i + a, k + b].join())) return; const g = new T.PlaneGeometry(a ? 0.13 : S + 0.13, a ? S + 0.13 : 0.13); g.rotateX(-Math.PI / 2); g.translate((i + 0.5 + a / 2) * S, 0.035, (k + 0.5 + b / 2) * S); gs.push(g); });
+      cena.add(new T.Mesh(T.mergeGeometries(gs), new T.MeshBasicMaterial({ color: '#fff0dc', transparent: true, opacity: 0.85, depthWrite: false })));
+    };
 
     const matMarca = new T.MeshBasicMaterial({ color: VERM, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const marca = new T.Group(); cena.add(marca);
@@ -341,6 +360,8 @@
         guardar();
         marcar(null); procurar(!temPonteiro); mostrar(); avisar();
       },
+      guia: (...a) => api_guia(...a), planta: c => api_planta(c), versao: () => versao, chave, mapa,
+      motivo: p => faltaApoio(p, tem) || ocupado(p, tem),
       acabar(m) { acabamento = m; if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
       recomecar(vazio) {
         historico.push({ trocou: lista() }); trocarCasa(vazio ? [] : CASA); guardar();
@@ -363,8 +384,8 @@
       rend.setClearColor(0, 0); const prontas = {};
       const alfa = document.createElement('canvas'); alfa.width = alfa.height = lado; const x = alfa.getContext('2d', { willReadFrequently: true });
       const alvoRT = new T.WebGLRenderTarget(lado, lado, { samples: 4, colorSpace: T.SRGBColorSpace }), buf = new Uint8Array(lado * lado * 4);
-      api.miniatura = t => { // desenhada só quando a roda pede, para o jogo abrir rápido
-        const m = acabDe(t); if (prontas[t + m]) return prontas[t + m];
+      api.miniatura = (t, qual) => { // desenhada só quando a roda pede, para o jogo abrir rápido
+        const m = qual ?? acabDe(t); if (prontas[t + m]) return prontas[t + m];
         const sombra = rend.shadowMap.needsUpdate; rend.shadowMap.needsUpdate = false;
         const g = montar(geosDe(t, m)); g.children.filter(o => o.isSprite).forEach(o => g.remove(o)); g.traverse(o => { o.receiveShadow = false; }); mini.add(g);
         const e = new T.Box3().setFromObject(g).getBoundingSphere(new T.Sphere());
@@ -375,6 +396,17 @@
         for (let y = 0; y < lado; y++) im.data.set(buf.subarray((lado - 1 - y) * lado * 4, (lado - y) * lado * 4), y * lado * 4);
         x.putImageData(im, 0, 0); mini.remove(g); rend.setRenderTarget(null); rend.shadowMap.needsUpdate = sombra;
         return prontas[t + m] = alfa.toDataURL();
+      };
+      // desenho do projeto pronto, para girar na tela do projeto
+      const LW = 560, LH = 420, c3 = new T.PerspectiveCamera(26, LW / LH, 1, 200); let rt3, buf3, grupo3 = {};
+      api.retrato = (tela2, pecas, giroR, dentro, chaveR) => {
+        rt3 = rt3 || new T.WebGLRenderTarget(LW, LH, { samples: 4, colorSpace: T.SRGBColorSpace }); buf3 = buf3 || new Uint8Array(LW * LH * 4);
+        const g = grupo3[chaveR + dentro] || (grupo3[chaveR + dentro] = (() => { const h = new T.Group(); for (const p of pecas) { if (dentro && ehTelhado(p.t)) continue; const q = montar(geosDe(p.t, p.m)); q.children.filter(o => o.isSprite).forEach(o => q.remove(o)); q.traverse(o => { o.receiveShadow = false; }); q.position.copy(lugar(p)); q.rotation.y = p.r * Math.PI / 2; h.add(q); } return h; })());
+        const e = new T.Box3().setFromObject(g).getBoundingSphere(new T.Sphere()), alto = dentro ? 0.95 : 0.5, sombra = rend.shadowMap.needsUpdate; rend.shadowMap.needsUpdate = false;
+        c3.position.set(Math.sin(giroR) * Math.cos(alto), Math.sin(alto), Math.cos(giroR) * Math.cos(alto)).multiplyScalar(e.radius / Math.sin(13 * Math.PI / 180) * 0.92).add(e.center); c3.lookAt(e.center);
+        mini.add(g); rend.setRenderTarget(rt3); rend.clear(); rend.render(mini, c3); rend.readRenderTargetPixels(rt3, 0, 0, LW, LH, buf3); rend.setRenderTarget(null); mini.remove(g); rend.shadowMap.needsUpdate = sombra;
+        if (tela2.width !== LW) { tela2.width = LW; tela2.height = LH; }
+        const x2 = tela2.getContext('2d'), im = x2.createImageData(LW, LH); for (let y = 0; y < LH; y++) im.data.set(buf3.subarray((LH - 1 - y) * LW * 4, (LH - y) * LW * 4), y * LW * 4); x2.putImageData(im, 0, 0);
       };
     })();
 
@@ -466,7 +498,7 @@
     });
 
     // ---------- mascote ----------
-    const cao = api.cao = Pecas.cachorro(cena, { est, material, tem, cam, obstaculos, parado: semMovimento });
+    const cao = api.cao = Pecas.cachorro(cena, { est, material, tem, cam, obstaculos, fixos: est.fixos, parado: semMovimento });
 
     // ---------- quadro a quadro ----------
     const anima = est.animar && est.animar(cena, casa);
@@ -483,7 +515,7 @@
         mudouSombra();
       }
       if (fantasma.visible && !semMovimento) matFantasma.opacity = 0.66 + Math.sin(agora / 260) * 0.08;
-      if (anima && !semMovimento) anima(agora / 1000);
+      if (anima) anima(semMovimento ? 0 : agora / 1000, cam);
       cao.quadro(agora / 1000, escolhida && prev ? alvo(prev) : null);
       controles.update(); rend.render(cena, cam);
       if (api.aoVirar) api.aoVirar();

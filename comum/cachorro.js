@@ -24,7 +24,7 @@
     o.connect(f).connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.18);
   }
 
-  Pecas.cachorro = function (cena, { est, material, tem, cam, obstaculos, parado }) {
+  Pecas.cachorro = function (cena, { est, material, tem, cam, obstaculos, fixos: lista, parado }) {
     const parte = (pai, pos, fn) => {
       const o = new Obra({ ...est, contorno: null }); fn(o); const g = new T.Group(); g.position.set(...pos);
       const m = o.geos(); if (m.corpo) { const q = new T.Mesh(m.corpo, material); g.add(q); } pai.add(g); return g;
@@ -45,7 +45,7 @@
     const balao = desenho('Au!', '#2a2350', '#fff0dc'), amor = desenho('♥', '#ff6f8a'); cena.add(balao, amor);
 
     // ---------- por onde dá para andar ----------
-    const P = Pecas.PAISAGEM, fixos = new Set([...obstaculos, ...P.arvores, ...P.moitas, ...P.pedras].map(([x, z]) => `${Math.floor(x / S)},${Math.floor(z / S)}`));
+    const P = Pecas.PAISAGEM, fixos = new Set((lista || [...obstaculos, ...P.arvores, ...P.moitas, ...P.pedras]).map(([x, z]) => `${Math.floor(x / S)},${Math.floor(z / S)}`));
     const livre = (i, k) => i >= MIN && i <= MAX && k >= MIN && k <= MAX && !fixos.has(`${i},${k}`) && !tem(`c,${i},${k},0`) && !tem(`m,${i},${k},-1`);
     const celula = v => [Math.floor(v.x / S), Math.floor(v.z / S)];
     function alcance() { // todas as casas aonde ele chega a partir daqui
@@ -78,6 +78,7 @@
       grupo: raiz,
       comSom: true,
       colocou(p) { foco = p.clone(); focoAte = agora + 7; ultimaAcao = agora; pulo = agora; if (Math.random() < 0.3) latir(1); },
+      festa() { ultimaAcao = agora; amorEm = agora; giraAte = agora + 1.5; rota = []; latir(3); },
       tirou(p) { foco = p.clone(); focoAte = agora + 5; ultimaAcao = agora; },
       carinho() { ultimaAcao = agora; amorEm = agora; pulo = agora; rota = []; latir(2); },
       estado: () => ({ pos: raiz.position.toArray().map(v => +v.toFixed(2)), rota: rota.length, livre: livre(...celula(raiz.position)), latidos: latidos.length, deitado: +deit.toFixed(2), sentado: +sent.toFixed(2) }),

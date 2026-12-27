@@ -103,6 +103,16 @@
     }
   };
 
+  // ---------- calçada: a reta segue o eixo z; a curva liga o fundo (-z) com a esquerda (-x) ----------
+  FORMAS.calcada = o => { const c = o.est.c; o.bloco(1.5, 0.07, 2, c.pedra3, { y: 0.02, r: 0.03 }); for (let l = 0; l < 4; l++) for (let j = 0; j < 2; j++) { const w = (l + j) % 2 ? 0.82 : 0.54, x = j ? 0.72 - w / 2 : -0.72 + w / 2; o.bloco(w, 0.12, 0.45, (l * 2 + j) % 3 ? c.pedra : c.pedra2, { x, y: 0.06, z: -0.75 + l * 0.5, r: 0.05 }); } };
+  FORMAS.calcadacurva = o => {
+    const c = o.est.c, arco = (r, n, a0 = 0, a1 = G) => Array.from({ length: n + 1 }, (_, j) => { const a = a0 + (a1 - a0) * j / n; return [-1 + Math.cos(a) * r, 1 - Math.sin(a) * r]; });
+    const deita = (pts, h, y, cor) => o.dentro({ y }, () => { const n = o.partes.length; o.chapa(pts, h, cor, { bisel: 0.03 }); o.partes[n].applyMatrix4(new T.Matrix4().makeRotationX(-G)); }); // (x, y) vira (x, -z)
+    deita([...arco(1.75, 12), ...arco(0.25, 8).reverse()], 0.07, 0.02, c.pedra3);
+    for (let j = 0; j < 4; j++) { const a = j * G / 4 + 0.02, b = (j + 1) * G / 4 - 0.02, m = j % 2 ? 0.86 : 1.14; deita([...arco(1.72, 4, a, b), ...arco(m + 0.03, 4, a, b).reverse()], 0.12, 0.06, j % 3 ? c.pedra : c.pedra2); deita([...arco(m - 0.03, 4, a, b), ...arco(0.28, 3, a, b).reverse()], 0.12, 0.06, j % 2 ? c.pedra2 : c.pedra); }
+  };
+  FORMAS.patio = o => { const c = o.est.c; o.bloco(2, 0.07, 2, c.pedra3, { y: 0.02, r: 0.03 }); for (let l = 0; l < 4; l++) for (let j = 0; j < 3; j++) o.bloco(0.6, 0.12, 0.45, (l * 2 + j) % 3 ? c.pedra : c.pedra2, { x: -0.65 + j * 0.65, y: 0.06, z: -0.75 + l * 0.5, r: 0.05 }); };
+
   // ---------- acabamentos ----------
   Pecas.ACABAMENTOS = [
     { nome: 'Madeira' },
@@ -165,6 +175,7 @@
   Object.assign(FORMAS, M);
 
   Object.assign(PECAS, {
+    calcada: 'Calçada', calcadacurva: 'Calçada curva', patio: 'Pátio',
     fundtri: 'Fundação triângulo', pisotri: 'Piso triângulo', portao: 'Arco', paredediag: 'Parede diagonal', rampa: 'Parede rampa', rampainv: 'Rampa invertida',
     canto: 'Canto', vale: 'Canto de dentro', piramide: 'Pirâmide', cantoescada: 'Canto de escada', cercadiag: 'Cerca diagonal', empena: 'Lateral',
     porta: 'Porta', janela: 'Janela', planta: 'Vaso',
@@ -175,7 +186,7 @@
     arvore: 'Árvore', pinheiro: 'Pinheiro', arbusto: 'Arbusto', canteiro: 'Canteiro', horta: 'Horta', fonte: 'Fonte', poco: 'Poço', laguinho: 'Laguinho', placa: 'Placa', espantalho: 'Espantalho', bandeira: 'Bandeira',
   });
   CATEGORIAS.splice(0, CATEGORIAS.length,
-    { nome: 'Base', pecas: ['fundacao', 'fundtri', 'piso', 'pisotri', 'pilar', 'degrau'] },
+    { nome: 'Base', pecas: ['fundacao', 'fundtri', 'piso', 'pisotri', 'pilar', 'degrau', 'calcada', 'calcadacurva', 'patio'] },
     { nome: 'Parede', pecas: ['parede', 'janela', 'porta', 'portao', 'paredediag', 'rampa', 'rampainv'] },
     { nome: 'Telhado', pecas: ['telhado', 'empena', 'canto', 'vale', 'piramide', 'chamine'] },
     { nome: 'Escada', pecas: ['escada', 'cantoescada', 'cerca', 'cercadiag'] },
