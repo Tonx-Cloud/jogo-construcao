@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Caminhão de mudança</title>
+<meta name="description" content="Junte peças iguais, faça entregas e ganhe moedas para comprar materiais.">
+<meta name="theme-color" content="#2c2a63">
+<link rel="icon" href="icones/192.png">
+<link rel="stylesheet" href="comum/fonte-averia-serif-libre.css">
+<link rel="stylesheet" href="comum/base.css">
+<style>
+:root{--noite:#2a2350;--lua:#fff0dc;--lume:#ffc46b}
+body{font-family:"Averia Serif Libre",serif;color:var(--lua);background:linear-gradient(#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%);
+ display:grid;grid-template:"topo" auto "pedidos" auto "campo" minmax(0,1fr) "carga" auto "corrente" auto/minmax(0,1fr);gap:8px;
+ padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+:focus-visible{outline:3px solid #8ff0e4;outline-offset:2px}
+.topo{grid-area:topo;display:flex;align-items:center;gap:8px}
+.botao{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;min-width:46px;padding:4px 14px;border-radius:14px;background:var(--noite);font-size:17px}
+.topo .botao:first-child{margin-right:auto}
+.lume{background:var(--lume);color:var(--noite);font-weight:700}
+.moeda{width:20px;height:20px;stroke:none}.moeda circle{fill:#ffcf6b;stroke:#b9762c;stroke-width:2}.moeda path{fill:#b9762c}
+#som[aria-pressed=false] .onda,#som[aria-pressed=true] .corte{display:none}
+#pedidos{grid-area:pedidos;display:flex;gap:8px}
+#pedidos button{flex:1;display:flex;align-items:center;gap:8px;min-height:66px;padding:5px 10px 5px 6px;border-radius:14px;background:var(--noite);text-align:left;font-size:15px;line-height:1.2}
+#pedidos button:not(:disabled){background:#8ff0e4;color:#173f46;font-weight:700;animation:chama 1.2s ease-in-out infinite alternate}
+@keyframes chama{to{transform:scale(1.025)}}
+#pedidos img{width:50px;height:50px;flex:none}#pedidos b{display:flex;align-items:center;gap:4px;font-size:17px;margin-top:2px}
+#campo{grid-area:campo;position:relative;min-height:0}
+#tela{position:absolute;touch-action:none;cursor:pointer;border-radius:12px}
+#dica{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(270px,84%);background:#46397c;border-radius:14px;padding:12px 14px;text-align:center;font-size:18px;line-height:1.35;pointer-events:none}
+#dica[hidden]{display:none}
+.carga{grid-area:carga;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px}
+.carga div{display:flex;align-items:center;gap:6px;background:var(--noite);border-radius:12px;padding:2px 14px;min-height:44px}
+#prox{width:38px;height:38px}
+#corrente{grid-area:corrente;list-style:none;padding:0;display:flex;justify-content:center;gap:4px}
+#corrente li{flex:0 1 40px;opacity:.55}#corrente li.feita{opacity:1}
+#corrente img{display:block;width:100%;aspect-ratio:1;border-radius:50%;padding:12%}
+dialog{margin:auto;border:0;border-radius:20px;background:var(--noite);color:var(--lua);padding:22px;width:min(400px,92vw);max-height:92vh;overflow:auto;overscroll-behavior:contain;font-size:17px;line-height:1.4}
+dialog::backdrop{background:#1a1538a6}
+dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:10px}
+dialog>button,dialog>a{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:8px;border-radius:14px;background:#46397c}
+dialog>.ok{background:var(--lume);color:var(--noite);font-weight:700}
+#ganhou{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:700;color:#ffe08a}#ganhou .moeda{width:36px;height:36px}
+#loja{width:min(700px,94vw)}
+.cabeca{display:flex;justify-content:space-between;align-items:center;gap:10px}#saldo{display:flex;align-items:center;gap:6px;font-size:21px;font-weight:700;color:#ffe08a}
+#comprou:empty{display:none}#comprou{background:#17695f;border-radius:10px;padding:8px 12px}
+#semsalvar{background:#8e1f3c;border-radius:10px;padding:8px 12px}
+#materiais{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px}
+#materiais li{background:#46397c;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px}
+#materiais img{width:100%;max-width:120px;aspect-ratio:1;border-radius:10px}
+.preco{display:flex;align-items:center;gap:5px}#materiais em{font-style:normal;color:#a9e5b8;min-height:44px;display:flex;align-items:center;margin-top:auto;font-weight:700}
+#materiais button{width:100%;min-height:44px;border-radius:12px;background:var(--lume);color:var(--noite);font-weight:700}
+#materiais button:disabled{background:#33295f;color:#cfc6ea;font-weight:400}
+@media(max-width:360px){#pedidos button{font-size:13px}#pedidos img{width:40px;height:40px}}
+@media(max-height:620px) and (max-aspect-ratio:1/1){#corrente{display:none}}
+@media(min-aspect-ratio:1/1){
+ body{grid-template:"topo topo topo" auto "pedidos campo carga" auto "pedidos campo corrente" minmax(0,1fr)/minmax(150px,1fr) minmax(200px,min(50vw,88vh)) minmax(150px,1fr);column-gap:16px}
+ #pedidos{flex-direction:column;align-items:flex-end;padding-top:8px}#pedidos button{flex:none;width:min(100%,240px)}
+ .carga{flex-direction:column;align-items:flex-start;padding-top:8px}
+ #corrente{flex-wrap:wrap;justify-content:flex-start;align-content:flex-start;gap:8px;max-width:180px}#corrente li{flex:0 0 min(52px,28%)}
+}
+@media(max-height:480px) and (min-aspect-ratio:1/1){#corrente li{flex-basis:34px}.carga{flex-direction:row;justify-content:flex-start}.carga div{padding:2px 8px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){#pedidos button:not(:disabled){animation:none}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <a class="botao" data-volta href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Voltar</a>
+  <button type="button" class="botao" id="som"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="onda" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="corte" d="M16 10l4 4M20 10l-4 4"/></svg></button>
+  <button type="button" class="botao lume" data-loja aria-haspopup="dialog"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7.5l1.4 2.9 3.1.4-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.4z"/></svg><span id="moedas">0</span> Loja</button>
+</header>
+<section id="pedidos" aria-label="Encomendas do morador"><button type="button"></button><button type="button"></button></section>
+<main id="campo"><canvas id="tela" tabindex="0" role="application" aria-label="Caixa de juntar peças. Setas movem, espaço solta."></canvas>
+  <p id="dica" hidden>Arraste pra mirar e solte. Duas peças iguais viram uma melhor.</p></main>
+<div class="carga"><div>Próxima <img id="prox" alt=""></div><div role="status"><span id="restam"></span></div></div>
+<ol id="corrente" aria-label="Ordem das peças"></ol>
+<dialog id="fim"><h2></h2><p id="ganhou"></p><p id="resumo"></p>
+  <button type="button" class="ok" id="denovo">Jogar de novo</button><button type="button" data-loja>Loja de materiais</button><a data-volta href="./">Voltar pra obra</a></dialog>
+<dialog id="loja"><div class="cabeca"><h2>Loja de materiais</h2><span id="saldo"></span></div>
+  <p>Comprou, é seu pra sempre na construção livre. Madeira, Pedra, Oriental e Ferro já vêm com você.</p>
+  <p id="comprou" role="status"></p><p id="semsalvar" hidden>Este navegador não deixa salvar. As moedas somem quando você fechar a página.</p>
+  <ul id="materiais"></ul><button type="button" class="ok" id="fecharloja">Fechar</button></dialog>
+<script src="comum/three.js"></script>
+<script src="comum/pecas.js"></script>
+<script src="comum/mais-pecas.js"></script>
+<script src="comum/materiais.js"></script>
+<script src="comum/carteira.js"></script>
+<script src="comum/merge.js"></script>
+<script>Merge.ligar();</script>
+</body>
+</html>
