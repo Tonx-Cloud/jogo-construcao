@@ -164,6 +164,6 @@
     cor: { chao: '#ffe2ac', chao2: '#f8d498', longe: '#80c47c', rocha: '#d0b4a4', rocha2: '#a890a0', areia: '#ffe8b8' }, toques: ['#fff0cc', '#e4bc84'], pinta(c, x, z, h, r, fino, C) { c.copy(C.chao).lerp(C.longe, pr(1, 2.4, h + (soma(x * 0.12, z * 0.12, 15) - 0.5) * 2)); }, agua: { raso: '#94f0dc', fundo: '#2494cc', forca: 0.55 },
     plantas: [{ t: 'palmeira', n: 50, r: [16, 56], s: [0.85, 1.35], cor: ['#6fbf8a', '#5fae7c', '#8ccc84'], chao: 1.3, mata: 0.36, ladeira: 1 }, { t: 'copa', n: 110, r: [30, 104], s: [1, 1.9], cor: ['#7cc078', '#69b070', '#96cc7c'], baixo: 2, chao: 1.6 }, PEDRA(30, ['#d8bcb0', '#c0a4a8'], [14.6, 40]), CAPIM(260, ['#a8d07c', '#c0d88a'], [12, 40])],
     nuvens: { n: 11, y: 12, dy: 30, s: 26 }, extra,
-    vida: { passaros: { cor: '#ffffff', ponta: '#9fb0cc', n: 7, bate: 7 }, folhas: false, borboletas: false, barcos: [{ a0: 100, a1: 10, d: 50, casco: '#ff7f6a', vela: '#ffffff', tam: 1.4, dur: 190, fase: 0.4 }, { a0: 340, a1: 60, d: 76, casco: '#4c9ce0', vela: '#ffe8b8', tam: 1.6, dur: 230, fase: 0.2 }] },
+    vida: { passaros: { cor: '#ffffff', ponta: '#9fb0cc', n: 7, bate: 7 }, folhas: false, borboletas: false, barcos: [{ a0: 100, a1: 10, d: 50, casco: '#ff7f6a', vela: '#ffffff', tam: 1.4, dur: 190, fase: 0.4 }, { a0: 340, a1: 420, d: 76, casco: '#4c9ce0', vela: '#ffe8b8', tam: 1.6, dur: 230, fase: 0.2 }] },
   };
 })();
