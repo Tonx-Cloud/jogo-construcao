@@ -1,6 +1,6 @@
 // Paisagens da série "casa em cada lugar". Carregar depois de mapas.js (usa Pecas.CENARIO). Mapa com `nivel(i, k)` tem relevo: o chão da célula fica n andares acima.
 (function () {
-  const T = THREE, { Obra, H } = Pecas, C = Pecas.CENARIO, { CX, CZ, RAIO, NIVEL, pedra, moita, copa, pinheiro, palmeira, longe, colina, caindo, recorte, nuvens, cipreste, DENTRO } = C;
+  const T = THREE, { Obra, H } = Pecas, C = Pecas.CENARIO, { CX, CZ, RAIO, NIVEL, pedra, moita, copa, pinheiro, palmeira, longe, caindo, recorte, nuvens, cipreste, DENTRO } = C;
 
   // ---------- terreno em degraus ----------
   const naBeira = (x, z) => Math.hypot(x - CX, z - CZ) > RAIO - 0.32;
@@ -32,9 +32,11 @@
       for (let q = 0; q < A; q++) for (let j = 0; j < L; j++) { const a = p(j, q), b = p((j + 1) % L, q), c = p((j + 1) % L, q + 1), d = p(j, q + 1); v.push(...a, ...d, ...c, ...a, ...c, ...b); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g; };
     o.por(casca(-0.12, 1, 0), cor, { base }); if (neve) o.por(casca(neve, 1, 0.16), '#ffffff', { base: '#b9cdf0' });
   };
+  // pé aberto, para o morro nascer do chão em vez de parecer pousado nele
+  const colina = (r, h, cor, base) => o => o.torno([[0, h], [r * 0.28, h * 0.94], [r * 0.56, h * 0.68], [r * 0.84, h * 0.26], [r * 1.08, h * 0.03], [r * 1.4, -1.7], [0, -1.7]], cor, { base, lados: 28 });
   function planicie(cena, dentro, fora, raio, y = -1.6) { // anel: o meio fica aberto para não aparecer por dentro de buraco no terreno
     const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, fora.replace(/[\d.]+\)$/, '0)')); g.addColorStop(0.36, fora); g.addColorStop(0.75, dentro); g.addColorStop(1, dentro); x.fillStyle = g; x.fillRect(0, 0, 4, 256);
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const q = new T.RingGeometry(12.4, raio, 64, 1), u = q.attributes.uv, p = q.attributes.position; for (let n = 0; n < u.count; n++) u.setXY(n, 0.5, Math.hypot(p.getX(n), p.getY(n)) < 13 ? 0 : 1);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const q = new T.RingGeometry(y < -8 ? 0.01 : 12.4, raio, 64, 1), u = q.attributes.uv, p = q.attributes.position; for (let n = 0; n < u.count; n++) u.setXY(n, 0.5, Math.hypot(p.getX(n), p.getY(n)) < 13 ? 0 : 1);
     const m = new T.Mesh(q.rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.position.set(CX, y, CZ); m.renderOrder = -2; cena.add(m);
   }
   function fita(cena, pts, larg, y, cor, op = 1) { // rio visto de longe
@@ -297,7 +299,7 @@
       ambiente(cena, est) {
         planicie(cena, 'rgba(220,170,96,1)', 'rgba(248,176,112,0.95)', 88, -1.2); fita(cena, [[-44, 4], [-26, -8], [-20, -20], [-34, -40]], 5, -1.15, '#f8d4a0', 0.8); this.vivo = passaros(cena, 6, 10, '#6a4a60', 18);
         const kopje = o => { for (const [x, z, r, y] of [[0, 0, 3, 1], [3, 1, 2.2, 0.6], [-2.8, 0.6, 2, 0.4], [0.6, 0.4, 1.8, 3.4], [-1.4, -0.4, 1.3, 3.2]]) o.bola(r, '#d8906c', { x, z, y: y - 1.2, sy: 0.8, base: '#8a5060', lados: 12 }); }, girafa = o => { const c = '#eeb45c', b = '#c08040'; for (const [x, z] of [[-0.5, 0.2], [-0.5, -0.2], [0.5, 0.2], [0.5, -0.2]]) o.cil(0.09, 0.07, 1.8, c, { x, z, y: -0.3, base: b, lados: 6 }); o.bola(0.62, c, { y: 0.9, sx: 1.4, sy: 0.75, sz: 0.62, base: b, lados: 12 }).cil(0.13, 0.24, 2.3, c, { x: 1.05, y: 2, rz: -0.3, base: b, lados: 8 }).bola(0.24, c, { x: 1.62, y: 3.15, sx: 1.6, lados: 9 }); };
-        const mansa = (r, h) => o => o.torno([[0, h], [r * 0.3, h * 0.92], [r * 0.55, h * 0.5], [r, -1.4], [0, -1.4]], '#c08aa0', { base: '#e8a078', lados: 24 });
+        const mansa = (r, h) => o => o.torno([[0, h], [r * 0.3, h * 0.92], [r * 0.55, h * 0.5], [r * 0.8, h * 0.16], [r * 1.35, -1.45], [0, -1.45]], '#c08aa0', { base: '#ecb074', lados: 24 });
         return longe(cena, est, [[-22, -36, mansa(17, 13)], [18, -40, mansa(15, 8)], [-19, -15, kopje], [-9, -24, o => { girafa(o); o.dentro({ x: 3, z: 1.4, sx: 0.8, sy: 0.8, sz: 0.8 }, () => girafa(o)); }], ...nuvens([[-28, -42, 17, 1.3]], '#ffd6b0', '#e89a90')]);
       } },
 
@@ -372,5 +374,5 @@
     if (m.mar) { m.agua = []; for (let i = -2; i <= 5; i++) for (let k = -2; k <= 5; k++) if (m.mar(i, k)) m.agua.push([i, k]); }
     if (m.nivel) { m.relevo = {}; for (let i = -6; i < 10; i++) for (let k = -6; k < 10; k++) if (m.nivel(i, k)) m.relevo[`${i},${k}`] = m.nivel(i, k); }
   } Pecas.MAPAS.push(...l); };
-  registrar(M); Pecas.CENARIO2 = { degraus, montanha, planicie, fita, cascata, passaros, sobra, capim, flor, em, aguaTudo, paredao, vapor, registrar, longeSo };
+  registrar(M); Pecas.CENARIO2 = { colina, degraus, montanha, planicie, fita, cascata, passaros, sobra, capim, flor, em, aguaTudo, paredao, vapor, registrar, longeSo };
 })();
