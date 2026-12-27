@@ -301,7 +301,7 @@
   p('cama', 0, 0, 0, 0); p('estante', 1, 0, 0, 0); p('mesa', 2, 0, 0, 0); p('tapete', 1, 1, 0, 0); p('luminaria', 2, 1, 0, 0);
   p('banco', 0, 2, 0, 0); p('planta', 2, 2, 0, 0);
 
-  window.Pecas = { S, H, F, R, Obra, FORMAS, PECAS, CATEGORIAS, CASA };
+  window.Pecas = { S, H, F, R, Obra, FORMAS, PECAS, CATEGORIAS, CASA, curva, PONTA, vao, postes, acabamentoParede };
 })();
 // posições da paisagem, iguais nos três estilos: [x, z, tamanho]
 Pecas.PAISAGEM = {

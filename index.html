@@ -50,8 +50,13 @@ body[data-modo=tirar] .girar{display:none}
 #roda path.sim,#roda path.cat.sim{fill:var(--lume)}
 .rot{position:absolute;transform:translate(-50%,-50%);pointer-events:none;text-align:center;font-size:16px;line-height:1.05}
 .rot.sim{color:var(--noite);font-weight:700}
-.rot img{width:66px;height:66px;display:block;margin:auto}.rot:has(img){width:21%;font-size:14px}
-#centro{position:absolute;inset:33.4%;background:#2a2350;pointer-events:none;border-radius:50%;display:grid;place-items:center;text-align:center;font-size:21px;line-height:1.15;font-weight:700;padding:8px}
+.rot img{width:56px;height:56px;display:block;margin:auto}.rot:has(img){width:21%;font-size:14px}
+#centro{position:absolute;inset:33.4%;background:#2a2350;border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:21px;line-height:1.15;font-weight:700;padding:8px}
+#centro small{font-size:13px;font-weight:400}button#centro{border:2px solid var(--lume)}div#centro{pointer-events:none}
+#altura{position:fixed;right:calc(8px + env(safe-area-inset-right));top:50%;transform:translateY(-60%);width:44px;height:min(34vh,260px);touch-action:none;display:none}
+#altura::before{content:"";position:absolute;left:17px;top:0;bottom:0;width:10px;border-radius:5px;background:var(--noite);border:1px solid #6b5fa3}
+#altura i{position:absolute;left:4px;width:36px;height:36px;margin-top:-18px;border-radius:50%;background:var(--lume);border:3px solid var(--noite)}
+@media(pointer:coarse){#altura{display:block}}
 #caixa{margin:auto;border:0;border-radius:20px;background:var(--noite);color:var(--lua);padding:22px;width:min(400px,90vw);max-height:90vh;overflow:auto;font-size:17px;line-height:1.4}
 #caixa::backdrop{background:#1a1538a6}
 #caixa h2{font-size:24px;margin-bottom:8px}#caixa p{margin-bottom:12px}
@@ -63,7 +68,7 @@ body[data-modo=tirar] .girar{display:none}
  .volta{left:12px;top:calc(12px + env(safe-area-inset-top));font-size:21px}
  #fps{left:12px}
  .ferramentas{right:12px;top:calc(12px + env(safe-area-inset-top))}.ferramentas span{position:absolute;opacity:0;pointer-events:none}.ferramentas button{padding:4px 11px}
- .rot{font-size:13px}.rot img{width:44px;height:44px}.rot:has(img){font-size:12px;width:20%}#centro{font-size:16px}
+ .rot{font-size:12px}.rot img{width:38px;height:38px}.rot:has(img){font-size:12px;width:20%}#centro{font-size:17px}#centro small{font-size:11px}
  .aviso{font-size:15px}
  body:not([data-modo=ver]) #abrir span{position:absolute;opacity:0}
  body:not([data-modo=ver]) #abrir{padding:4px 15px;min-height:52px}
@@ -85,19 +90,23 @@ body[data-modo=tirar] .girar{display:none}
   <button type="button" data-acao="colocar" data-icone="colocar" class="ok"><span>Colocar</span></button>
 </div></div>
 </div>
+<div id="altura" role="slider" tabindex="0" aria-label="Altura da câmera" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><i></i></div>
 <output id="fps" hidden></output>
 <dialog id="caixa"><h2>Fim de tarde</h2>
   <p id="ajuda"></p>
-  <p>A casa fica salva neste aparelho.</p>
+  <p>Toque no cachorro pra fazer carinho. A casa fica salva neste aparelho.</p>
   <button type="button" data-m="instalar" hidden>Instalar como aplicativo</button>
   <button type="button" data-m="vazio">Terreno vazio</button>
   <button type="button" data-m="pronta">Voltar à casa pronta</button>
+  <button type="button" data-m="som"></button>
   <button type="button" data-m="fps">Mostrar desempenho</button>
   <button type="button" data-m="fechar" class="ok">Fechar</button>
 </dialog>
 <div id="veu" role="dialog" aria-label="Roda de peças"><div id="roda"></div></div>
 <script src="comum/three.js"></script>
 <script src="comum/pecas.js"></script>
+<script src="comum/mais-pecas.js"></script>
+<script src="comum/cachorro.js"></script>
 <script src="comum/motor.js"></script>
 <script>
 const T = THREE;
@@ -160,14 +169,23 @@ outgoingLight += vec3(1.,.55,.5)*bo*.22*(diffuseColor.rgb+.25);
   luzMini(m) { m.add(new T.HemisphereLight('#fff', '#e0b0b0', 2.4)); const d = new T.DirectionalLight('#ffe6cc', 2.6); d.position.set(3, 5, 4); m.add(d); },
   margens: (w, h) => ({ cima: 60, baixo: w < 700 ? 160 : 130 }),
 };
-const J = Motor.criar(estilo); Motor.ligarInterface(J);
+let J;
+try { J = Motor.criar(estilo); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
+Motor.ligarInterface(J);
 
 // menu, instalação e medidor
 (function () {
   const caixa = document.getElementById('caixa'), fps = document.getElementById('fps'), $ = m => caixa.querySelector(`[data-m=${m}]`);
   document.getElementById('ajuda').textContent = J.toque
-    ? 'Um dedo gira a câmera, dois dedos aproximam. Toque em Construir, escolha a peça, toque onde ela vai e aperte Colocar.'
+    ? 'Com dois dedos: pinça aproxima, torcer gira, arrastar desloca. A barra da direita muda a altura da câmera. Com uma peça na mão, arraste com um dedo até o lugar e aperte Colocar.'
     : 'Arraste pra girar a câmera, use a rodinha pra aproximar. Tecla R gira a peça, X tira, Ctrl+Z desfaz.';
+  const alt = document.getElementById('altura'), bola = alt.firstElementChild;
+  const mover = e => { const q = alt.getBoundingClientRect(); J.altura(1 - (e.clientY - q.top) / q.height); };
+  alt.addEventListener('pointerdown', e => { alt.setPointerCapture(e.pointerId); mover(e); });
+  alt.addEventListener('pointermove', e => { if (alt.hasPointerCapture(e.pointerId)) mover(e); });
+  alt.addEventListener('keydown', e => { const d = { ArrowUp: 0.05, ArrowDown: -0.05 }[e.key]; if (d) { e.preventDefault(); J.altura(J.altura() + d); } });
+  let antes = -1;
+  J.aoVirar = () => { const v = Math.round(J.altura() * 100); if (v !== antes) { antes = v; bola.style.top = 100 - v + '%'; alt.setAttribute('aria-valuenow', v); } };
   document.getElementById('menu').onclick = () => caixa.showModal();
   let convite = null;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); convite = e; $('instalar').hidden = false; });
@@ -175,6 +193,10 @@ const J = Motor.criar(estilo); Motor.ligarInterface(J);
   $('instalar').onclick = () => { convite.prompt(); $('instalar').hidden = true; caixa.close(); };
   $('vazio').onclick = () => { J.recomecar(true); caixa.close(); };
   $('pronta').onclick = () => { J.recomecar(false); caixa.close(); };
+  const MUDO = 'jogo-construcao:mudo', pinta = () => { $('som').textContent = J.cao.comSom ? 'Latido: ligado' : 'Latido: desligado'; };
+  try { J.cao.comSom = !localStorage.getItem(MUDO); } catch {}
+  $('som').onclick = () => { J.cao.comSom = !J.cao.comSom; pinta(); try { J.cao.comSom ? localStorage.removeItem(MUDO) : localStorage.setItem(MUDO, 1); } catch {} };
+  pinta();
   $('fechar').onclick = () => caixa.close();
   $('fps').onclick = () => {
     fps.hidden = !fps.hidden; $('fps').textContent = fps.hidden ? 'Mostrar desempenho' : 'Esconder desempenho'; caixa.close();
@@ -207,20 +229,20 @@ const J = Motor.criar(estilo); Motor.ligarInterface(J);
     ps.forEach((t, i) => {
       const u = 2 * Math.PI / ps.length, a = i * u, [x, y] = pt(40.5, a);
       svg += `<path class="${t === esc ? 'sim' : ''}" tabindex="0" role="button" aria-label="${J.PECAS[t]}" data-t="${t}" d="${fatia(32, 50, a - u / 2, a + u / 2)}"/>`;
-      rot += `<div class="rot" style="left:${x}%;top:${y}%"><img alt="" src="${J.miniaturas[t]}">${J.PECAS[t]}</div>`;
+      rot += `<div class="rot" style="left:${x}%;top:${y}%"><img alt="" src="${J.miniatura(t)}">${J.PECAS[t]}</div>`;
     });
-    roda.innerHTML = `<svg viewBox="0 0 100 100">${svg}</svg>${rot}<div id="centro">${esc ? J.PECAS[esc] : 'Escolha a peça'}</div>`;
+    roda.innerHTML = `<svg viewBox="0 0 100 100">${svg}</svg>${rot}${cat < 4 ? `<button type="button" id="centro" data-m="1"><small>Acabamento</small>${Pecas.ACABAMENTOS[J.estado().acabamento].nome}<small>toque pra trocar</small></button>` : `<div id="centro">${cs[cat].nome}</div>`}`;
   }
   const fechar = () => { veu.classList.remove('aberto'); abrir.focus({ preventScroll: true }); abrir.blur(); };
   abrir.onclick = () => { desenhar(); veu.classList.add('aberto'); };
   function usar(el) {
-    if (el.dataset.c) { cat = +el.dataset.c; desenhar(); }
+    if (el.closest('[data-m]')) { J.acabar((J.estado().acabamento + 1) % Pecas.ACABAMENTOS.length); desenhar(); }
+    else if (el.dataset.c) { cat = +el.dataset.c; desenhar(); }
     else if (el.dataset.t) { if (J.estado().escolhida !== el.dataset.t) J.escolher(el.dataset.t); fechar(); }
     else fechar();
   }
   veu.addEventListener('click', e => usar(e.target));
   veu.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); usar(e.target); } });
-  veu.addEventListener('pointerover', e => { const t = e.target.dataset.t; if (t) document.getElementById('centro').textContent = J.PECAS[t]; });
   addEventListener('keydown', e => { if (e.key === 'Escape') veu.classList.remove('aberto'); });
 })();
 </script>

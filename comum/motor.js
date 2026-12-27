@@ -3,29 +3,30 @@
   const T = THREE, { S, H, F, R, Obra, FORMAS, PECAS, CATEGORIAS, CASA } = Pecas;
   const AREA = { i0: -2, i1: 5, k0: -2, k1: 5 };
   const CENTRO = new T.Vector3(3.6, 1.7, 2.7);
-  const PAREDES = ['parede', 'porta', 'janela'];
+  const PAREDES = ['parede', 'porta', 'janela', 'portao'];
   const DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]];
   const toque = matchMedia('(pointer: coarse)').matches;
   const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- encaixe ----------
   const chaveBorda = (i, k, l, r) => r === 0 ? `e,z,${i},${k + 1},${l}` : r === 2 ? `e,z,${i},${k},${l}` : r === 1 ? `e,x,${i + 1},${k},${l}` : `e,x,${i},${k},${l}`;
-  const ehBorda = t => PAREDES.includes(t) || t === 'cerca' || t === 'empena';
+  const ehBorda = t => PAREDES.includes(t) || t === 'cerca' || t === 'empena' || t === 'rampa' || t === 'rampainv';
+  const FAMILIA = { fundacao: 'c', fundtri: 'c', degrau: 'c', piso: 'c', pisotri: 'c', telhado: 't', canto: 't', vale: 't', piramide: 't', pilar: 'p', chamine: 'h', tapete: 'g', tapeteg: 'g', paredediag: 'd', cercadiag: 'd' };
+  const ehCobertura = t => FAMILIA[t] === 't';
   function chave(p) {
     const { t, i, k, l, r } = p;
-    if (ehBorda(t)) return chaveBorda(i, k, l, r);
-    const g = { fundacao: 'c', degrau: 'c', piso: 'c', telhado: 't', pilar: 'p', chamine: 'h', tapete: 'g' }[t] || 'm';
-    return `${g},${i},${k},${l}`;
+    return ehBorda(t) ? chaveBorda(i, k, l, r) : `${FAMILIA[t] || 'm'},${i},${k},${l}`;
   }
-  const alturaNivel = l => F + l * H;
+  const alturaNivel = l => l < 0 ? 0 : F + l * H; // nível -1 = direto na grama
   function lugar(p) {
     const v = new T.Vector3((p.i + 0.5) * S, alturaNivel(p.l), (p.k + 0.5) * S);
-    if (p.t === 'fundacao' || p.t === 'degrau') v.y = folgaChao;
+    if (p.t === 'fundacao' || p.t === 'fundtri' || p.t === 'degrau') v.y = folgaChao;
     if (p.t === 'pilar') v.set(p.i * S, v.y, p.k * S);
     if (ehBorda(p.t)) { v.x += DIR[p.r][0]; v.z += DIR[p.r][1]; }
     return v;
   }
-  const ALTURA_ALVO = { fundacao: F, degrau: 0.2, piso: 0, pilar: H / 2, parede: H / 2, porta: H / 2, janela: H / 2, cerca: 0.45, telhado: R / 2, empena: R / 2, chamine: 1.3, escada: H / 2, tapete: 0 };
+  const MEIO = H / 2, TETO = R / 2;
+  const ALTURA_ALVO = { fundacao: F, fundtri: F, degrau: 0.2, piso: 0, pisotri: 0, pilar: MEIO, parede: MEIO, porta: MEIO, janela: MEIO, portao: MEIO, paredediag: MEIO, rampa: MEIO, rampainv: MEIO, cerca: 0.45, cercadiag: 0.45, telhado: TETO, canto: TETO, vale: TETO, piramide: TETO, empena: TETO, chamine: 1.3, escada: MEIO, cantoescada: MEIO, tapete: 0, tapeteg: 0 };
   function alvo(p) {
     const v = lugar(p); v.y += ALTURA_ALVO[p.t] ?? 0.4;
     return v;
@@ -34,55 +35,90 @@
   const obstaculos = [];
   let folgaChao = 0; // no Gibi a peça sobe um tico pro traço de baixo aparecer
 
+  const ehTri = q => q.t === 'fundtri' || q.t === 'pisotri';
+  // o triângulo só tem borda reta no fundo e na esquerda (já girado)
+  const temBorda = (q, g) => !!q && q.t !== 'degrau' && (!ehTri(q) || g === (q.r + 2) % 4 || g === (q.r + 3) % 4);
+  // perfil de cada lado da cobertura: 'B' beiral, 'A' cumeeira, 'R<n>' subindo para a direção n
+  function perfil(q, g) {
+    const d = (g - q.r + 4) % 4, r = q.r;
+    if (q.t === 'piramide') return 'B';
+    if (q.t === 'telhado') return d === 0 ? 'B' : d === 2 ? 'A' : 'R' + (r + 2) % 4;
+    if (q.t === 'canto') return d < 2 ? 'B' : 'R' + (d === 3 ? (r + 2) % 4 : (r + 3) % 4);
+    return d >= 2 ? 'A' : 'R' + (d === 1 ? (r + 2) % 4 : (r + 3) % 4);
+  }
+
   // devolve '' se a peça tem onde se apoiar, ou o motivo em português
   function faltaApoio(p, tem) {
     const { t, i, k, l, r } = p;
-    const chao = (a, b, n) => { const q = tem(`c,${a},${b},${n}`); return q && q.t !== 'degrau'; };
+    const chao = (a, b, n) => { const q = tem(`c,${a},${b},${n}`); return q && q.t !== 'degrau' ? q : null; };
     const paredeEm = (a, b, n, g) => { const q = tem(chaveBorda(a, b, n, g)); return q && PAREDES.includes(q.t); };
-    if (t === 'fundacao') return '';
-    if (t === 'degrau') return chao(i - DIR[r][0], k - DIR[r][1], 0) ? '' : 'o degrau precisa encostar numa fundação. Tente girar';
+    const pilarEm = (a, b, n) => tem(`p,${a},${b},${n}`);
+    if (t === 'fundacao' || t === 'fundtri') return '';
+    if (t === 'degrau') return temBorda(chao(i - DIR[r][0], k - DIR[r][1], 0), r) ? '' : 'o degrau precisa encostar numa fundação. Tente girar';
     if (ehBorda(t)) {
       const ladoI = i + DIR[r][0], ladoK = k + DIR[r][1];
       if (t === 'empena') return l > 0 && paredeEm(i, k, l - 1, r) ? '' : 'a lateral do telhado vai em cima de uma parede';
-      if (chao(i, k, l) || chao(ladoI, ladoK, l) || (l > 0 && t !== 'cerca' && paredeEm(i, k, l - 1, r))) return '';
+      if (temBorda(chao(i, k, l), r) || temBorda(chao(ladoI, ladoK, l), (r + 2) % 4) || (l > 0 && t !== 'cerca' && paredeEm(i, k, l - 1, r))) return '';
       return `falta fundação ou piso embaixo da ${t === 'cerca' ? 'cerca' : 'parede'}`;
     }
-    if (t === 'pilar') return chao(i, k, l) || chao(i - 1, k, l) || chao(i, k - 1, l) || chao(i - 1, k - 1, l) || (l > 0 && tem(`p,${i},${k},${l - 1}`)) ? '' : 'falta fundação embaixo do pilar';
-    if (t === 'piso' || t === 'telhado') {
+    if (FAMILIA[t] === 'd') {
+      const q = chao(i, k, l), d = l > 0 && tem(`d,${i},${k},${l - 1}`);
+      if ((q && (!ehTri(q) || q.r % 2 === r % 2)) || (d && d.t === 'paredediag' && d.r % 2 === r % 2)) return '';
+      return q ? 'a diagonal precisa seguir o corte do triângulo. Tente girar' : 'falta fundação ou piso embaixo';
+    }
+    if (t === 'pilar') {
+      // o pilar fica no encontro de quatro quadrados; no triângulo, o canto cortado não segura
+      const segura = (a, b, x, z) => { const q = chao(a, b, l); if (!q || !ehTri(q)) return !!q; const m = [DIR[q.r][0] + DIR[(q.r + 1) % 4][0], DIR[q.r][1] + DIR[(q.r + 1) % 4][1]]; return m[0] !== x || m[1] !== z; };
+      return segura(i, k, -1, -1) || segura(i - 1, k, 1, -1) || segura(i, k - 1, -1, 1) || segura(i - 1, k - 1, 1, 1) || (l > 0 && pilarEm(i, k, l - 1)) ? '' : 'falta fundação embaixo do pilar';
+    }
+    if (t === 'piso' || t === 'pisotri' || ehCobertura(t)) {
       if (l < 1) return 'precisa de parede ou pilar embaixo';
       // parede só do lado da cumeeira não segura o telhado: ele ficaria voando
-      for (let g = 0; g < 4; g++) if (paredeEm(i, k, l - 1, g) && !(t === 'telhado' && g === (r + 2) % 4)) return '';
-      for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (tem(`p,${i + a},${k + b},${l - 1}`)) return '';
-      if (t === 'piso') { for (const [a, b] of DIR) if (tem(`c,${i + a},${k + b},${l}`)) return ''; }
-      else for (const g of [1, 2, 3]) { // emenda de lado com a mesma água, ou na cumeeira com a água oposta
-        const [a, b] = DIR[(r + g) % 4], q = tem(`t,${i + a},${k + b},${l}`);
-        if (q && q.r === (g === 2 ? (r + 2) % 4 : r)) return '';
+      for (let g = 0; g < 4; g++) if (paredeEm(i, k, l - 1, g) && (ehCobertura(t) ? perfil(p, g) !== 'A' : temBorda(p, g))) return '';
+      const d = tem(`d,${i},${k},${l - 1}`); if (d && d.t === 'paredediag' && t !== 'telhado' && (t !== 'pisotri' || d.r % 2 === r % 2)) return '';
+      for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (pilarEm(i + a, k + b, l - 1)) return '';
+      for (let g = 0; g < 4; g++) {
+        const [a, b] = DIR[g], o = (g + 2) % 4;
+        if (!ehCobertura(t)) { if (temBorda(p, g) && temBorda(chao(i + a, k + b, l), o)) return ''; continue; }
+        const q = tem(`t,${i + a},${k + b},${l}`), meu = perfil(p, g); // emenda quando os dois lados têm o mesmo perfil
+        if (q && meu !== 'B' && meu === perfil(q, o)) return '';
       }
       return 'precisa de parede ou pilar embaixo';
     }
-    if (t === 'chamine') return tem(`t,${i},${k},${l}`) ? '' : 'a chaminé vai em cima do telhado';
-    return chao(i, k, l) ? '' : 'falta fundação ou piso embaixo';
+    if (t === 'chamine') return tem(`t,${i},${k},${l}`)?.t === 'telhado' ? '' : 'a chaminé vai em cima do telhado';
+    if (l < 0) return tem(`c,${i},${k},0`) ? 'aqui já tem fundação' : '';
+    const q = chao(i, k, l);
+    return !q ? 'falta fundação ou piso embaixo' : ehTri(q) ? 'não cabe em cima do triângulo' : '';
   }
+  const ehEscada = q => q && (q.t === 'escada' || q.t === 'cantoescada');
   function ocupado(p, tem) {
-    const { t, i, k, l, r } = p;
-    if (tem(chave(p))) return 'já tem peça nesse lugar';
-    if (l === 0 && (t === 'fundacao' || t === 'degrau')) for (const [x, z, nome] of obstaculos) if (Math.floor(x / S) === i && Math.floor(z / S) === k) return nome;
+    const { t, i, k, l, r } = p, q0 = tem(chave(p));
+    if (q0) { if (podeTrocar(p, q0)) return ''; return 'já tem peça nesse lugar'; }
+    if (l < 1 && (l < 0 || FAMILIA[t] === 'c')) {
+      for (const [x, z, nome] of obstaculos) if (Math.floor(x / S) === i && Math.floor(z / S) === k) return nome;
+      if (l === 0 && tem(`m,${i},${k},-1`)) return 'tem um enfeite no jardim nesse lugar';
+    }
     const telhadoAqui = 'tem um telhado no caminho';
     if (ehBorda(t) && t !== 'empena') {
       const q1 = tem(`t,${i},${k},${l}`), q2 = tem(`t,${i + DIR[r][0]},${k + DIR[r][1]},${l}`);
-      if ((q1 && q1.r !== (r + 2) % 4) || (q2 && q2.r !== r)) return telhadoAqui;
+      if ((q1 && perfil(q1, r) !== 'A') || (q2 && perfil(q2, (r + 2) % 4) !== 'A')) return telhadoAqui;
     }
     if (t === 'pilar') for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) if (tem(`t,${i + a},${k + b},${l}`)) return telhadoAqui;
-    if (t === 'telhado') {
-      for (let g = 0; g < 4; g++) { const q = tem(chaveBorda(i, k, l, g)); if (q && q.t !== 'empena' && g !== (r + 2) % 4) return 'tem uma parede no caminho'; }
+    if (ehCobertura(t)) {
+      for (let g = 0; g < 4; g++) { const q = tem(chaveBorda(i, k, l, g)); if (q && q.t !== 'empena' && perfil(p, g) !== 'A') return 'tem uma parede no caminho'; }
       for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (tem(`p,${i + a},${k + b},${l}`)) return 'tem um pilar no caminho';
-      if (tem(`m,${i},${k},${l}`)) return 'tem um móvel no caminho';
+      if (tem(`m,${i},${k},${l}`) || tem(`d,${i},${k},${l}`)) return 'tem uma peça no caminho';
     }
-    if ((t === 'piso' || t === 'telhado') && tem(`m,${i},${k},${l - 1}`)?.t === 'escada') return 'a escada precisa desse vão livre';
-    if (t === 'escada' && (tem(`c,${i},${k},${l + 1}`) || tem(`t,${i},${k},${l + 1}`))) return 'não tem vão livre em cima pra escada';
-    if (ALTURA_ALVO[t] === undefined && tem(`t,${i},${k},${l}`)) return telhadoAqui;
+    if ((FAMILIA[t] === 'c' || ehCobertura(t)) && l > 0 && ehEscada(tem(`m,${i},${k},${l - 1}`))) return 'a escada precisa desse vão livre';
+    if (ehEscada(p) && (tem(`c,${i},${k},${l + 1}`) || tem(`t,${i},${k},${l + 1}`))) return 'não tem vão livre em cima pra escada';
+    const movel = !ehBorda(t) && !FAMILIA[t];
+    if (movel && tem(`d,${i},${k},${l}`)) return 'tem uma diagonal no caminho';
+    if (FAMILIA[t] === 'd' && tem(`m,${i},${k},${l}`)) return 'tem um móvel no caminho';
+    if ((movel || FAMILIA[t] === 'd' || FAMILIA[t] === 'g') && tem(`t,${i},${k},${l}`)) return telhadoAqui;
     return '';
   }
+  // mesma peça, mesmo lugar, outro acabamento: troca sem demolir
+  const podeTrocar = (p, q) => q.t === p.t && (q.m || 0) !== (p.m || 0) && (q.r === p.r || p.t === 'fundacao' || p.t === 'piso' || p.t === 'pilar' || p.t === 'piramide' || (ehBorda(p.t) && !['empena', 'rampa', 'rampainv'].includes(p.t)));
 
   // ---------- jogo ----------
   function criar(est) {
@@ -133,7 +169,7 @@
       return g;
     }
     const cache = {};
-    const geosDe = t => cache[t] || (cache[t] = (() => { const o = new Obra(est); (est.formas?.[t] || FORMAS[t])(o); return o.geos(); })());
+    const geosDe = (t, m = 0) => cache[t + m] || (cache[t + m] = (() => { const o = new Obra(Pecas.comAcabamento(est, m)); FORMAS[t](o); return o.geos(); })());
 
     const cenario = new Obra(est); est.cenario(cenario); cena.add(montar(cenario.geos()));
 
@@ -148,10 +184,10 @@
     const historico = [];
     let telhadoVisivel = true, versao = 0;
     const tem = c => mapa.get(c);
-    const ehTelhado = t => t === 'telhado' || t === 'empena' || t === 'chamine';
+    const ehTelhado = t => ehCobertura(t) || t === 'empena' || t === 'chamine';
 
     function incluir(p, animar) {
-      const g = montar(geosDe(p.t));
+      const g = montar(geosDe(p.t, p.m));
       g.position.copy(lugar(p)); g.rotation.y = p.r * Math.PI / 2; g.userData.peca = p;
       p.obj = g; mapa.set(chave(p), p); casa.add(g); versao++;
       if (ehTelhado(p.t)) g.visible = telhadoVisivel;
@@ -172,17 +208,17 @@
 
     // ---------- casa guardada no aparelho ----------
     const GUARDA = 'jogo-construcao:casa:1';
-    const lista = () => [...mapa.values()].map(p => [p.t, p.i, p.k, p.l, p.r]);
+    const lista = () => [...mapa.values()].map(p => [p.t, p.i, p.k, p.l, p.r, p.m || 0]);
     function guardar() { try { localStorage.setItem(GUARDA, JSON.stringify(lista())); return true; } catch { return false; } } // aba anônima ou sem espaço
     function guardada() {
       try {
         const c = JSON.parse(localStorage.getItem(GUARDA));
-        return Array.isArray(c) && c.every(p => Array.isArray(p) && PECAS[p[0]] && p.slice(1).length === 4 && p.slice(1).every(Number.isInteger)) ? c : null;
+        return Array.isArray(c) && c.every(p => Array.isArray(p) && PECAS[p[0]] && (p.length === 5 || p.length === 6) && p.slice(1).every(Number.isInteger) && (p[5] || 0) < Pecas.ACABAMENTOS.length) ? c : null;
       } catch { return null; }
     }
     function trocarCasa(nova) {
       for (const p of [...mapa.values()]) excluir(p);
-      for (const [t, i, k, l, r] of nova) incluir({ t, i, k, l, r });
+      for (const [t, i, k, l, r, m = 0] of nova) incluir({ t, i, k, l, r, m });
     }
     trocarCasa(guardada() || CASA);
     const semApoio = soltasSem(null).map(p => p.t);
@@ -191,15 +227,18 @@
     const matFantasma = new T.MeshLambertMaterial({ transparent: true, opacity: 0.68, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const fantasma = new T.Group(); fantasma.visible = false; cena.add(fantasma);
     const VERDE = new T.Color(est.verde || '#39d66b'), VERM = new T.Color(est.vermelho || '#ff3b3b');
+    let acabamento = 0;
+    const acabDe = t => Pecas.ESTRUTURA.includes(t) ? acabamento : 0;
     let escolhida = null, giro = 0, prev = null, tirando = false, marcada = null, tipoFantasma = null;
     const ponteiro = new T.Vector2(0, 0); let temPonteiro = false;
     const ouvintes = [];
-    const estado = () => ({ escolhida, giro, prev, tirando, marcada, telhadoVisivel, podeDesfazer: historico.length > 0, toque });
+    const estado = () => ({ acabamento, escolhida, giro, prev, tirando, marcada, telhadoVisivel, podeDesfazer: historico.length > 0, toque });
     const avisar = extra => ouvintes.forEach(f => f({ ...estado(), ...extra }));
 
     function vestir(t) {
-      if (tipoFantasma === t) return; tipoFantasma = t; fantasma.clear();
-      const g = geosDe(t);
+      const m = acabDe(t);
+      if (tipoFantasma === t + m) return; tipoFantasma = t + m; fantasma.clear();
+      const g = geosDe(t, m);
       for (const geo of [g.corpo, g.luz]) if (geo) { const m = new T.Mesh(geo, matFantasma); m.renderOrder = 5; fantasma.add(m); }
     }
     function mostrar() {
@@ -215,7 +254,7 @@
     const ray = new T.Raycaster(), planoChao = new T.Plane(new T.Vector3(0, 1, 0), 0);
     const v1 = new T.Vector3();
     const naTela = p => { v1.copy(alvo(p)).project(cam); return [(v1.x + 1) / 2 * innerWidth, (1 - v1.y) / 2 * innerHeight]; };
-    const niveis = t => t === 'fundacao' || t === 'degrau' ? [0] : t === 'piso' || t === 'telhado' || t === 'empena' || t === 'chamine' ? [1, 2, 3] : [0, 1, 2];
+    const niveis = t => t === 'fundacao' || t === 'fundtri' || t === 'degrau' ? [0] : t === 'piso' || t === 'pisotri' || ehTelhado(t) ? [1, 2, 3, 4] : Pecas.NA_GRAMA.includes(t) ? [-1, 0, 1, 2, 3] : [0, 1, 2, 3];
     function avaliar(p) {
       p.motivo = ocupado(p, tem) || faltaApoio(p, tem); p.ok = !p.motivo; return p;
     }
@@ -233,12 +272,12 @@
       let melhor = null, nota = 1e9, perto = null, notaPerto = 1e9;
       for (const l of niveis(t)) for (let i = AREA.i0; i <= AREA.i1 + (t === 'pilar' ? 1 : 0); i++) for (let k = AREA.k0; k <= AREA.k1 + (t === 'pilar' ? 1 : 0); k++)
         for (const r of borda ? [0, 1, 2, 3] : [giro]) {
-          const p = { t, i, k, l, r };
+          const p = { t, i, k, l, r, m: acabDe(t) };
           const falta = faltaApoio(p, tem); if (falta) continue; // sem apoio nem disputa o ímã
           const [x, y] = naTela(p);
           let n = Math.hypot(x - px, y - py) / celPx + alvo(p).distanceTo(cam.position) * 0.012;
           if (borda && r !== giro) n += 0.45 + ((r - giro + 4) % 4) * 0.01;
-          if (ocupado(p, tem)) { if (n < notaPerto) { notaPerto = n; perto = p; } } else livres.push([n, p]);
+          if (tem(chave(p)) || ocupado(p, tem)) { if (n < notaPerto) { notaPerto = n; perto = p; } } else livres.push([n, p]);
         }
       const limite = 1.15 + dist * 0.012;
       // entre as vagas livres mais próximas, fica com a primeira que não esteja escondida atrás da casa
@@ -251,7 +290,7 @@
         ray.setFromCamera(ponteiro, cam);
         if (!ray.ray.intersectPlane(planoChao, v1)) { mostrar(); return; }
         const lim = (n, a, b) => Math.max(a, Math.min(b, n));
-        const p = { t, i: lim(Math.floor(v1.x / S), AREA.i0, AREA.i1), k: lim(Math.floor(v1.z / S), AREA.k0, AREA.k1), l: niveis(t)[0], r: giro };
+        const p = { t, i: lim(Math.floor(v1.x / S), AREA.i0, AREA.i1), k: lim(Math.floor(v1.z / S), AREA.k0, AREA.k1), l: niveis(t)[0], r: giro, m: acabDe(t) };
         prev = avaliar(p);
       }
     }
@@ -260,7 +299,7 @@
     const marca = new T.Group(); cena.add(marca);
     function marcar(p) {
       marcada = p; marca.clear(); if (!p) return;
-      const g = geosDe(p.t); for (const geo of [g.corpo, g.luz]) if (geo) marca.add(new T.Mesh(geo, matMarca));
+      const g = geosDe(p.t, p.m); for (const geo of [g.corpo, g.luz]) if (geo) marca.add(new T.Mesh(geo, matMarca));
       marca.position.copy(p.obj.position); marca.rotation.copy(p.obj.rotation);
     }
     function pecaNoPonteiro() {
@@ -276,7 +315,7 @@
       escolher(t) {
         tirando = false; marcar(null); escolhida = escolhida === t ? null : t;
         const sugerir = !temPonteiro || toque;
-        if (sugerir) { ponteiro.copy(centroLivre()); if (t === 'fundacao' || t === 'degrau') ponteiro.y -= 0.24; }
+        if (sugerir) { ponteiro.copy(centroLivre()); if (niveis(t)[0] < 0 || t === 'fundacao' || t === 'fundtri' || t === 'degrau') ponteiro.y -= 0.24; }
         procurar(sugerir); mostrar(); avisar();
       },
       cancelar() { escolhida = null; prev = null; tirando = false; marcar(null); mostrar(); avisar(); },
@@ -284,8 +323,9 @@
       colocar() {
         if (tirando) return api.tirarMarcada();
         if (!escolhida || !prev || !prev.ok) return avisar({ tremer: true });
-        const p = { t: prev.t, i: prev.i, k: prev.k, l: prev.l, r: prev.r };
-        incluir(p, true); historico.push({ pos: p }); const salvou = guardar();
+        const p = { t: prev.t, i: prev.i, k: prev.k, l: prev.l, r: prev.r, m: prev.m }, antiga = tem(chave(p));
+        if (antiga) { p.r = antiga.r; excluir(antiga); }
+        incluir(p, true); historico.push({ pos: p, antiga }); api.cao.colocou(alvo(p)); const salvou = guardar();
         procurar(!temPonteiro); mostrar(); avisar(salvou ? {} : { erro: 'Peça colocada, mas este navegador não deixou salvar.' });
       },
       modoTirar() { const v = !tirando; escolhida = null; prev = null; tirando = v; marcar(null); mostrar(); avisar(); },
@@ -293,14 +333,15 @@
         if (!marcada) return avisar({ tremer: true });
         const soltas = soltasSem(marcada);
         if (soltas.length) return avisar({ tremer: true, erro: `Tem peça apoiada aqui (${PECAS[soltas[0].t].toLowerCase()}). Tire essa primeiro.` });
-        const p = marcada; excluir(p); historico.push({ tirou: p }); guardar(); marcar(null); avisar();
+        const p = marcada; api.cao.tirou(alvo(p)); excluir(p); historico.push({ tirou: p }); guardar(); marcar(null); avisar();
       },
       desfazer() {
         const h = historico.pop(); if (!h) return;
-        if (h.trocou) trocarCasa(h.trocou); else if (h.pos) excluir(h.pos); else incluir(h.tirou, true);
+        if (h.trocou) trocarCasa(h.trocou); else if (h.pos) { excluir(h.pos); if (h.antiga) incluir(h.antiga, true); } else incluir(h.tirou, true);
         guardar();
         marcar(null); procurar(!temPonteiro); mostrar(); avisar();
       },
+      acabar(m) { acabamento = m; if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
       recomecar(vazio) {
         historico.push({ trocou: lista() }); trocarCasa(vazio ? [] : CASA); guardar();
         api.cancelar();
@@ -310,7 +351,6 @@
         for (const p of mapa.values()) if (ehTelhado(p.t)) p.obj.visible = telhadoVisivel;
         mudouSombra(); avisar();
       },
-      miniaturas: {},
       // usado só para conferir o desempenho e as regras durante os testes
       medir() { return { chamadas: rend.info.render.calls, triangulos: rend.info.render.triangles, pecas: mapa.size, semApoio, pr: rend.getPixelRatio() }; },
       _: { cam, rend, cena, mapa, naTela, get controles() { return controles; }, desenhar: () => rend.render(cena, cam) },
@@ -320,27 +360,27 @@
     (function () {
       const lado = 176, c2 = new T.PerspectiveCamera(24, 1, 0.1, 50), mini = new T.Scene();
       est.luzMini ? est.luzMini(mini) : (mini.add(new T.HemisphereLight('#fff', '#b9b4c8', 2)), (() => { const d = new T.DirectionalLight('#fff', 2.4); d.position.set(3, 5, 4); mini.add(d); })());
-      rend.setPixelRatio(1); rend.setSize(lado, lado, false); rend.setClearColor(0, 0);
+      rend.setClearColor(0, 0); const prontas = {};
       const alfa = document.createElement('canvas'); alfa.width = alfa.height = lado; const x = alfa.getContext('2d', { willReadFrequently: true });
       const alvoRT = new T.WebGLRenderTarget(lado, lado, { samples: 4, colorSpace: T.SRGBColorSpace }), buf = new Uint8Array(lado * lado * 4);
-      if (matTraco) matTraco.uniforms.larg.value *= 2;
-      for (const t of Object.keys(PECAS)) {
-        const g = montar(geosDe(t)); g.children.filter(o => o.isSprite).forEach(o => g.remove(o)); g.traverse(o => { o.receiveShadow = false; }); mini.add(g);
+      api.miniatura = t => { // desenhada só quando a roda pede, para o jogo abrir rápido
+        const m = acabDe(t); if (prontas[t + m]) return prontas[t + m];
+        const sombra = rend.shadowMap.needsUpdate; rend.shadowMap.needsUpdate = false;
+        const g = montar(geosDe(t, m)); g.children.filter(o => o.isSprite).forEach(o => g.remove(o)); g.traverse(o => { o.receiveShadow = false; }); mini.add(g);
         const e = new T.Box3().setFromObject(g).getBoundingSphere(new T.Sphere());
         c2.position.copy(e.center).add(new T.Vector3(0.75, 0.6, 1).normalize().multiplyScalar(e.radius / Math.sin(12 * Math.PI / 180) * 0.93)); c2.lookAt(e.center);
         rend.setRenderTarget(alvoRT); rend.clear(); rend.render(mini, c2);
         rend.readRenderTargetPixels(alvoRT, 0, 0, lado, lado, buf);
         const im = x.createImageData(lado, lado);
         for (let y = 0; y < lado; y++) im.data.set(buf.subarray((lado - 1 - y) * lado * 4, (lado - y) * lado * 4), y * lado * 4);
-        x.putImageData(im, 0, 0); api.miniaturas[t] = alfa.toDataURL(); mini.remove(g);
-      }
-      rend.setRenderTarget(null); alvoRT.dispose();
-      if (matTraco) matTraco.uniforms.larg.value /= 2;
+        x.putImageData(im, 0, 0); mini.remove(g); rend.setRenderTarget(null); rend.shadowMap.needsUpdate = sombra;
+        return prontas[t + m] = alfa.toDataURL();
+      };
     })();
 
     // ---------- câmera ----------
     const controles = new T.OrbitControls(cam, tela);
-    controles.enableDamping = true; controles.dampingFactor = 0.08; controles.maxPolarAngle = 1.42; controles.minPolarAngle = 0.25; controles.enablePan = false;
+    controles.enableDamping = true; controles.dampingFactor = 0.08; controles.maxPolarAngle = 1.42; controles.minPolarAngle = 0.25; controles.screenSpacePanning = false; controles.enablePan = toque;
     controles.target.copy(CENTRO);
     let margens = { cima: 0, baixo: 0, esq: 0, dir: 0 };
     let ultimaDist = 0;
@@ -351,9 +391,9 @@
       cam.setViewOffset(w, h, (margens.dir - margens.esq) / 2, (margens.baixo - margens.cima) / 2, w, h);
       const tan = Math.tan(cam.fov * Math.PI / 360), lh = (h - margens.cima - margens.baixo) / h, lw = (w - margens.esq - margens.dir) / w;
       const d = Math.max(4.3 / (tan * lh), 5.9 / (tan * cam.aspect * lw));
-      const dir = cam.position.lengthSq() ? cam.position.clone().sub(CENTRO) : new T.Vector3(...est.olhar);
+      const dir = cam.position.lengthSq() ? cam.position.clone().sub(controles.target) : new T.Vector3(...est.olhar);
       const prop = ultimaDist ? dir.length() / ultimaDist : 1; ultimaDist = d;
-      cam.position.copy(CENTRO).add(dir.normalize().multiplyScalar(d * prop));
+      cam.position.copy(controles.target).add(dir.normalize().multiplyScalar(d * prop));
       controles.minDistance = d * 0.4; controles.maxDistance = d * 1.6; controles.update();
       mudouSombra();
     }
@@ -366,6 +406,40 @@
     // ---------- entrada ----------
     let apertou = null, pendente = false;
     const ler = e => { ponteiro.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); temPonteiro = true; };
+    // dois dedos: a pinça e o arrasto são do OrbitControls; o giro por torção é feito aqui
+    const dedos = new Map(), CIMA = new T.Vector3(0, 1, 0);
+    let torcao = null;
+    const angulo = () => { const [a, b] = [...dedos.values()]; return Math.atan2(b.y - a.y, b.x - a.x); };
+    const soltarDedo = e => { dedos.delete(e.pointerId); torcao = null; };
+    tela.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch') return;
+      dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); torcao = dedos.size === 2 ? angulo() : null;
+    }, true);
+    tela.addEventListener('pointermove', e => {
+      if (!dedos.has(e.pointerId)) return;
+      dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (torcao !== null) {
+        const a = angulo(), d = Math.atan2(Math.sin(a - torcao), Math.cos(a - torcao)); torcao = a;
+        cam.position.sub(controles.target).applyAxisAngle(CIMA, d).add(controles.target);
+      } else if (escolhida && apertou && apertou !== 'gesto' && (apertou.arrasta || Math.hypot(e.clientX - apertou.x, e.clientY - apertou.y) > 8)) {
+        apertou.arrasta = true; ler({ clientX: e.clientX, clientY: e.clientY - 56 }); pendente = true; // acima do dedo, para dar pra ver a peça
+      }
+    });
+    addEventListener('pointerup', soltarDedo); addEventListener('pointercancel', soltarDedo);
+    ouvintes.push(e => { controles.touches.ONE = e.escolhida ? null : T.TOUCH.ROTATE; });
+    controles.addEventListener('change', () => { // não deixa a câmera sair do terreno
+      const t = controles.target, x = Math.max(-3, Math.min(11, t.x)), z = Math.max(-3, Math.min(11, t.z));
+      if (x !== t.x || z !== t.z) { cam.position.x += x - t.x; cam.position.z += z - t.z; t.x = x; t.z = z; }
+    });
+    // altura da câmera: 0 = rente ao chão, 1 = vista de cima
+    const PMIN = controles.minPolarAngle, PMAX = controles.maxPolarAngle;
+    api.altura = v => {
+      if (v !== undefined) {
+        const s = new T.Spherical().setFromVector3(cam.position.clone().sub(controles.target)); s.phi = PMAX - Math.max(0, Math.min(1, v)) * (PMAX - PMIN);
+        cam.position.setFromSpherical(s).add(controles.target);
+      }
+      return (PMAX - controles.getPolarAngle()) / (PMAX - PMIN);
+    };
     tela.addEventListener('pointerdown', e => { apertou = apertou || !e.isPrimary ? 'gesto' : { x: e.clientX, y: e.clientY }; });
     addEventListener('pointercancel', () => { apertou = null; });
     tela.addEventListener('pointermove', e => {
@@ -382,7 +456,7 @@
       } else if (escolhida) {
         procurar(); mostrar(); avisar();
         if (mouse) api.colocar();
-      }
+      } else { ray.setFromCamera(ponteiro, cam); if (ray.intersectObject(cao.grupo, true).length) cao.carinho(); }
     });
     addEventListener('keydown', e => {
       if (e.key === 'r' || e.key === 'R') { if (!e.ctrlKey) api.girar(); }
@@ -390,6 +464,9 @@
       else if (e.key === 'x' || e.key === 'X') api.modoTirar();
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); api.desfazer(); }
     });
+
+    // ---------- mascote ----------
+    const cao = api.cao = Pecas.cachorro(cena, { est, material, tem, cam, obstaculos, parado: semMovimento });
 
     // ---------- quadro a quadro ----------
     const anima = est.animar && est.animar(cena, casa);
@@ -407,7 +484,9 @@
       }
       if (fantasma.visible && !semMovimento) matFantasma.opacity = 0.66 + Math.sin(agora / 260) * 0.08;
       if (anima && !semMovimento) anima(agora / 1000);
+      cao.quadro(agora / 1000, escolhida && prev ? alvo(prev) : null);
       controles.update(); rend.render(cena, cam);
+      if (api.aoVirar) api.aoVirar();
       if (api.aoDesenhar) api.aoDesenhar(agora);
       requestAnimationFrame(quadro);
     }
@@ -434,7 +513,7 @@
       pecas.innerHTML = '';
       for (const t of CATEGORIAS[cat].pecas) {
         const b = document.createElement('button'); b.className = 'peca'; b.type = 'button'; b.dataset.t = t;
-        b.innerHTML = `<img alt="" src="${J.miniaturas[t]}"><span>${PECAS[t]}</span>`;
+        b.innerHTML = `<img alt="" src="${J.miniatura(t)}"><span>${PECAS[t]}</span>`;
         b.setAttribute('aria-pressed', J.estado().escolhida === t);
         b.onclick = () => { J.escolher(t); b.blur(); }; pecas.append(b);
       }
@@ -456,7 +535,7 @@
       for (const b of $('[data-acao=telhado]')) { b.setAttribute('aria-pressed', !e.telhadoVisivel); b.querySelector('span').textContent = e.telhadoVisivel ? 'Ver por dentro' : 'Pôr o telhado'; }
       let txt = 'Arraste pra girar a casa. Escolha uma peça pra construir.';
       if (e.tirando) txt = e.marcada ? `Selecionada: ${PECAS[e.marcada.t].toLowerCase()}. ${J.toque ? 'Toque em Tirar.' : 'Clique pra tirar.'}` : `${J.toque ? 'Toque' : 'Passe o mouse'} na peça que você quer tirar.`;
-      else if (e.escolhida && e.prev) txt = e.prev.ok ? (J.toque ? 'Cabe aqui. Toque em outro lugar pra mudar, ou em Colocar.' : 'Cabe aqui. Clique pra colocar, aperte R pra girar.') : `Não cabe: ${e.prev.motivo}.`;
+      else if (e.escolhida && e.prev) txt = e.prev.ok ? (J.toque ? 'Cabe aqui. Arraste pra mudar, ou toque em Colocar.' : 'Cabe aqui. Clique pra colocar, aperte R pra girar.') : `Não cabe: ${e.prev.motivo}.`;
       if (e.erro) txt = e.erro;
       aviso.textContent = txt; aviso.classList.toggle('ruim', !!e.erro || (e.prev ? !e.prev.ok : false));
       if (e.tremer) { aviso.classList.remove('treme'); void aviso.offsetWidth; aviso.classList.add('treme'); }
