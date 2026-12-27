@@ -61,6 +61,8 @@ vec3 pe = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz;
 float vt = sin(uT * 1.25 + pe.x * .31 + pe.z * .23) + .45 * sin(uT * 3.1 + pe.x * .9 + position.x * 2.3 + position.y * 1.7);
 transformed.xz += vec2(.9, .45) * vt * pv.x * uVento;
 transformed *= smoothstep(.3, .85, (teto(pe.xz - vec2(4.)) - pe.y) / (pv.z * length(instanceMatrix[1].xyz))) * smoothstep(1., 2.4, distance(uCam, pe + vec3(0., pv.z * .4, 0.)));
+float alta = step(1.1, pv.z * length(instanceMatrix[1].xyz)) * uRecuo * smoothstep(12., 18., distance(uCam.xz, vec2(4.)));
+transformed *= mix(1., smoothstep(8., 13., distance(uCam.xz, pe.xz)), alta); // árvore grudada na câmera, no celular em pé
 #endif`)
         .replace('#include <project_vertex>', `#include <project_vertex>
 vec4 wn = vec4(transformed, 1.);
