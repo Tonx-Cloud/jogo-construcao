@@ -23,9 +23,9 @@
   const cor = c => new T.Color(c);
 
   // ---------- material: neblina da distância, vento e o recuo do que ficaria na frente da casa ----------
-  const U = { uT: { value: 0 }, uCam: { value: new T.Vector3(20, 9, 30) }, uVento: { value: 1 }, uNev: { value: cor('#cfe0f0') }, uNevS: { value: cor('#ffe8c8') }, uNevP: { value: new T.Vector3(24, 90, 30) }, uSol: { value: new T.Vector3(0.6, 0.4, 0.5) }, uRecuo: { value: 1 } };
+  const U = { uT: { value: 0 }, uCam: { value: new T.Vector3(20, 9, 30) }, uVento: { value: 1 }, uNev: { value: cor('#cfe0f0') }, uNevS: { value: cor('#ffe8c8') }, uNevP: { value: new T.Vector3(24, 90, 30) }, uSol: { value: new T.Vector3(0.6, 0.4, 0.5) }, uRecuo: { value: 1 }, uLuz: { value: new T.Vector3(-0.6, 0.6, 0.4) }, uFace: { value: 0 } };
   const COMUM = `
-uniform float uT, uVento, uRecuo; uniform vec3 uCam, uNev, uNevS, uNevP, uSol;
+uniform float uT, uVento, uRecuo, uFace; uniform vec3 uLuz; uniform vec3 uCam, uNev, uNevS, uNevP, uSol;
 float teto(vec2 p) { // até que altura algo em p pode ir sem entrar entre a câmera e a casa
   vec2 c = uCam.xz - vec2(4.), d; float R = length(c); d = c / max(R, .01);
   float al = dot(p, d), la = abs(p.x * d.y - p.y * d.x);
@@ -34,7 +34,7 @@ float teto(vec2 p) { // até que altura algo em p pode ir sem entrar entre a câ
 }
 vec4 nevoa(vec3 w) {
   vec2 p = w.xz - vec2(4.); float r = length(p), f = 1. - exp(-pow(max(0., r - uNevP.x) / uNevP.y, 1.35));
-  f *= 1. - .42 * smoothstep(0., uNevP.z, w.y); f = max(f, smoothstep(118., 148., r));
+  f *= 1. - .42 * smoothstep(0., uNevP.z, w.y); f = max(f, smoothstep(124., 149., r));
   float s = pow(max(0., dot(p / max(r, .01), normalize(uSol.xz))), 5.);
   return vec4(mix(uNev, uNevS, s * .75), f);
 }`;
@@ -52,7 +52,7 @@ transformed *= step(.55, (teto(pe.xz - vec2(4.)) - pe.y) / (pv.z * length(instan
     m.customProgramCacheKey = () => 'cenario-' + nome;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U, chao ? { uChao: { value: chao.mapa }, uGrao: { value: chao.grao } } : {});
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${COMUM}\nvarying vec4 vNv; varying vec2 vP;${chao ? '' : '\nattribute vec3 pv;'}`)
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${COMUM}\nvarying vec4 vNv; varying vec2 vP; varying vec3 vM;${chao ? '' : '\nattribute vec3 pv;'}`)
         .replace('#include <color_vertex>', T.ShaderChunk.color_vertex.replace('instanceColor.rgb', 'mix(vec3(1.), instanceColor.rgb, pv.y)').replace(/vColor(\.xyz|\.rgb)? \*= instanceColor(\.xyz)?;/, 'vColor.rgb *= mix(vec3(1.), instanceColor.rgb, pv.y);'))
         .replace('#include <begin_vertex>', chao ? `#include <begin_vertex>
 transformed.y = min(transformed.y, max(teto(transformed.xz - vec2(4.)), min(transformed.y, 0.)));` : `#include <begin_vertex>
@@ -67,13 +67,16 @@ vec4 wn = vec4(transformed, 1.);
 #ifdef USE_INSTANCING
 wn = instanceMatrix * wn;
 #endif
-wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz;`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vNv; varying vec2 vP;${chao ? '\nuniform sampler2D uChao, uGrao;' : ''}`)
+wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vNv; varying vec2 vP; varying vec3 vM;${chao ? '\nuniform sampler2D uChao, uGrao; uniform vec3 uLuz; uniform float uFace;' : ''}`)
         .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vNv.rgb, vNv.a);\n#include <opaque_fragment>');
       if (chao) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 { vec2 q = vP - vec2(4.); float r = max(abs(q.x), abs(q.y)); vec4 g = texture2D(uGrao, vP * .19);
   diffuseColor.rgb = mix(texture2D(uChao, q / ${(2 * L).toFixed(1)} + .5).rgb, diffuseColor.rgb, smoothstep(${(L * 0.8).toFixed(1)}, ${(L * 0.97).toFixed(1)}, r));
-  diffuseColor.rgb *= 1. + (g.g - .5) * .26 * (1. - smoothstep(20., 60., r)); }`);
+  diffuseColor.rgb *= 1. + (g.g - .5) * .26 * (1. - smoothstep(20., 60., r));
+  vec3 fn = normalize(cross(dFdx(vM), dFdy(vM))); fn *= sign(fn.y + 1e-4); // serra talhada: cada face pega a luz inteira ou fica na sombra
+  float fl = smoothstep(-.12, .42, dot(fn, uLuz)), fk = uFace * smoothstep(48., 72., length(q)) * smoothstep(.1, .4, 1. - fn.y);
+  diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.5, .56, .78), vec3(1.16, 1.12, 1.04), fl), fk); }`);
       else if (duplo) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); // folha acende igual dos dois lados
     };
     return m;
@@ -183,18 +186,20 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz;`);
 
     // relevo
     const rios = (W.rios || []).map(r => { const c = new T.CatmullRomCurve3(r.pts.map(([x, z, y]) => new T.Vector3(x, y ?? r.y, z))), n = r.n || 48; const ps = c.getSpacedPoints(n), f = r.larg * 2.5 + 4, xs = ps.map(p => p.x), zs = ps.map(p => p.z); return { ...r, ps, curva: c, x0: Math.min(...xs) - f, x1: Math.max(...xs) + f, z0: Math.min(...zs) - f, z1: Math.max(...zs) + f }; });
+    // atrás da casa, na câmera de abertura, a serra tem que caber no quadro com céu por cima
+    const visao = (est.olhar && Math.atan2(est.olhar[2], est.olhar[0]) * 180 / Math.PI + 180) || 238, picos = (W.picos || []).map((p, j) => { const l = Math.abs(((p.a - visao) % 360 + 540) % 360 - 180), y0 = p.y0 ?? W.fundo ?? 0, topo = (W.topo ?? 13.5) * (0.82 + 0.36 * acaso(j, 77)) * (p.d / 105), h = l < 48 && p.d > 60 && !p.livre ? mix(Math.min(p.h, topo - y0), p.h, pr(34, 48, l)) : p.h; return { ...p, h }; });
     const vale = (x, z, h) => {
       for (const r of rios) { if (x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) continue; let d = 1e9, y = 0; for (const p of r.ps) { const e = (p.x - x) ** 2 + (p.z - z) ** 2; if (e < d) { d = e; y = p.y; } } d = Math.sqrt(d); const b = r.larg / 2; if (d < b * 3.2 + 2) h = mix(y - 0.9, Math.max(h, y + 0.25), pr(b * 0.75, b * 1.25 + 0.6, d)) * 1; if (d < b * 5 + 4) h = mix(Math.min(h, y + 0.5 + d * 0.12), h, pr(b * 1.5, b * 5 + 4, d)); }
       for (const g of W.lagos || []) { const d = Math.hypot(x - g.x, z - g.z) / g.r * (0.86 + ruido(x * 0.12, z * 0.12, 7) * 0.28); if (d < 2) h = d < 1.15 ? mix(g.y - 1.4, g.y + 0.3, pr(0.8, 1.15, d)) : mix(g.y + 0.3, Math.max(h, g.y + 0.3), pr(1.15, 2, d)); }
       return h;
     };
-    const pico = (p, x, z) => { const [px, pz] = p.xz || (p.xz = polar(p.a, p.d)), dx = x - px, dz = z - pz, q = dx * dx + dz * dz; if (q > p.r * p.r * 1.8) return -1e3; let d = Math.sqrt(q) / p.r; const a = Math.atan2(dz, dx), s = p.a * 0.7; d *= 1 + 0.16 * Math.sin(a * 3 + s) + 0.1 * Math.sin(a * 5 + s * 2.3); d += (soma(x * 0.09, z * 0.09, 3) - 0.5) * (p.liso ? 0.1 : 0.34); let v = Math.max(0, 1 - d); if (p.cratera && v > p.cratera) v = Math.max(p.cratera - 0.09, 2 * p.cratera - v); if (p.mesa) return (p.y0 ?? W.fundo ?? 0) + p.h * (0.16 * pr(0, 0.22, v) + 0.36 * pr(0.22, 0.32, v) + 0.08 * pr(0.32, 0.45, v) + 0.4 * pr(0.45, 0.54, v)); return (p.y0 ?? W.fundo ?? 0) + p.h * (p.liso ? v * v * (3 - 2 * v) : Math.pow(v, 1.22) * (0.82 + 0.36 * ruido(x * 0.17, z * 0.17, 5))); };
+    const pico = (p, x, z) => { const [px, pz] = p.xz || (p.xz = polar(p.a, p.d)), dx = x - px, dz = z - pz, q = dx * dx + dz * dz; if (q > p.r * p.r * 1.8) return -1e3; let d = Math.sqrt(q) / p.r; const a = Math.atan2(dz, dx), s = p.a * 0.7; d *= 1 + 0.16 * Math.sin(a * 3 + s) + 0.1 * Math.sin(a * 5 + s * 2.3); d += (soma(x * 0.09, z * 0.09, 3) - 0.5) * (p.liso ? 0.1 : 0.34); let v = Math.max(0, 1 - d); if (p.cratera && v > p.cratera) v = Math.max(p.cratera - 0.09, 2 * p.cratera - v); if (p.mesa) return (p.y0 ?? W.fundo ?? 0) + p.h * (0.16 * pr(0, 0.22, v) + 0.36 * pr(0.22, 0.32, v) + 0.08 * pr(0.32, 0.45, v) + 0.4 * pr(0.45, 0.54, v)); return (p.y0 ?? W.fundo ?? 0) + p.h * (p.liso ? v * v * (3 - 2 * v) : Math.pow(v, 1.12) * (0.72 + 0.34 * (1 - Math.abs(Math.sin(a * 2.5 + s))) * pr(1, 0.7, v) + 0.34 * pr(0.6, 1, v)) * (0.93 + 0.14 * ruido(x * 0.17, z * 0.17, 5))); };
     const molha = mar ? (x, z) => mar(Math.floor((x + CX) / 2), Math.floor((z + CZ) / 2)) : null;
     const seco = !mar ? () => 1 : (x, z, r) => { // 1 = terra; a margem reta do terreno vai ficando natural ao se afastar
       if (W.reto && r > R0) return molha(x, z) ? 0 : 1; const s = pr(R0, R0 + 14, r), e = s * 5, ox = (ruido(x * 0.11, z * 0.11, 11) - 0.5) * 9 * s, oz = (ruido(x * 0.11, z * 0.11, 12) - 0.5) * 9 * s; if (e < 0.4) return molha(x, z) ? 0 : 1;
       let n = 0; for (let j = 0; j < 9; j++) { const a = j * 2.4, d = e * Math.sqrt(j / 9); n += molha(x + ox + Math.cos(a) * d, z + oz + Math.sin(a) * d) ? 0 : 1; } return n / 9;
     };
-    const bruta = (x, z) => { const r = Math.hypot(x, z); let h = W.perfil(x, z, r); for (const p of W.picos || []) if (!p.ilha) h = Math.max(h, pico(p, x, z)); return vale(x, z, h); }, ilhas = (W.picos || []).filter(p => p.ilha), comIlha = (x, z, h) => { for (const p of ilhas) h = Math.max(h, pico(p, x, z)); return h; };
+    const bruta = (x, z) => { const r = Math.hypot(x, z); let h = W.perfil(x, z, r); for (const p of picos) if (!p.ilha) h = Math.max(h, pico(p, x, z)); return vale(x, z, h); }, ilhas = picos.filter(p => p.ilha), comIlha = (x, z, h) => { for (const p of ilhas) h = Math.max(h, pico(p, x, z)); return h; };
     const altura = (x, z) => {
       const r = Math.hypot(x, z), b = W.beira ? W.beira(x, z) : 0; if (r <= R0) return mar && !seco(x, z, r) ? yMar - 1 : b;
       const t = pr(R0, R0 + (W.ombro || 9), r); let h = bruta(x, z);
@@ -210,7 +215,7 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz;`);
       if (C.longe) tmp.lerp(C.longe, pr(24, 60, r) * 0.8);
       if (W.pinta && r > R0 + 3) W.pinta(tmp, x, z, h, r, fino, C);
       if (C.rocha) tmp.lerp(tmp2.copy(C.rocha).lerp(C.rocha2 || C.rocha, ruido(x * 0.13, h * 0.35 + z * 0.13, 23)), pr(W.pedraDe || 0.62, (W.pedraDe || 0.62) + 0.3, ladeira + (n - 0.5) * 0.3));
-      if (C.neve && W.neve !== undefined) tmp.lerp(C.neve, pr(-1.6, 1.6, h - W.neve - (soma(x * 0.1, z * 0.1, 25) - 0.5) * 9) * (1 - 0.75 * pr(0.95, 1.5, ladeira)));
+      if (C.neve && W.neve !== undefined) tmp.lerp(C.neve, pr(-1.6, 1.6, h - W.neve - (soma(x * 0.1, z * 0.1, 25) - 0.5) * 6) * (1 - 0.75 * pr(0.95, 1.5, ladeira)));
       if (C.areia) tmp.lerp(C.areia, 1 - pr(W.praia ? W.praia * 0.45 : 0.1, W.praia || 0.5, h - yMar + (n - 0.5) * 0.4));
       return tmp;
     }, tmp2 = new T.Color();
@@ -322,7 +327,7 @@ outgoingLight = mix(outgoingLight, vNv.rgb, vNv.a);
     const faixaCeu = document.createElement('canvas'); faixaCeu.width = 2; faixaCeu.height = 128; { const x = faixaCeu.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128); for (const [p, c] of paradas) g.addColorStop(p, c); x.fillStyle = g; x.fillRect(0, 0, 2, 128); }
     const doCeu = p => { for (let j = 1; j < paradas.length; j++) if (p <= paradas[j][0]) return cor(paradas[j - 1][1]).lerp(cor(paradas[j][1]), (p - paradas[j - 1][0]) / (paradas[j][0] - paradas[j - 1][0])); return cor(paradas[paradas.length - 1][1]); };
     const sol = W.astro ? new T.Vector3(...polar(W.astro.a, 1), 0).set(polar(W.astro.a, 1)[0], Math.tan(W.astro.alto * Math.PI / 180), polar(W.astro.a, 1)[1]).normalize() : new T.Vector3(...(m.sol[2] || est.sol.de)).normalize();
-    U.uNev.value.copy(W.bruma ? cor(W.bruma) : doCeu(0.86)); U.uNevS.value.copy(W.brumaSol ? cor(W.brumaSol) : doCeu(1)); U.uNevP.value.set(...(W.neblina || [26, 95, 34])); U.uSol.value.copy(sol);
+    U.uNev.value.copy(W.bruma ? cor(W.bruma) : doCeu(0.86)); U.uNevS.value.copy(W.brumaSol ? cor(W.brumaSol) : doCeu(1)); U.uNevP.value.set(...(W.neblina || [26, 95, 34])); U.uSol.value.copy(sol); { const l = (m.sol && m.sol[2]) || est.sol.de || [-10, 13, 9]; U.uLuz.value.set(l[0], Math.hypot(l[0], l[2]) * 0.45, l[2]).normalize(); U.uFace.value = W.face ?? ((W.picos || []).some(p => !p.liso && !p.ilha) ? 1 : 0.45); }
     const tc = new T.CanvasTexture(faixaCeu); tc.colorSpace = T.SRGBColorSpace; tc.generateMipmaps = false; tc.minFilter = T.LinearFilter;
     const FIM = 'vec3 dv = mat3(viewMatrix) * position; gl_Position = projectionMatrix * vec4(dv * 50., 1.); gl_Position.z = gl_Position.w * .99999;';
     const ceu = new T.Mesh(new T.SphereGeometry(1, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: { uCeu: { value: tc }, uNev: U.uNev, uNevS: U.uNevS, uSol: U.uSol, uAstro: { value: cor(W.astro ? W.astro.cor : '#fff4d8') }, uTam: { value: W.astro ? Math.cos(W.astro.tam * Math.PI / 180) : 2 }, uHalo: { value: W.astro ? W.astro.halo ?? 0.55 : 0.4 } },
