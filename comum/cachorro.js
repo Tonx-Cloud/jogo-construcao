@@ -25,9 +25,9 @@
   }
 
   // por onde dá para andar: grama livre, dentro da área, sem nada construído
-  Pecas.caminhos = function (tem, obstaculos, lista) {
+  Pecas.caminhos = function (tem, obstaculos, lista, molhado = () => false) {
     const P = Pecas.PAISAGEM, fixos = new Set((lista || [...obstaculos, ...P.arvores, ...P.moitas, ...P.pedras]).map(([x, z]) => `${Math.floor(x / S)},${Math.floor(z / S)}`));
-    const livre = (i, k) => i >= MIN && i <= MAX && k >= MIN && k <= MAX && !fixos.has(`${i},${k}`) && !tem(`c,${i},${k},0`) && !tem(`m,${i},${k},-1`);
+    const livre = (i, k) => i >= MIN && i <= MAX && k >= MIN && k <= MAX && !fixos.has(`${i},${k}`) && !tem(`c,${i},${k},0`) && !tem(`m,${i},${k},-1`) && !molhado(i, k);
     const celula = v => [Math.floor(v.x / S), Math.floor(v.z / S)];
     function alcance(pos) { // todas as casas aonde se chega a partir daqui
       const [i0, k0] = celula(pos), veio = new Map([[`${i0},${k0}`, null]]), fila = [[i0, k0, 0]], out = [];

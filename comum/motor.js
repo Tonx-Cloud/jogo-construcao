@@ -3,15 +3,19 @@
   const T = THREE, { S, H, F, R, Obra, FORMAS, PECAS, CATEGORIAS, CASA } = Pecas;
   const AREA = { i0: -2, i1: 5, k0: -2, k1: 5 };
   const CENTRO = new T.Vector3(3.6, 1.7, 2.7);
-  const PAREDES = ['parede', 'porta', 'janela', 'portao'];
+  // pecas-novas.js pode registrar peças sem mexer aqui: PAREDES_NOVAS (encaixam na borda e seguram telhado), CERCAS_NOVAS (borda, não seguram), FAMILIAS (tipo -> letra) e ALTURAS (tipo -> meio da peça)
+  const PAREDES = ['parede', 'porta', 'janela', 'portao', ...(Pecas.PAREDES_NOVAS || [])], CERCAS = ['cerca', ...(Pecas.CERCAS_NOVAS || [])];
+  // construir na água: BASES seguram casa; SO_AGUA só vão em célula de água, e nada mais vai nela direto no chão
+  const BASES = ['fundacao', 'fundtri', 'palafita', 'casco', 'cascoproa'], SO_AGUA = Pecas.SO_AGUA = ['palafita', 'casco', 'cascoproa', 'ponte', 'pontearco', 'barco', 'canoa', 'veleiro', 'gondola', 'nenufar', 'boia', ...(Pecas.NA_AGUA_NOVAS || [])];
+  let agua = new Set();
   const DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]];
   const toque = matchMedia('(pointer: coarse)').matches;
   const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- encaixe ----------
   const chaveBorda = (i, k, l, r) => r === 0 ? `e,z,${i},${k + 1},${l}` : r === 2 ? `e,z,${i},${k},${l}` : r === 1 ? `e,x,${i + 1},${k},${l}` : `e,x,${i},${k},${l}`;
-  const ehBorda = t => PAREDES.includes(t) || t === 'cerca' || t === 'empena' || t === 'rampa' || t === 'rampainv';
-  const FAMILIA = { fundacao: 'c', fundtri: 'c', degrau: 'c', piso: 'c', pisotri: 'c', telhado: 't', canto: 't', vale: 't', piramide: 't', pilar: 'p', chamine: 'h', tapete: 'g', tapeteg: 'g', paredediag: 'd', cercadiag: 'd', calcada: 'k', calcadacurva: 'k', patio: 'k' };
+  const ehBorda = t => PAREDES.includes(t) || CERCAS.includes(t) || t === 'empena' || t === 'rampa' || t === 'rampainv';
+  const FAMILIA = { fundacao: 'c', fundtri: 'c', degrau: 'c', piso: 'c', pisotri: 'c', telhado: 't', canto: 't', vale: 't', piramide: 't', pilar: 'p', chamine: 'h', tapete: 'g', tapeteg: 'g', paredediag: 'd', cercadiag: 'd', calcada: 'k', calcadacurva: 'k', patio: 'k', palafita: 'c', casco: 'c', cascoproa: 'c', ponte: 'k', pontearco: 'k', ...Pecas.FAMILIAS };
   const ehCobertura = t => FAMILIA[t] === 't';
   function chave(p) {
     const { t, i, k, l, r } = p;
@@ -20,13 +24,13 @@
   const alturaNivel = l => l < 0 ? 0 : F + l * H; // nível -1 = direto na grama
   function lugar(p) {
     const v = new T.Vector3((p.i + 0.5) * S, alturaNivel(p.l), (p.k + 0.5) * S);
-    if (p.t === 'fundacao' || p.t === 'fundtri' || p.t === 'degrau') v.y = folgaChao;
+    if (BASES.includes(p.t) || p.t === 'degrau') v.y = folgaChao;
     if (p.t === 'pilar') v.set(p.i * S, v.y, p.k * S);
     if (ehBorda(p.t)) { v.x += DIR[p.r][0]; v.z += DIR[p.r][1]; }
     return v;
   }
   const MEIO = H / 2, TETO = R / 2;
-  const ALTURA_ALVO = { fundacao: F, fundtri: F, degrau: 0.2, piso: 0, pisotri: 0, pilar: MEIO, parede: MEIO, porta: MEIO, janela: MEIO, portao: MEIO, paredediag: MEIO, rampa: MEIO, rampainv: MEIO, cerca: 0.45, cercadiag: 0.45, telhado: TETO, canto: TETO, vale: TETO, piramide: TETO, empena: TETO, chamine: 1.3, escada: MEIO, cantoescada: MEIO, tapete: 0, tapeteg: 0, calcada: 0.05, calcadacurva: 0.05, patio: 0.05 };
+  const ALTURA_ALVO = { palafita: F, casco: F, cascoproa: F, ponte: 0.2, pontearco: 0.4, ...Pecas.ALTURAS, fundacao: F, fundtri: F, degrau: 0.2, piso: 0, pisotri: 0, pilar: MEIO, parede: MEIO, porta: MEIO, janela: MEIO, portao: MEIO, paredediag: MEIO, rampa: MEIO, rampainv: MEIO, cerca: 0.45, cercadiag: 0.45, telhado: TETO, canto: TETO, vale: TETO, piramide: TETO, empena: TETO, chamine: 1.3, escada: MEIO, cantoescada: MEIO, tapete: 0, tapeteg: 0, calcada: 0.05, calcadacurva: 0.05, patio: 0.05 };
   function alvo(p) {
     const v = lugar(p); v.y += ALTURA_ALVO[p.t] ?? 0.4;
     return v;
@@ -53,13 +57,15 @@
     const chao = (a, b, n) => { const q = tem(`c,${a},${b},${n}`); return q && q.t !== 'degrau' ? q : null; };
     const paredeEm = (a, b, n, g) => { const q = tem(chaveBorda(a, b, n, g)); return q && PAREDES.includes(q.t); };
     const pilarEm = (a, b, n) => tem(`p,${a},${b},${n}`);
-    if (t === 'fundacao' || t === 'fundtri') return '';
+    const noChao = l < 0 || (l === 0 && FAMILIA[t] === 'c'), molhado = agua.has(`${i},${k}`);
+    if (noChao && SO_AGUA.includes(t) !== molhado) return molhado ? 'aqui é água. Use palafita, casco ou ponte' : 'essa peça vai na água';
+    if (BASES.includes(t)) return '';
     if (t === 'degrau') return temBorda(chao(i - DIR[r][0], k - DIR[r][1], 0), r) ? '' : 'o degrau precisa encostar numa fundação. Tente girar';
     if (ehBorda(t)) {
       const ladoI = i + DIR[r][0], ladoK = k + DIR[r][1];
       if (t === 'empena') return l > 0 && paredeEm(i, k, l - 1, r) ? '' : 'a lateral do telhado vai em cima de uma parede';
-      if (temBorda(chao(i, k, l), r) || temBorda(chao(ladoI, ladoK, l), (r + 2) % 4) || (l > 0 && t !== 'cerca' && paredeEm(i, k, l - 1, r))) return '';
-      return `falta fundação ou piso embaixo da ${t === 'cerca' ? 'cerca' : 'parede'}`;
+      if (temBorda(chao(i, k, l), r) || temBorda(chao(ladoI, ladoK, l), (r + 2) % 4) || (l > 0 && !CERCAS.includes(t) && paredeEm(i, k, l - 1, r))) return '';
+      return `falta fundação ou piso embaixo da ${CERCAS.includes(t) ? 'cerca' : 'parede'}`;
     }
     if (FAMILIA[t] === 'd') {
       const q = chao(i, k, l), d = l > 0 && tem(`d,${i},${k},${l - 1}`);
@@ -120,11 +126,12 @@
     return '';
   }
   // mesma peça, mesmo lugar, outro acabamento: troca sem demolir
-  const podeTrocar = (p, q) => q.t === p.t && (q.m || 0) !== (p.m || 0) && (q.r === p.r || p.t === 'fundacao' || p.t === 'piso' || p.t === 'pilar' || p.t === 'piramide' || (ehBorda(p.t) && !['empena', 'rampa', 'rampainv'].includes(p.t)));
+  const podeTrocar = (p, q) => q.t === p.t && (q.m || 0) !== (p.m || 0) && (q.r === p.r || BASES.includes(p.t) || p.t === 'piso' || p.t === 'pilar' || p.t === 'piramide' || (ehBorda(p.t) && !['empena', 'rampa', 'rampainv'].includes(p.t)));
 
   // ---------- jogo ----------
   function criar(est) {
     if (est.obstaculos) obstaculos.push(...est.obstaculos); else obstaculos.push([...Pecas.PAISAGEM.boneco, 'o morador está nesse lugar']);
+    agua = new Set((est.agua || []).map(c => c.join()));
     if (est.temPoste) obstaculos.push([...Pecas.PAISAGEM.poste, 'tem um poste nesse lugar']);
     const tela = document.getElementById('tela');
     folgaChao = est.contorno ? 0.03 : 0;
@@ -258,7 +265,7 @@
     const ray = new T.Raycaster(), planoChao = new T.Plane(new T.Vector3(0, 1, 0), 0);
     const v1 = new T.Vector3();
     const naTela = p => { v1.copy(alvo(p)).project(cam); return [(v1.x + 1) / 2 * innerWidth, (1 - v1.y) / 2 * innerHeight]; };
-    const niveis = t => t === 'fundacao' || t === 'fundtri' || t === 'degrau' ? [0] : t === 'piso' || t === 'pisotri' || ehTelhado(t) ? [1, 2, 3, 4] : FAMILIA[t] === 'k' ? [-1] : Pecas.NA_GRAMA.includes(t) ? [-1, 0, 1, 2, 3] : [0, 1, 2, 3];
+    const niveis = t => BASES.includes(t) || t === 'degrau' ? [0] : t === 'piso' || t === 'pisotri' || ehTelhado(t) ? [1, 2, 3, 4] : FAMILIA[t] === 'k' ? [-1] : SO_AGUA.includes(t) ? [-1] : Pecas.NA_GRAMA.includes(t) ? [-1, 0, 1, 2, 3] : [0, 1, 2, 3];
     function avaliar(p) {
       p.motivo = ocupado(p, tem) || faltaApoio(p, tem); p.ok = !p.motivo; return p;
     }
@@ -336,7 +343,7 @@
       escolher(t) {
         tirando = false; marcar(null); escolhida = escolhida === t ? null : t;
         const sugerir = !temPonteiro || toque;
-        if (sugerir) { ponteiro.copy(centroLivre()); if (niveis(t)[0] < 0 || t === 'fundacao' || t === 'fundtri' || t === 'degrau') ponteiro.y -= 0.24; }
+        if (sugerir) { ponteiro.copy(centroLivre()); if (niveis(t)[0] < 0 || BASES.includes(t) || t === 'degrau') ponteiro.y -= 0.24; }
         procurar(sugerir); mostrar(); avisar();
       },
       cancelar() { escolhida = null; prev = null; tirando = false; marcar(null); mostrar(); avisar(); },
@@ -501,7 +508,7 @@
     });
 
     // ---------- mascote ----------
-    const caminhos = Pecas.caminhos(tem, obstaculos, est.fixos);
+    const caminhos = Pecas.caminhos(tem, obstaculos, est.fixos, (i, k) => agua.has(`${i},${k}`) && !tem(`k,${i},${k},-1`));
     const mestre = api.mestre = Pecas.marceneiro(cena, { est, material, cam, caminhos, parado: semMovimento });
     const cao = api.cao = Pecas.cachorro(cena, { est, material, cam, caminhos, dono: mestre, parado: semMovimento });
     const naMao = () => escolhida && prev ? { chave: escolhida + prev.m, montar: () => { const g = montar(geosDe(prev.t, prev.m)); g.traverse(o => { o.castShadow = false; }); return g; }, lugar: lugar(prev), giro: prev.r * Math.PI / 2, centro: alvo(prev) } : null;
