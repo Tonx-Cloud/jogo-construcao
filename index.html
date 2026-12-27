@@ -31,7 +31,12 @@ body{font-family:"Averia Serif Libre",serif;font-weight:400;color:var(--lua);bac
 .linha{display:flex;align-items:center;gap:12px}
 .acoes{display:none;gap:8px}
 body:not([data-modo=ver]) .acoes{display:flex}
-body[data-modo=tirar] .girar{display:none}
+body[data-modo=tirar] .girar,body[data-modo=pintar] .girar,body[data-modo=pintar] .acoes .ok{display:none}
+#corpeca{display:flex;align-items:center;gap:10px;min-height:54px;padding:4px 20px;border-radius:27px;background:#46397c;font-size:18px;font-weight:700}#corpeca[hidden],#cartela[hidden]{display:none}#corpeca i{width:28px;height:28px;border-radius:50%;border:2px solid var(--lua)}#corpeca[aria-expanded=true]{background:var(--lume);color:var(--noite)}
+#cartela{background:var(--noite);border-radius:20px;padding:12px;width:min(440px,94vw)}
+#cartela .topo{display:flex;align-items:center;gap:10px;margin-bottom:10px}#cartela img{width:60px;height:60px;object-fit:contain;flex:none}#cartela .partes{display:flex;flex:1;gap:6px;min-width:0}
+#cartela .partes button,#cororiginal{min-height:48px;padding:4px 10px;border-radius:12px;background:#46397c;font-size:15px;line-height:1.1;min-width:0;overflow-wrap:anywhere}#cartela .partes button{flex:1}#cartela .partes [aria-pressed=true]{background:var(--lume);color:var(--noite);font-weight:700}#cororiginal{flex:none;width:86px}#cororiginal:disabled{opacity:.45}
+#cartela .latas{display:grid;grid-template-columns:repeat(9,1fr);gap:7px}#cartela .latas button{aspect-ratio:1;min-height:0;padding:0;border-radius:50%;border:3px solid #ffffff2e}#cartela .latas [aria-pressed=true]{border-color:var(--noite);outline:4px solid var(--lume)}
 .acoes button{display:flex;align-items:center;gap:7px;min-height:52px;padding:4px 16px;font-size:17px;background:var(--noite);border-radius:14px}
 .acoes .ok{background:#17695f;color:#fff}
 .acoes .ok:disabled{background:#4d4672;color:#c3bbe0}
@@ -86,6 +91,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
  .aviso{font-size:15px}
  body:not([data-modo=ver]) #abrir span{position:absolute;opacity:0;pointer-events:none}
  body:not([data-modo=ver]) #abrir{padding:4px 15px;min-height:52px}
+ #cartela .latas{grid-template-columns:repeat(6,1fr);gap:8px 12px;justify-items:center}#cartela .latas button{width:48px}#cartela{padding:10px 12px}
  .linha{gap:8px}.acoes button{padding:4px 12px;font-size:16px}
 }
 </style>
@@ -95,9 +101,10 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <button type="button" class="volta" id="menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><b>Fim de tarde</b></button><nav class="ferramentas" aria-label="Ferramentas">
   <button type="button" data-acao="desfazer" data-icone="desfazer"><span>Desfazer</span></button>
   <button type="button" data-acao="tirar" data-icone="tirar"><span>Tirar peça</span></button>
+  <button type="button" data-acao="pintar" data-icone="pintar" aria-pressed="false"><span>Pintar</span></button>
   <button type="button" data-acao="telhado" data-icone="telhado"><span>Ver por dentro</span></button>
 </nav>
-<div class="base"><p class="aviso" data-aviso role="status"></p>
+<div class="base"><section id="cartela" hidden aria-label="Cor do móvel"><div class="topo"><img alt=""><div class="partes" role="group" aria-label="Parte do móvel"></div><button type="button" id="cororiginal">Cor original</button></div><div class="latas"></div></section><button type="button" id="corpeca" aria-expanded="false" hidden><span>Cor do móvel</span></button><p class="aviso" data-aviso role="status"></p>
   <div class="linha"><button type="button" id="abrir" data-icone="construir"><span>Construir</span></button><button type="button" id="adiante" hidden>Próxima fase</button><div class="acoes">
   <button type="button" data-acao="cancelar" data-icone="cancelar" class="so-icone" aria-label="Cancelar"></button>
   <button type="button" data-acao="girar" data-icone="girar" class="girar"><span>Girar</span></button>
@@ -164,6 +171,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/marceneiro.js"></script>
 <script src="comum/carteira.js"></script>
 <script src="comum/estilo.js"></script>
+<script src="comum/tintas.js"></script>
 <script src="comum/motor.js"></script>
 <script src="comum/caminhada.js"></script>
 <script src="comum/passeio.js"></script>
@@ -178,7 +186,7 @@ if (MAPA) document.body.style.background = `linear-gradient(${MAPA.ceu})`;
 const cores = OBRA ? OBRA.cores : '';
 Galeria.preparar();
 const base = Pecas.comPaleta(estilo, FASE ? FASE.paleta : cores);
-try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: [], guarda: `jogo-construcao:fase:${NF + 1}` } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, salvar: ps => Galeria.salvar(OBRA, ps) }); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
+try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: [], guarda: `jogo-construcao:fase:${NF + 1}`, tinta: Galeria.tinta('fase-' + (NF + 1), null) } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, salvar: ps => Galeria.salvar(OBRA, ps), tinta: Galeria.tinta(OBRA.id, OBRA) }); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
 Motor.ligarInterface(J);
 const GAL = Galeria.ligar({ J, obra: OBRA, fase: FASE ? NF + 1 : 0 });
 const musicaDaqui = MAPA ? MAPA.id : 'campo';
@@ -191,7 +199,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
   const caixa = document.getElementById('caixa'), fps = document.getElementById('fps'), $ = m => caixa.querySelector(`[data-m=${m}]`);
   document.getElementById('ajuda').textContent = J.toque
     ? 'Com dois dedos: pinça aproxima, torcer gira, arrastar desloca. A barra da direita muda a altura da câmera. Com uma peça na mão, arraste com um dedo até o lugar e aperte Colocar.'
-    : 'Arraste pra girar a câmera, use a rodinha pra aproximar. Tecla R gira a peça, X tira, Ctrl+Z desfaz.';
+    : 'Arraste pra girar a câmera, use a rodinha pra aproximar. Tecla R gira a peça, C pinta um móvel, X tira, Ctrl+Z desfaz.';
   const alt = document.getElementById('altura'), bola = alt.firstElementChild;
   const mover = e => { const q = alt.getBoundingClientRect(); J.altura(1 - (e.clientY - q.top) / q.height); };
   alt.addEventListener('pointerdown', e => { alt.setPointerCapture(e.pointerId); mover(e); });
@@ -326,6 +334,26 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     };
   };
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+})();
+
+// cartela: pinta o móvel que está na mão ou o que já está no lugar
+(function () {
+  const $ = id => document.getElementById(id), cartela = $('cartela'), botao = $('corpeca'), latas = cartela.querySelector('.latas'), partes = cartela.querySelector('.partes'), foto = cartela.querySelector('img'), bola = document.createElement('i'); botao.prepend(bola); let parte = 0, tipo = null, aberta = false;
+  latas.innerHTML = Pecas.TINTAS.map(([id, nome, cor]) => `<button type="button" data-id="${id}" aria-label="${nome}" title="${nome}" style="background:${cor}"></button>`).join('');
+  function mostrar(e = J.estado()) {
+    const t = e.pintando ? e.marcada && e.marcada.t : e.escolhida, da = t && J.pintavel(t), m = e.pintando ? e.marcada && (e.marcada.m || 0) : e.prev && (e.prev.m || 0);
+    if (t !== tipo) { tipo = t; parte = 0; if (!e.pintando) aberta = false; }
+    botao.hidden = e.pintando || !da; cartela.hidden = !da || !(e.pintando || aberta); botao.setAttribute('aria-expanded', !cartela.hidden); if (!da) return;
+    const cs = Pecas.Tintas.separa(e.tinta); bola.style.background = Pecas.Tintas.HEX[cs[0]] || 'linear-gradient(135deg,#d9576c 33%,#ffcf6b 33% 66%,#4a6fc0 66%)'; if (cartela.hidden) return;
+    const nomes = Pecas.PARTES_TINTA(t).map((n, j) => [n, j]).filter(([, j]) => Pecas.Tintas.usada(t, m || 0, j)); if (!nomes.some(([, j]) => j === parte)) parte = nomes[0][1]; // há estilo que não tem a segunda parte
+    foto.src = J.miniatura(t, m || 0, e.tinta || ''); partes.innerHTML = nomes.map(([n, j]) => `<button type="button" data-n="${j}" aria-pressed="${j === parte}">${n}</button>`).join('');
+    for (const b of latas.children) b.setAttribute('aria-pressed', b.dataset.id === (cs[parte] || '')); $('cororiginal').disabled = !cs[parte];
+  }
+  botao.onclick = () => { aberta = !aberta; mostrar(); botao.blur(); };
+  partes.onclick = e => { const b = e.target.closest('button'); if (b) { parte = +b.dataset.n; mostrar(); } };
+  latas.onclick = e => { const b = e.target.closest('button'); if (b) { J.tingir(parte, b.dataset.id); b.blur(); } };
+  $('cororiginal').onclick = e => { J.tingir(parte, ''); e.currentTarget.blur(); };
+  J.ouvir(mostrar);
 })();
 
 // roda de peças: anel de dentro escolhe a categoria, anel de fora escolhe a peça

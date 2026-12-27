@@ -2,7 +2,7 @@
 // Cada obra é uma chave que se explica sozinha (nome, paisagem, cores, datas e peças): não há índice para estragar nem dessincronizar.
 // As chaves antigas (casa:1 e livre:<mapa>) aparecem na lista como estão; a primeira mudança grava a cópia nova e a antiga continua intacta.
 (function () {
-  const RAIZ = 'jogo-construcao:', OBRA = RAIZ + 'obra:', CAPA = RAIZ + 'capa:', ABERTA = RAIZ + 'obra-aberta', PALETA = RAIZ + 'paleta', FEITAS = RAIZ + 'fases';
+  const RAIZ = 'jogo-construcao:', OBRA = RAIZ + 'obra:', CAPA = RAIZ + 'capa:', TINTA = RAIZ + 'tinta:', ABERTA = RAIZ + 'obra-aberta', PALETA = RAIZ + 'paleta', FEITAS = RAIZ + 'fases';
   const vitrine = window.parent !== window; // dentro da live não mexe na obra aberta nem tira retrato
   const pega = k => { try { return localStorage.getItem(k); } catch { return null; } }, json = k => { try { return JSON.parse(pega(k)); } catch { return null; } };
   const apagaChave = k => { try { localStorage.removeItem(k); } catch {} };
@@ -37,9 +37,14 @@
     if (o.apagada) return true; if (pecas) o.pecas = pecas; const agora = Date.now(); o.criada = o.criada || agora; o.mudou = agora;
     const ok = avisa(gravar(OBRA + o.id, JSON.stringify({ v: 1, nome: o.nome, mapa: o.mapa || o.mapaPedido, cores: o.cores, criada: o.criada, mudou: o.mudou, pecas: [...o.pecas, ...o.estranhas] }))); if (ok) o.guardada = true; return ok;
   }
+  // cor dos móveis: chave só dela (docs/pintura-moveis.md). obra = null nas fases, que não têm data de criação
+  const tinta = (id, obra) => ({
+    ler() { const d = json(TINTA + id), t = {}; if (!d || typeof d.t !== 'object' || !d.t || (d.de || 0) !== (obra ? obra.criada : 0)) return t; for (const [k, c] of Object.entries(d.t)) if (c && Pecas.Tintas.valida(c)) t[k] = c; return t; },
+    gravar(t) { if (obra && obra.apagada) return true; if (!Object.keys(t).length) { apagaChave(TINTA + id); return true; } const s = JSON.stringify({ v: 1, de: obra ? obra.criada : 0, t }); return pega(TINTA + id) === s || avisa(gravar(TINTA + id, s)); },
+  });
   const nova = (id, nome, mapa, pecas = []) => ({ id, nome, mapa, mapaPedido: mapa, cores: '', criada: 0, mudou: 0, pecas, estranhas: [], guardada: false });
   const idNovo = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-  function apagar(o) { o.apagada = true; apagaChave(OBRA + o.id); apagaChave(CAPA + o.id); if (o.id === 'casa') apagaChave(RAIZ + 'casa:1'); if (o.id.startsWith('livre-')) apagaChave(RAIZ + 'livre:' + o.id.slice(6)); if (pega(ABERTA) === o.id) apagaChave(ABERTA); }
+  function apagar(o) { o.apagada = true; apagaChave(OBRA + o.id); apagaChave(CAPA + o.id); apagaChave(TINTA + o.id); if (o.id === 'casa') apagaChave(RAIZ + 'casa:1'); if (o.id.startsWith('livre-')) apagaChave(RAIZ + 'livre:' + o.id.slice(6)); if (pega(ABERTA) === o.id) apagaChave(ABERTA); }
 
   // qual obra este endereço abre: ?livre&obra=<id>, ?livre&mapa=<mapa> ou a última em que se mexeu
   function daPagina(q) {
@@ -138,7 +143,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
           abrir: () => aberta ? el('obras').close() : ir(`?livre&obra=${o.id}`), video: o.pecas.length ? () => aberta ? assistir(false) : ir(`?livre&obra=${o.id}&video`) : null,
           opcoes: {
             async renomear() { const n = await perguntar({ titulo: 'Renomear', campo: o.nome, sim: 'Salvar nome' }); if (typeof n !== 'string') return; viva.nome = n; salvar(viva, aberta ? pecasDe() : undefined); titulo(); listar(); },
-            duplicar() { const c = { ...viva, id: idNovo(), nome: `${o.nome.slice(0, 32)} (cópia)`, criada: 0, pecas: aberta ? pecasDe() : viva.pecas }; if (salvar(c) && foto) { try { localStorage.setItem(CAPA + c.id, foto); } catch {} } listar(); },
+            duplicar() { const c = { ...viva, id: idNovo(), nome: `${o.nome.slice(0, 32)} (cópia)`, criada: 0, pecas: aberta ? pecasDe() : viva.pecas }; const cores = aberta ? J.tintas() : tinta(o.id, viva).ler(), ok = salvar(c); if (ok) tinta(c.id, c).gravar(cores); if (ok && foto) { try { localStorage.setItem(CAPA + c.id, foto); } catch {} } listar(); },
             async apagar() { if (!await perguntar({ titulo: `Apagar ${o.nome}?`, texto: `${quantas(o.pecas.length)}. Depois de apagar não dá pra recuperar.`, sim: 'Apagar', perigo: true })) return; const devia = problema; /* o que ficou de fora entra agora que abriu espaço */ apagar(viva); avisa(''); if (aberta) { location.search = '?livre'; return; } if (devia) J.salvar(); listar(); },
           } });
       }));
@@ -170,5 +175,5 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
     return { mostrar, assistir, fotografar };
   }
 
-  window.Galeria = { daPagina, preparar, ligar, lista, ler, salvar, apagar };
+  window.Galeria = { tinta, daPagina, preparar, ligar, lista, ler, salvar, apagar };
 })();
