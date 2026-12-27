@@ -560,6 +560,7 @@
         if (n) { historico.push({ trocou: antes, pisos }); Som.efeito('encaixar', { material: Som.material(novo.t || ps[0].t, novo.m ?? ps[0].m) }); guardar(); } else naoDeu();
         api.cancelar(); return n;
       },
+      carregar(ps, pisos) { trocarCasa(ps, pisos); historico.length = 0; api.cancelar(); }, // troca a construção inteira sem gravar; desfazer não atravessa de uma para a outra
       recomecar(vazio) {
         historico.push({ trocou: lista(), pisos: pisosDe() }); trocarCasa(vazio ? [] : CASA); guardar();
         api.cancelar();
