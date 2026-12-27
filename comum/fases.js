@@ -212,7 +212,7 @@
     ] },
     { nome: 'Chalé dos Alpes', lugar: 'Suíça', curiosidade: 'Chalé era o nome da cabana de quem levava o gado para os pastos altos no verão.', mapa: 'alpes', etapas: [
       ['Fundação', [...chao([...ret(1, 0, 3, 3), [1, 3], [2, 3]], 1), ['degrau', 1, 4, 0, 0, 1], ['degrau', 3, 3, 0, 0, 1]]],
-      ['Térreo de pedra', [...volta(ret(1, 0, 3, 3), 0, 1, { '1,2,0': P, '2,2,0': J, '3,2,0': P, '3,1,1': J, '1,1,3': J, '2,0,2': J }), ['portao', 2, 0, 0, 1, 1]]],
+      ['Térreo de pedra', [...volta(ret(1, 0, 3, 3), 0, 1, { '1,2,0': P, '2,2,0': J, '3,2,0': P, '3,1,1': J, '1,1,3': J }), ['portao', 2, 0, 0, 1, 1]]],
       ['Escada e móveis do térreo', [['escada', 2, 0, 0, 1, 8], ['lareira', 1, 0, 0, 0], ['mesona', 2, 1, 0, 0], ['cadeira', 2, 3, 0, 0]]],
       ['Andar de madeira', [...chao([[1, 0], [1, 1], [1, 2], [2, 1], [2, 2]], 8, 'piso', 1), ...volta(ret(1, 0, 2, 3), 1, 8, { '1,2,0': P, '2,2,0': J, '1,1,3': J, '2,1,1': J, '2,0,1': J, '1,0,2': J }), ['cerca', 2, 1, 1, 2, 8]]],
       ['Sacada', [...pil([[1, 4], [2, 4], [3, 4]], 8), ...chao([[1, 3], [2, 3]], 8, 'piso', 1), ...beira([[1, 3], [2, 3]], 1, 8, ['1,3,2', '2,3,2'])]],
@@ -264,7 +264,7 @@
     ] },
     { nome: 'Yalı do Bósforo', lugar: 'Istambul, Turquia', curiosidade: 'Yalı é a mansão de madeira construída bem na beira da água. A mais antiga que resta em Istambul é de 1699.', mapa: 'bosforo', paleta: 'rosa-antigo', etapas: [
       ['Fundação e cais', [...chao(ret(0, 0, 4, 2), 1), ...chao([[0, 2], [1, 2], [2, 2], [3, 2]], 1, 'palafita'), ['degrau', 1, -1, 0, 2, 1]]],
-      ['Térreo', volta(ret(0, 0, 4, 2), 0, 0, { '0,1,0': J, '1,1,0': P, '2,1,0': P, '3,1,0': J, '3,1,1': J, '0,0,3': J, '1,0,2': P, '2,0,2': J })],
+      ['Térreo', volta(ret(0, 0, 4, 2), 0, 0, { '0,1,0': J, '1,1,0': P, '2,1,0': P, '3,1,0': J, '3,1,1': J, '0,0,3': J, '1,0,2': P })],
       ['Escada e salões de baixo', [['escada', 2, 0, 0, 3, 0], ['piano', 0, 0, 0, 0], ['sofa', 3, 0, 0, 0], ['poltrona', 0, 1, 0, 1], ['planta', 3, 2, 0, 0]]],
       ['Andar que avança na água', [...pil([[1, 3], [2, 3], [3, 3]], 0), ...chao([...ret(0, 0, 4, 2).filter(([i, k]) => i !== 2 || k), [1, 2], [2, 2]], 0, 'piso', 1), ...volta([...ret(0, 0, 4, 2), [1, 2], [2, 2]], 1, 0, { '0,1,0': J, '3,1,0': J, '1,2,0': J, '2,2,0': J, '1,2,3': J, '2,2,1': J, '3,1,1': J, '3,0,1': J, '0,0,3': J, '2,0,2': J }), ['cerca', 1, 0, 1, 1, 0], ['cerca', 2, 1, 1, 2, 0]]],
       ['Salões de cima', [['sofa', 1, 2, 1, 2], ['tapeteg', 1, 1, 1, 0], ['cama', 0, 0, 1, 0], ['armario', 1, 0, 1, 0], ['poltrona', 2, 2, 1, 2]]],
