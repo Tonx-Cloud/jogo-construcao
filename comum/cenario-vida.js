@@ -44,7 +44,7 @@ p.y += ab * w * .62 - ab * ab * w * .12; p *= length(instanceMatrix[0].xyz); vec
 void main() { vec3 i = instanceMatrix[3].xyz; float f = i.x, u = clamp(uU * 1.5 - fract(f * 7.13) * .5, 0., 1.), e = smoothstep(0., .1, u) * (1. - smoothstep(.85, 1., u)), s = uT * (2.2 + fract(f * 3.7) * 2.) + f * 9.;
 vec3 p = position * length(instanceMatrix[0].xyz) * e; float c = cos(s), n = sin(s); p.yz = mat2(c, n, -n, c) * p.yz; c = cos(s * .7); n = sin(s * .7); p.xy = mat2(c, n, -n, c) * p.xy;
 vec3 lado = vec3(-uDir.z, 0., uDir.x); vec3 q = vec3(4., 0., 4.) + uDir * mix(-19., 19., u) + lado * ((fract(f * 1.618) - .5) * 24. + sin(u * 7. + f * 5.) * 1.4); q.y = i.y + sin(u * 9. + f * 11.) * .9 + u * 1.2;
-vec4 a = vec4(q + p, 1.); vNv = nevoa(a.xyz); vC = instanceColor * (.86 + .14 * sin(s)); gl_Position = projectionMatrix * viewMatrix * a; }`, uF, n);
+p *= smoothstep(5., 8., distance(uCam, q)); vec4 a = vec4(q + p, 1.); vNv = nevoa(a.xyz); vC = instanceColor * (.86 + .14 * sin(s)); gl_Position = projectionMatrix * viewMatrix * a; }`, uF, n);
       for (let j = 0; j < n; j++) { const e = (p.tam || 1) * (0.8 + acaso(j, 71) * 0.7); o.setMatrixAt(j, M4.makeScale(e, e, e).setPosition(acaso(j, 72) * 10, 0.7 + acaso(j, 73) ** 1.6 * 5.5, 0)); o.setColorAt(j, tmp.set(cores[j % cores.length])); }
       o.visible = false; por(o); deVezEmQuando({ dur: [6.5, 9.5], pausa: p.pausa || [13, 30], primeira: agora + dado(7, 14),
         inicio(t, cam) { const [, s] = direcao(cam), k = dado(0, 1) > 0.5 ? 1 : -1; uF.uDir.value.copy(s).multiplyScalar(k); uF.uU.value = 0; o.visible = true; },
@@ -67,8 +67,8 @@ vec3 q = vec3(4. + cos(a0) * r + sin(uT * .9 + f) * .8, 1. + mod(i.x, 3.) * .45 
     if (v.caindo) { // {cor, n, tam, vel, sempre} vel negativa sobe
       const p = v.caindo, n = Math.round((p.n || 220) * quanto), a = []; for (let j = 0; j < n; j++) a.push(acaso(j, 91), acaso(j, 92), acaso(j, 93));
       const u = { uCor: { value: tmp.clone().set(p.cor) }, uF: { value: p.sempre ?? 0 }, uTam: { value: p.tam || 0.12 } };
-      const o = pontos(n, a, `uniform float uT, uEsc, uTam, uF; varying float vA; void main() { vec3 s = position; float h = fract(s.y - uT * ${((p.vel ?? 1) / 16).toFixed(4)} * (.7 + s.x * .6)); vec3 q = vec3(4. + (s.x - .5) * 46. + sin(uT * .5 + s.z * 40.) * ${(p.onda ?? 1).toFixed(2)}, h * 16. - .4, 4. + (s.z - .5) * 46. + cos(uT * .4 + s.x * 40.) * ${(p.onda ?? 1).toFixed(2)});
-vA = step(fract(s.x * 13.7 + s.z * 3.1), uF) * smoothstep(0., .06, h) * smoothstep(1., .85, h); vec4 v = viewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * v; gl_PointSize = vA > 0. ? min(26., uTam * (.6 + s.z * .8) * uEsc * projectionMatrix[1][1] * .5 / -v.z) : 0.; }`,
+      const o = pontos(n, a, `uniform float uT, uEsc, uTam, uF; uniform vec3 uCam; varying float vA; void main() { vec3 s = position; float h = fract(s.y - uT * ${((p.vel ?? 1) / 16).toFixed(4)} * (.7 + s.x * .6)); vec3 q = vec3(4. + (s.x - .5) * 46. + sin(uT * .5 + s.z * 40.) * ${(p.onda ?? 1).toFixed(2)}, h * 16. - .4, 4. + (s.z - .5) * 46. + cos(uT * .4 + s.x * 40.) * ${(p.onda ?? 1).toFixed(2)});
+vA = step(fract(s.x * 13.7 + s.z * 3.1), uF) * smoothstep(5., 8., distance(uCam, q)) * smoothstep(0., .06, h) * smoothstep(1., .85, h); vec4 v = viewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * v; gl_PointSize = vA > 0. ? min(26., uTam * (.6 + s.z * .8) * uEsc * projectionMatrix[1][1] * .5 / -v.z) : 0.; }`,
         `uniform vec3 uCor; varying float vA; void main() { ${redondo} gl_FragColor = vec4(uCor, vA * smoothstep(1., .45, d) * .92);`, u, p.brilha);
       if (p.sempre === undefined) o.visible = false;
       deVezEmQuando({ dur: p.dur || [14, 24], pausa: p.pausa || [10, 22], primeira: agora + 2, inicio() { o.visible = true; }, passo(x) { u.uF.value = Math.max(p.sempre ?? 0, pr(0, 0.25, x) * (1 - pr(0.75, 1, x))); }, fim() { if (p.sempre === undefined) o.visible = false; } });
