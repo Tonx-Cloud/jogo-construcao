@@ -6,7 +6,7 @@
   const lado = (x, z, a, larg) => { const g = Math.atan2(z, x) * 180 / Math.PI, d = Math.abs(((g - a) % 360 + 540) % 360 - 180); return Math.exp(-((d / larg) ** 2)); };
   const onda = (x, z, s, alto) => (soma(x * 0.05, z * 0.05, s) - 0.5) * alto;
   const extra = ({ cena, est, m, altura }) => Pecas.CENARIO2.proprio(m, Cenario.mundo(m), cena, est, altura);
-  const degrau = id => { const m = Pecas.MAPAS.find(q => q.id === id); return (x, z) => m.nivel(Math.floor((x + 4) / 2), Math.floor((z + 4) / 2)) * H; };
+  const degrau = id => { const m = Pecas.MAPAS.find(q => q.id === id); return (x, z) => m.nivel(Math.floor((x + 4) / 2), Math.floor((z + 4) / 2)) * H - 0.02; };
   const fila = (n, a, d, r, h, o = {}) => Array.from({ length: n }, (_, j) => ({ a: a + j * 360 / n + (acaso(j, 61) - 0.5) * 14, d: d + acaso(j, 62) * 22, r: r + acaso(j, 63) * 8, h: h * (0.75 + acaso(j, 64) * 0.5), ...o }));
   const CAPIM = (n, cor, r = [10, 34]) => ({ t: 'capim', n, r, s: [0.7, 1.25], cor, junto: 1.1, ladeira: 1 }), FLOR = (n, cor, r = [9.6, 28]) => ({ t: 'flor', n, r, s: [0.9, 1.4], cor, junto: 1.1, ladeira: 1, some: true });
   const PEDRA = (n, cor, r = [15, 55]) => ({ t: 'pedra', n, r, s: [0.6, 1.9], cor, ladeira: 1.2, some: true });
@@ -35,7 +35,7 @@
   // o morro da casa continua subindo atrás, riscado de vinha, e desce até o rio
   const morroSoc = (x, z, r) => mix(2.2, -9, pr(2, 48, z + x * 0.25)) + 13 * pr(-6, -52, z) + onda(x, z, 5, 7) * pr(15, 32, r);
   M.socalcos = {
-    pisoProprio: true, R0: 14.18, ombro: 9, fundo: -9, pedraDe: 1.5, bruma: '#e8d4c4', brumaSol: '#ffd09c', neblina: [36, 120, 34], sombra: '#5a4a5c', beira: degrau('socalcos'), perfil: morroSoc,
+    pisoProprio: true, R0: 13.9, ombro: 9, fundo: -9, pedraDe: 1.5, bruma: '#e8d4c4', brumaSol: '#ffd09c', neblina: [36, 120, 34], sombra: '#5a4a5c', beira: degrau('socalcos'), perfil: morroSoc,
     picos: [...fila(9, 190, 84, 40, 30, { liso: true }), { a: 206, d: 58, r: 28, h: 25, liso: true }, { a: 330, d: 60, r: 28, h: 23, liso: true }],
     cor: { chao: '#a3bd62', chao2: '#b8c870', longe: '#a4b468', rocha: '#c0a07c', vinha: '#648c44', terra: '#cda478' }, toques: ['#c4d480', '#84a04c'],
     pinta(c, x, z, h, r, fino, C) { const k = pr(17, 21, r) * pr(-7.4, -6, h), f = h / 1.15 - Math.floor(h / 1.15); if (soma(x * 0.045, z * 0.045, 33) > 0.38) c.lerp(f < 0.5 ? C.vinha : C.terra, k * (fino ? 0.72 : 0.4) * (1 - 0.5 * pr(50, 90, r))); },
@@ -46,7 +46,7 @@
   };
 
   M.patioescavado = {
-    pisoProprio: true, R0: 14.18, ombro: 8, fundo: H, yMar: -9, pedraDe: 0.7, bruma: '#eeb094', brumaSol: '#ffd49c', neblina: [32, 100, 34], sombra: '#7a4660', beira: () => H, perfil: (x, z, r) => H + onda(x, z, 6, 3.4) * pr(28, 50, r),
+    pisoProprio: true, R0: 13.9, ombro: 8, fundo: H, yMar: -9, pedraDe: 0.7, bruma: '#eeb094', brumaSol: '#ffd49c', neblina: [32, 100, 34], sombra: '#7a4660', beira: () => H - 0.02, perfil: (x, z, r) => H + onda(x, z, 6, 3.4) * pr(28, 50, r),
     picos: [[222, 74, 26, 17], [246, 92, 32, 22], [268, 76, 24, 14], [200, 92, 30, 20], [292, 90, 30, 19], [322, 80, 27, 16], [172, 84, 26, 15], [0, 92, 32, 19], [40, 96, 32, 22], [84, 88, 28, 17], [126, 94, 32, 20]].map(([a, d, r, h]) => ({ a, d, r, h, mesa: true })),
     cor: { chao: '#ecc183', chao2: '#e0ac74', longe: '#dc9c70', rocha: '#d0845c', rocha2: '#a8605c' }, toques: ['#f8d8a0', '#cc9464'],
     pinta(c, x, z, h, r, fino, C) { if (h > H + 3) c.lerp(tmp.set(Math.floor(h * 0.55) % 2 ? '#e8b084' : '#b86c5c'), 0.4); },
@@ -87,7 +87,7 @@
   };
 
   // colinas de talhões, com linhas do plantio; serve ao trigo e à lavanda
-  const talhao = (cores, passo) => (c, x, z, h, r, fino) => { const u = (x * 0.9 + z * 0.43) / 17, v = (z * 0.9 - x * 0.43) / 13, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, e = Math.min(fu, 1 - fu, fv, 1 - fv), q = acaso(i, j + 7), k = pr(15.5, 19, r) * pr(0.02, 0.05, e); if (q < 0.12) return; const w = q > 0.5 ? fu * 17 : fv * 13; c.lerp(tmp.set(cores[Math.floor(q * 97) % cores.length]).multiplyScalar(fino ? 1 + Math.sin(w * passo) * 0.13 : 1), k * 0.92); };
+  const talhao = (cores, passo) => (c, x, z, h, r, fino) => { const u = (x * 0.9 + z * 0.43) / 17, v = (z * 0.9 - x * 0.43) / 13, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, e = Math.min(fu, 1 - fu, fv, 1 - fv), q = acaso(i, j + 7), k = pr(15.5, 19, r) * pr(0.02, 0.05, e) * pr(9, 4, h); if (q < 0.12) return; const w = q > 0.5 ? fu * 17 : fv * 13; c.lerp(tmp.set(cores[Math.floor(q * 97) % cores.length]).multiplyScalar(fino ? 1 + Math.sin(w * passo) * 0.13 : 1), k * 0.92); };
   const colinas = (x, z, r) => mix(0, -5, pr(16, 46, r)) + onda(x, z, 12, 11) * pr(16, 40, r);
   M.trigal = {
     ombro: 12, fundo: -6, pedraDe: 2, bruma: '#e0dcc4', brumaSol: '#ffe4ac', neblina: [38, 120, 34], sombra: '#6a5a4c', perfil: colinas, picos: fila(10, 190, 100, 46, 21, { liso: true }),
@@ -103,17 +103,37 @@
     cor: { chao: '#b0b874', chao2: '#c4c47c', longe: '#a89cb4', rocha: '#d0c0cc', rocha2: '#b0a0bc' }, toques: ['#d0cc90', '#949c64'], pinta: talhao(['#9a7cd8', '#a98ae4', '#8a6ccc', '#b094e4', '#b4bc74', '#e0c474'], 5),
     trilhas: [{ pts: [polar(94, 13), polar(98, 24), polar(88, 38), polar(94, 60)], larg: 1.8, cor: '#e4ccac', beira: '#a88c84', luz: '#f8e8cc' }],
     vila: [[30, -34], [36, -30], [30, -27], [-44, 2]].map(([x, z], j) => [x, z, j * 1.4, 1.1, ['#d8825c', '#c86c54'][j % 2]]),
-    plantas: [{ t: 'cipreste', n: 54, r: [18, 80], s: [1, 1.8], cor: ['#5f8f6a', '#4f8060'], mata: 0.52, chao: 0.9 }, { t: 'copa', n: 46, r: [24, 90], s: [0.8, 1.4], cor: ['#a4b47c', '#90a470'], mata: 0.55, chao: 1.4 }, { t: 'moita', n: 190, r: [14.6, 30], s: [0.55, 0.8], cor: ['#a98ae4', '#9a78d8', '#b89cf0'], junto: 1 }, CAPIM(200, ['#c4c884', '#b0b874'])],
+    plantas: [{ t: 'cipreste', n: 54, r: [18, 80], s: [1, 1.8], cor: ['#5f8f6a', '#4f8060'], mata: 0.52, chao: 0.9 }, { t: 'copa', n: 46, r: [24, 90], s: [0.8, 1.4], cor: ['#a4b47c', '#90a470'], mata: 0.55, chao: 1.4 }, { t: 'tufo', n: 620, r: [14, 40], s: [0.7, 1.05], cor: ['#a98ae4', '#9a78d8', '#b89cf0'], junto: 1.1, mata: 0.36 }, CAPIM(200, ['#c4c884', '#b0b874'])],
     fica: { 3: 0.2 }, nuvens: { n: 10, y: 16, dy: 32, s: 25, cor: '#fff4f4', base: '#d0b4d8' }, vida: { passaros: { cor: '#5c4c80', n: 7 }, folhas: { cor: ['#c8a8f4', '#ffffff'], tam: 0.7 } }, extra,
   };
 
   // no alto: o chão despenca em volta e os picos saem do mar de nuvens
   M.altodaserra = {
-    ...M.neve, R0: 14.18, pisoProprio: true, beira: degrau('altodaserra'), ombro: 6, marcos: undefined, vila: undefined, lagos: undefined, trilhas: undefined, livre: undefined, bruma: '#d4e0f6', brumaSol: '#ffe8dc', neblina: [26, 105, 14],
+    ...M.neve, R0: 13.9, pisoProprio: true, beira: degrau('altodaserra'), ombro: 6, marcos: undefined, vila: undefined, lagos: undefined, trilhas: undefined, livre: undefined, bruma: '#d4e0f6', brumaSol: '#ffe8dc', neblina: [26, 105, 14],
     perfil: (x, z, r) => mix(0, -24, pr(16, 36, r)) + onda(x, z, 2, 8) * pr(16, 30, r) + (H + 9 * pr(-14, -34, z) + 22 * pr(18, 34, r)) * lado(x, z, 285, 26),
     plantas: M.neve.plantas.map(p => p.t === 'pinheiro-neve' ? { ...p, n: 120, r: [16, 60] } : p),
     vida: { caindo: { cor: '#ffffff', n: 240, tam: 0.13, vel: 1, sempre: 0.35 }, folhas: false, borboletas: false, passaros: { cor: '#5f6a94', ponta: '#46507c', n: 5 } },
     extra: a => { const f = Pecas.CENARIO2.vapor(a.cena, Array.from({ length: 16 }, (_, j) => { const [x, z] = polar(j * 22.5, 34 + (j % 3) * 9); return [x + 4, -10, z + 4]; }), 15, '#ffffff', 3, 0.5); return f; },
+  };
+
+  // a cidade continua: quarteirões até onde a vista alcança, com praça do lado de quem olha
+  const r2 = Math.hypot, PREDIOS = []; for (let i = -9; i <= 9; i++) for (let j = -9; j <= 9; j++) {
+    const x = i * 7.4 + (acaso(i, j + 80) - 0.5), z = j * 7.4 + (acaso(j, i + 90) - 0.5), r = Math.hypot(x, z); if (r > 66 || r < 27 || (r < 50 && lado(x, z, 58, 38) > 0.4) || (r < 34 && (z < -14 && Math.abs(x) < 19 || x < -12 && Math.abs(z) < 16))) continue;
+    if ([[z, 11.4, 6.6], [x, 11.4, 6.6], [z, -16.4, 6.2], [x, -13.6, 5.4]].some(([v, c, l]) => Math.abs(v - c) < l)) continue; PREDIOS.push([x, z, 5 + acaso(i, j + 81) * 1.6, 7 + acaso(i, j + 82) * 9 + pr(40, 62, r) * 6, Math.floor(acaso(i, j + 83) * 7)]);
+  }
+  const FACHADA = ['#f0b894', '#a8c8c4', '#f4d894', '#d890a0', '#a8a4d8', '#f0ccb0', '#90b8d8'], PE = ['#9c6878', '#64749c', '#a47c7c', '#84507c', '#5c589c', '#986c84', '#52649c'];
+  M.esquina = {
+    pisoProprio: true, R0: 13.9, ombro: 2, beira: () => -0.03, perfil: () => -0.03, fundo: -0.03, bruma: '#d88c94', brumaSol: '#ffb488', neblina: [30, 92, 44], sombra: '#3c3460', cor: { chao: '#b0a4b8', chao2: '#b8acbc', longe: '#a094b0' }, toques: ['#c4b8c4', '#a094a8'],
+    trilhas: [[[-70, 11.4], [70, 11.4], 5.6], [[11.4, -70], [11.4, 70], 5.6], [[-70, -16.4], [70, -16.4], 5], [[-13.7, -70], [-13.7, 70], 3.6]].map(([a, b, larg]) => ({ pts: [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b], larg, cor: '#6c6684', beira: '#d4c8cc', luz: '#706a88' })),
+    marcos(o) {
+      for (const [x, z, w, h, c] of PREDIOS) {
+        o.caixa(w, h, w, FACHADA[c], PE[c], { x, y: h / 2, z }).caixa(w + 0.4, 0.3, w + 0.4, '#fff0e0', '#d8b8b8', { x, y: h, z });
+        const dx = Math.abs(x) > Math.abs(z), s = -Math.sign(dx ? x : z), a = Math.floor((h - 1) / 2); for (let l = 0; l < a; l++) for (let q = -1; q <= 1; q++) { const luz = acaso(l * 7 + q, Math.round(x * 3 + z)) > 0.35; if (!luz && r2(x, z) > 44) continue; const k = luz ? '#ffd888' : '#5c5c90', u = q * w * 0.3, y = 1.5 + l * 2; dx ? o.caixa(0.12, 1.1, 0.8, k, k, { x: x + s * w / 2, y, z: z + u }) : o.caixa(0.8, 1.1, 0.12, k, k, { x: x + u, y, z: z + s * w / 2 }); }
+      }
+    },
+    plantas: [{ t: 'copa', n: 34, r: [19, 44], s: [0.9, 1.3], cor: ['#e89a5c', '#f0b468', '#d8805c'], chao: 1.4, onde: (x, z) => lado(x, z, 58, 34) > 0.4 && x > 15 && z > 15 }, { t: 'moita', n: 30, r: [20, 42], s: [0.8, 1.2], cor: ['#94b46c', '#a8c078'], onde: (x, z) => x > 15.5 && z > 15.5 }],
+    pinta(c, x, z) { if (x > 15.6 && z > 15.6 && x < 46 && z < 46) c.set('#8cb06c'); },
+    fica: { 0: 0, 1: 0 }, nuvens: { n: 9, y: 22, dy: 28, s: 25, cor: '#ffc8b0', base: '#a8709c' }, vida: { passaros: { cor: '#4c3c68', n: 7 }, folhas: { cor: ['#f0b468', '#e08a5c'], tam: 0.8 }, borboletas: false }, extra,
   };
 
   M.enseada = {

@@ -8,6 +8,7 @@
       cenario(o) {
         C.ilha(o, '#b4bc78', '#a88468', '#6a5068', '#d0c890'); cipreste(o, -7.2, -4.4, 1.2); cipreste(o, -8.4, -2.6, 0.95); cipreste(o, 14.8, -4.2, 1.2);
         let j = 0; const pe = (x, z) => { if (Math.hypot(x - CX, z - CZ) > 13 || DENTRO(x, z, 1.4) || Math.hypot(x + 5.4, z - 7.6) < 1.7 || (z > 12 && Math.abs(x - 3) < 1.3) || this.lista.some(q => Math.hypot(q[0] - x, q[1] - z) < 1) || Math.hypot(x + 8.4, z + 2.6) < 0.9 || (x > 13 && z > 7 && z < 11)) return; j++;
+          if (window.Cenario && Cenario.coletando) { for (let q = 0; q < 2; q++) Cenario.junta('tufo', x + q * 0.17, z + q * 0.12, 0.95 - q * 0.16, [['#a98ae4', '#9a78d8', '#c0a4f4'][(j + q) % 3]]); return; }
           o.bola(0.42, ['#9a78d8', '#a98ae4', '#8a6acc'][j % 3], { x, z, y: 0.3, sy: 0.85, base: '#6f8a68', lados: 9 }); for (let q = 0; q < 5; q++) o.torno([[0.05, 0], [0.065, 0.2], [0, 0.36]], q % 2 ? '#c4a4f4' : '#b08cec', { x: x + Math.cos(q * 1.26 + j) * 0.2, z: z + Math.sin(q * 1.26 + j) * 0.2, y: 0.52, rx: Math.sin(q * 1.26) * 0.25, rz: -Math.cos(q * 1.26) * 0.25, base: '#7c5cc4', lados: 4 }); };
         for (let x = -9.6; x < 18; x += 1.15) for (let z = -9.6; z < 18; z += 0.66) pe(x, z);
         for (let q = 0; q < 10; q++) o.bola(0.42, q % 2 ? '#e0cca8' : '#d0b894', { x: 3 + (q % 2 ? 0.42 : -0.4), z: 12.2 + q * 0.48, y: -0.03, sy: 0.15, lados: 9 });
