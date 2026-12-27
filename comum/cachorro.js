@@ -15,7 +15,7 @@
   // por onde dá para andar: grama livre, dentro da área, sem nada construído
   Pecas.caminhos = function (tem, obstaculos, lista, molhado = () => false, area = { i0: -2, i1: 5, k0: -2, k1: 5 }) {
     const P = Pecas.PAISAGEM, fixos = new Set((lista || [...obstaculos, ...P.arvores, ...P.moitas, ...P.pedras]).map(([x, z]) => `${Math.floor(x / S)},${Math.floor(z / S)}`));
-    const livre = (i, k) => i >= area.i0 - 1 && i <= area.i1 + 1 && k >= area.k0 - 1 && k <= area.k1 + 1 && !fixos.has(`${i},${k}`) && !tem(`c,${i},${k},0`) && !tem(`c,${i},${k},0,a`) && !tem(`c,${i},${k},0,b`) && !tem(`m,${i},${k},-1`) && !tem(`v,${i},${k},-1`) && !molhado(i, k);
+    const livre = (i, k) => i >= area.i0 - 1 && i <= area.i1 + 1 && k >= area.k0 - 1 && k <= area.k1 + 1 && !fixos.has(`${i},${k}`) && !tem(`c,${i},${k},0`) && !tem(`c,${i},${k},0,a`) && !tem(`c,${i},${k},0,b`) && !tem(`m,${i},${k},-1`) && !tem(`v,${i},${k},-1`) && !molhado(i, k) && !(Pecas.terraEm && Pecas.terraEm(tem, i, k));
     const celula = v => [Math.floor(v.x / S), Math.floor(v.z / S)];
     function alcance(pos) { // todas as casas aonde se chega a partir daqui
       const [i0, k0] = celula(pos), veio = new Map([[`${i0},${k0}`, null]]), fila = [[i0, k0, 0]], out = [];
