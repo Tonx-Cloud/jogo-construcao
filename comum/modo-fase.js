@@ -2,6 +2,9 @@
 // São duas gavetas: a fase continua em fase:N, e a casa do seu jeito vira a obra jeito-N. Nada é trocado na tela sem antes estar salvo.
 (function () {
   const RAIZ = 'jogo-construcao:', ULTIMO = RAIZ + 'modo', FEITAS = RAIZ + 'fases', DICAS = 'dicas', JEITO = 'jeito', QUIETO = 'quieto'; // quieto = caminho do projeto sem a guia, como era antes
+  // até a versão 17 o projeto pedia estas calçadas viradas: quem obedeceu não pode ver a peça em vermelho. fase: [peça, i, k, l, vale o giro velho?, giro certo]
+  const GIRO_VELHO = { 4: ['calcadacurva', 3, 5, -1, r => r === 2, 0], 25: ['calcada', 1, 4, -1, r => r % 2 === 0, 1] };
+  const conserta = (n, ps) => { const v = GIRO_VELHO[n]; return v ? ps.map(p => v.slice(0, 4).every((x, j) => p[j] === x) && v[4](p[4]) ? [...p.slice(0, 4), v[5], ...p.slice(5)] : p) : ps; };
   const pega = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const grava = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
   const crua = p => [p.t, p.i, p.k, p.l, p.r, p.m || 0], vazia = c => !c.pecas.length, marca = p => [p[0], p[1], p[2], p[3], p[4], p[5] || 0].join();
@@ -41,7 +44,7 @@ body[data-modo=ver] .linha{flex-wrap:wrap;justify-content:center}body.jeito :is(
     const q = new URLSearchParams(location.search), GUARDA = `${RAIZ}fase:${n}`, MODO = `${ULTIMO}:${n}`, ID = `jeito-${n}`;
     const robo = window.parent !== window || q.has('live') || (navigator.webdriver && !q.has('cartao')); // live, filmagem e testes automáticos: abre direto, como sempre abriu
     const json = k => { try { return JSON.parse(pega(k)); } catch { return null; } };
-    const daFase = () => { const c = json(GUARDA), boa = Array.isArray(c) && c.every(Galeria.boa); return { pecas: boa ? c : [], pisos: boa ? Galeria.pisosBons(json(GUARDA + ':pisos')) : {} }; };
+    const daFase = () => { const c = json(GUARDA), boa = Array.isArray(c) && c.every(Galeria.boa); return { pecas: boa ? conserta(n, c) : [], pisos: boa ? Galeria.pisosBons(json(GUARDA + ':pisos')) : {} }; };
     const gravaFase = c => { const ok = grava(GUARDA, JSON.stringify(c.pecas)); if (!Object.keys(c.pisos).length) { try { localStorage.removeItem(GUARDA + ':pisos'); } catch {} return ok; } return grava(GUARDA + ':pisos', JSON.stringify(c.pisos)) && ok; };
     const feita = () => { try { return JSON.parse(pega(FEITAS)).includes(n); } catch { return false; } };
     const pedido = robo ? null : q.get('modo'), guardado = robo ? null : pega(MODO), filme = q.has('video');
@@ -60,7 +63,7 @@ body[data-modo=ver] .linha{flex-wrap:wrap;justify-content:center}body.jeito :is(
     }
 
     const api = {
-      pecas: inicio.pecas, pisos: inicio.pisos, salvar: (pecas, pisos) => salvar({ pecas, pisos }), jeito: () => modo === JEITO, obra: () => modo === JEITO ? obra : null, conferiu() {},
+      pecas: inicio.pecas, pisos: inicio.pisos, salvar: (pecas, pisos) => salvar({ pecas, pisos }), jeito: () => modo === JEITO, obra: () => modo === JEITO ? obra : null, vez: () => null, conferiu() {},
       ligar({ J, GAL, refaz, abrirProjeto, seguir, ultima }) {
         const el = id => document.getElementById(id), cartao = el('cartao'), ops = [...cartao.querySelectorAll('.op')], tela = () => ({ pecas: [...J.mapa.values()].map(crua), pisos: J.pisos() }), risco = J._.ajudas[J._.ajudas.length - 1];
         const pecaVez = document.createElement('button'), fim = document.createElement('button'); let estado = null, entregar = false, etapa = -1, quadro = false;
@@ -81,6 +84,10 @@ body[data-modo=ver] .linha{flex-wrap:wrap;justify-content:center}body.jeito :is(
           if (modo === DICAS && !e.pronta && !J.estado().tirando && J.estado().revestindo == null && (entregar || J.estado().escolhida)) entrega(); entregar = false;
         };
         J.ouvir(() => { fim.hidden = modo !== JEITO || !J.mapa.size; });
+        api.vez = () => { // tipo da peça da vez, para a roda abrir na página dela
+          const e = modo === DICAS && estado && estado.etapas.find(x => x.faltam.length); if (!e) return null; const s = J.estado();
+          return proxima(e.faltam, s.escolhida && { t: s.escolhida, m: Pecas.ESTRUTURA.includes(s.escolhida) ? s.acabamento : 0 }, J)?.t || null;
+        };
         pecaVez.onclick = () => entrega();
 
         // ---------- troca ----------
