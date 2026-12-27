@@ -151,12 +151,14 @@
   const N = {
     // ---------- paredes ----------
     oculo(o) {
-      const c = o.est.c, furo = roda(0.46, 1.25); parede(o, retangulo, furo); moldura(o, roda(0.62, 1.25), roda(0.45, 1.25)); o.chapa(furo, 0.06, c.vidro, { luz: o.est.acesa, bisel: 0.01, base: c.vidro2 });
-      for (const a of [G / 2, -G / 2]) o.bloco(0.9, 0.06, 0.12, c.moldura, { y: 1.25, rz: a, r: 0.025, seg: 1 }); o.chapa(roda(0.13, 1.25, 16), 0.16, c.moldura2, { bisel: 0.02 }); brilha(o, 0, 1.25, 1.9); arremate(o);
+      const c = o.est.c, furo = roda(0.46, 1.25); parede(o, retangulo, furo); moldura(o, roda(0.62, 1.25), roda(0.45, 1.25)); o.folha({ em: [0, 0, 0], mexe: (g, u, s) => { g.rotation.y = -1.25 * u * s; } }, () => { // gira no próprio meio, como janela de navio
+        o.chapa(furo, 0.06, c.vidro, { luz: o.est.acesa, bisel: 0.01, base: c.vidro2 }); if (o.mexendo) o.chapa(furo, 0.09, c.moldura, { bisel: 0.015, furo: roda(0.41, 1.25) });
+        for (const a of [G / 2, -G / 2]) o.bloco(0.9, 0.06, 0.12, c.moldura, { y: 1.25, rz: a, r: 0.025, seg: 1 }); o.chapa(roda(0.13, 1.25, 16), 0.16, c.moldura2, { bisel: 0.02 });
+      }); brilha(o, 0, 1.25, 1.9); arremate(o);
     },
     veneziana(o) {
       const e = o.est, c = e.c, furo = vao(0.78, 1.06, e.arco[0] * 0.8, e.arco[1], 0.7); parede(o, retangulo, furo); moldura(o, vao(0.96, 1.2, e.arco[0] * 0.8 + 0.05, e.arco[1], 0.62), furo.map(([x, y]) => [x * 0.94, y]));
-      o.chapa(furo, 0.06, c.vidro, { luz: e.acesa, bisel: 0.01, base: c.vidro2 }).bloco(0.06, 1.0, 0.12, c.moldura, { y: 1.2, r: 0.02, seg: 1 }).bloco(0.76, 0.06, 0.12, c.moldura, { y: 1.2, r: 0.02, seg: 1 });
+      Pecas.vidraca(o, furo, () => o.chapa(furo, 0.06, c.vidro, { luz: e.acesa, bisel: 0.01, base: c.vidro2 }).bloco(0.06, 1.0, 0.12, c.moldura, { y: 1.2, r: 0.02, seg: 1 }).bloco(0.76, 0.06, 0.12, c.moldura, { y: 1.2, r: 0.02, seg: 1 }), [-1, 1], 1.2);
       const z = e.esp / 2 + 0.07; for (const s of [-1, 1]) o.dentro({ x: s * 0.645, z, ry: -s * 0.14 }, () => {
         for (const x of [-0.13, 0.13]) o.bloco(0.055, 1.12, 0.06, c.porta, { x, y: 1.22, r: 0.02, seg: 1, base: c.porta2 }); for (const y of [0.69, 1.22, 1.75]) o.bloco(0.3, 0.07, 0.06, c.porta, { y, r: 0.02, seg: 1 });
         for (let j = 0; j < 10; j++) if (j !== 5) caixinha(o, 0.22, 0.07, 0.02, j % 2 ? c.porta : c.porta2, { y: 0.77 + j * 0.0985, rx: 0.5 });
@@ -169,8 +171,9 @@
       caixinha(o, 1.3, 0.04, 0.05, c.lampada, { y: 1.74, z: -e.esp / 2 - 0.05, luz: true }); if (e.acesa) o.brilhos.push([0, 1.6, -0.3, 1.7]); arremate(o);
     },
     portadupla(o) {
-      const e = o.est, c = e.c, n = e.arcoPorta[1], ry = Math.min(0.55, e.arcoPorta[0] + 0.05), dentro = vao(1.46, 1.82, ry, n); parede(o, [[-0.97, 0], ...dentro, [0.97, 0], [0.97, H], [-0.97, H]]); passagem(o, vao(1.68, 1.95, ry + 0.08, n), dentro.map(([x, y]) => [x * 0.98, y])); o.chapa(vao(1.44, 1.8, ry, n), 0.12, c.porta, { base: c.porta2 });
-      for (const z of [1, -1]) { caixinha(o, 0.035, 1.76, 0.03, c.porta2, { y: 0.88, z: z * 0.065 }); for (const s of [-1, 1]) { o.bloco(0.46, 0.5, 0.05, c.porta2, { x: s * 0.37, y: 0.42, z: z * 0.06, r: 0.02, seg: 1 }).bloco(0.38, 0.42, 0.06, c.porta, { x: s * 0.37, y: 0.42, z: z * 0.07, r: 0.02, seg: 1 }).chapa(anda(vao(0.36, 0.62, 0.18, 2, 0.85), s * 0.35), 0.05, c.vidro, { z: z * 0.065, luz: e.acesa, bisel: 0.01, base: c.vidro2 }); o.bloco(0.045, 0.26, 0.05, c.metal, { x: s * 0.085, y: 0.86, z: z * 0.12, r: 0.02, seg: 1 }); } }
+      const e = o.est, c = e.c, n = e.arcoPorta[1], ry = Math.min(0.55, e.arcoPorta[0] + 0.05), dentro = vao(1.46, 1.82, ry, n); parede(o, [[-0.97, 0], ...dentro, [0.97, 0], [0.97, H], [-0.97, H]]); passagem(o, vao(1.68, 1.95, ry + 0.08, n), dentro.map(([x, y]) => [x * 0.98, y])); const folha = vao(1.44, 1.8, ry, n); if (!o.mexendo) o.chapa(folha, 0.12, c.porta, { base: c.porta2 });
+      const risco = z => caixinha(o, 0.035, 1.76, 0.03, c.porta2, { y: 0.88, z: z * 0.065 });
+      for (const s of [-1, 1]) o.folha({ em: [s * 0.72, 0, 0.06], abre: -s, graus: 96 }, () => { if (o.mexendo) { o.chapa(Pecas.metadeDe(folha, s), 0.12, c.porta, { base: c.porta2 }); if (s > 0) { risco(1); risco(-1); } } for (const z of [1, -1]) { if (s < 0 && !o.mexendo) risco(z); o.bloco(0.46, 0.5, 0.05, c.porta2, { x: s * 0.37, y: 0.42, z: z * 0.06, r: 0.02, seg: 1 }).bloco(0.38, 0.42, 0.06, c.porta, { x: s * 0.37, y: 0.42, z: z * 0.07, r: 0.02, seg: 1 }).chapa(anda(vao(0.36, 0.62, 0.18, 2, 0.85), s * 0.35), 0.05, c.vidro, { z: z * 0.065, luz: e.acesa, bisel: 0.01, base: c.vidro2 }); o.bloco(0.045, 0.26, 0.05, c.metal, { x: s * 0.085, y: 0.86, z: z * 0.12, r: 0.02, seg: 1 }); } });
       brilha(o, 0, 1.15, 1.6); arremate(o, true);
     },
     arcada(o) {
@@ -183,8 +186,19 @@
       for (const s of [-1, 1]) o.cil(0.075, 0.085, 0.78, c.moldura2, { x: s * (pe + 0.09), y: 0.45, lados: 12, z: e.esp / 2 }).cil(0.075, 0.085, 0.78, c.moldura2, { x: s * (pe + 0.09), y: 0.45, lados: 12, z: -e.esp / 2 }).bloco(0.26, 0.1, e.esp + 0.24, c.moldura, { x: s * (pe + 0.09), y: 0.88, r: 0.03, seg: 1 }).bloco(0.26, 0.1, e.esp + 0.24, c.moldura, { x: s * (pe + 0.09), y: 0.05, r: 0.03, seg: 1 }); arremate(o, true);
     },
     shoji(o) { // painel de papel de arroz com luz por trás
-      const e = o.est, c = e.c, q = [[-0.86, 0.16], [0.86, 0.16], [0.86, 1.94], [-0.86, 1.94]], m = '#5a3a38'; parede(o, retangulo, q); o.chapa(q, 0.05, '#ffe9c0', { luz: e.acesa, bisel: 0.005, base: '#ffcf8c' });
-      for (const x of [-0.86, 0, 0.86]) caixinha(o, x ? 0.08 : 0.12, 1.86, 0.14, m, { x, y: 1.05 }); for (const y of [0.17, 1.93]) caixinha(o, 1.8, 0.1, 0.15, m, { y }); caixinha(o, 1.72, 0.36, 0.09, c.piso2, { y: 0.36 }); for (const x of [-0.64, -0.43, -0.21, 0.21, 0.43, 0.64]) caixinha(o, 0.028, 1.4, 0.08, m, { x, y: 1.24 }); for (const y of [0.55, 0.9, 1.24, 1.58]) caixinha(o, 1.7, 0.028, 0.08, m, { y }); brilha(o, 0, 1.2, 2); arremate(o, true);
+      const e = o.est, c = e.c, q = [[-0.86, 0.16], [0.86, 0.16], [0.86, 1.94], [-0.86, 1.94]], m = '#5a3a38'; parede(o, retangulo, q);
+      const papel = (pts, xs, cx, w) => { o.chapa(pts, 0.05, '#ffe9c0', { luz: e.acesa, bisel: 0.005, base: '#ffcf8c' }); caixinha(o, w * 1.72, 0.36, 0.09, c.piso2, { x: cx, y: 0.36 }); for (const x of xs) caixinha(o, 0.028, 1.4, 0.08, m, { x, y: 1.24 }); for (const y of [0.55, 0.9, 1.24, 1.58]) caixinha(o, w * 1.7, 0.028, 0.08, m, { x: cx, y }); }, ripa = x => caixinha(o, x ? 0.08 : 0.12, 1.86, 0.14, m, { x, y: 1.05 });
+      for (const x of [-0.86, 0.86]) ripa(x); for (const y of [0.17, 1.93]) caixinha(o, 1.8, 0.1, 0.15, m, { y });
+      if (!o.mexendo) { ripa(0); papel(q, [-0.64, -0.43, -0.21, 0.21, 0.43, 0.64], 0, 1); } else {
+        // quatro folhas, como no hikiwake japonês: as duas do meio correm uma para cada lado por cima das duas da ponta e param no batente, sem chegar na peça vizinha
+        for (const s of [-1, 1]) {
+          const lado = Pecas.metadeDe(q, s), ponta = Pecas.metadeDe(lado, s, 0.43 * s), meio = Pecas.metadeDe(lado, -s, 0.43 * s);
+          papel(ponta, [0.45 * s, 0.64 * s], 0.645 * s, 0.25);
+          o.folha({ em: [0, 0, 0], mexe: (g, u, z) => { g.position.set(s * 0.43 * Math.max(0, (u - 0.1) / 0.9), 0, 0.12 * z * Math.min(1, u * 10)); } }, () => {
+            papel(meio, [0.21 * s, 0.41 * s], 0.215 * s, 0.25); caixinha(o, 0.06, 1.72, 0.12, m, { x: 0.03 * s, y: 1.05 });
+          });
+        }
+      } brilha(o, 0, 1.2, 2); arremate(o, true);
     },
     cobogo(o) {
       const e = o.est, c = e.c, w = 1.55, h = 1.55, y0 = 0.38, q = [[-w / 2, y0], [w / 2, y0], [w / 2, y0 + h], [-w / 2, y0 + h]], cor = c.cobogo || c.moldura2, l = w / 4, a = l / 2; parede(o, retangulo, q); o.chapa([[-0.85, y0 - 0.07], [0.85, y0 - 0.07], [0.85, y0 + h + 0.07], [-0.85, y0 + h + 0.07]], e.esp + 0.1, c.moldura, { furo: q, bisel: 0.02 });
@@ -264,8 +278,8 @@
     },
     portaoferro(o) {
       const c = o.est.c, alto = x => 1.62 - 0.72 * x * x; for (const x of [-1, 1]) o.bloco(0.4, 1.5, 0.4, c.pedra, { x, y: 0.75, base: c.pedra2 }).bloco(0.52, 0.12, 0.52, c.pedra, { x, y: 1.55, r: 0.05, seg: 1 }).bola(0.15, c.pedra, { x, y: 1.72, lados: 12 });
-      for (const s of [-1, 1]) { tubo(o, [0.03, 0.25, 0.5, 0.78].map(x => [s * x, alto(x), 0]), 0.032, FERRO); for (const x of [0.04, 0.76]) caixinha(o, 0.055, alto(x) - 0.06, 0.055, FERRO, { x: s * x, y: alto(x) / 2 + 0.03 }); for (const y of [0.14, 0.62]) caixinha(o, 0.74, 0.045, 0.05, FERRO, { x: s * 0.4, y });
-        for (const x of [0.18, 0.33, 0.48, 0.63]) o.cil(0.02, 0.02, alto(x) - 0.1, FERRO2, { x: s * x, y: alto(x) / 2 + 0.05, lados: 6, base: FERRO }).cil(0, 0.045, 0.13, c.metal, { x: s * x, y: alto(x) + 0.08, lados: 6 }); for (const x of [0.25, 0.55]) argola(o, 0.13, 0.018, c.metal, { x: s * x, y: 0.38 }); o.bola(0.05, c.metal, { x: s * 0.1, y: 0.8, z: 0.04, lados: 8 }); }
+      for (const s of [-1, 1]) o.folha({ em: [s * 0.78, 0, 0], abre: -s, graus: 92 }, () => { tubo(o, [0.03, 0.25, 0.5, 0.78].map(x => [s * x, alto(x), 0]), 0.032, FERRO); for (const x of [0.04, 0.76]) caixinha(o, 0.055, alto(x) - 0.06, 0.055, FERRO, { x: s * x, y: alto(x) / 2 + 0.03 }); for (const y of [0.14, 0.62]) caixinha(o, 0.74, 0.045, 0.05, FERRO, { x: s * 0.4, y });
+        for (const x of [0.18, 0.33, 0.48, 0.63]) o.cil(0.02, 0.02, alto(x) - 0.1, FERRO2, { x: s * x, y: alto(x) / 2 + 0.05, lados: 6, base: FERRO }).cil(0, 0.045, 0.13, c.metal, { x: s * x, y: alto(x) + 0.08, lados: 6 }); for (const x of [0.25, 0.55]) argola(o, 0.13, 0.018, c.metal, { x: s * x, y: 0.38 }); o.bola(0.05, c.metal, { x: s * 0.1, y: 0.8, z: 0.04, lados: 8 }); });
     },
     coluna(o) { Pecas.canelada(o, 0.19, H, o.est.c); },
 

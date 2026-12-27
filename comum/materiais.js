@@ -39,6 +39,7 @@
     constructor() { this.cores = new Map(); }
     v(cor, ...vs) { const a = this.cores.get(cor) || this.cores.set(cor, []).get(cor); a.push(...vs); }
     pad(q, cor, alt = 0.025, b = 0.03, z0 = 0) {
+      if (Pecas.longe) return this.plano(q, cor, z0 + alt);
       const n = q.length, cx = q.reduce((s, p) => s + p[0], 0) / n, cy = q.reduce((s, p) => s + p[1], 0) / n, d = q.map((p, i) => { const e = q[(i + 1) % n]; return Math.hypot(e[0] - p[0], e[1] - p[1]); });
       const dentro = q.map((p, i) => { // recuo paralelo às duas bordas do vértice
         const a = q[(i + n - 1) % n], c = q[(i + 1) % n], u = [p[0] - a[0], p[1] - a[1]], w = [c[0] - p[0], c[1] - p[1]], lu = Math.hypot(...u) || 1, lw = Math.hypot(...w) || 1, r = Math.min(b, (d[(i + n - 1) % n] || 1) * 0.35, (d[i] || 1) * 0.35);
@@ -170,11 +171,11 @@
 
   // ---------- peças que mudam junto ----------
   const cheiaEscada = nome => o => { // escada maciça, com o degrau na cor do piso
-    const e = o.est, c = e.c, n = 8, h = H / n, w = 1.6, pf = [[-0.99, 0]];
-    for (let j = 0; j < n; j++) pf.push([-1 + j * 0.25 + (j ? 0 : 0.01), (j + 1) * h - 0.07], [-1 + (j + 1) * 0.25, (j + 1) * h - 0.07]);
+    const e = o.est, c = e.c, { degraus: n, fundo: d, larga } = Pecas.ESCADA, h = H / n, w = larga - 0.06, pf = [[-0.99, 0]];
+    for (let j = 0; j < n; j++) pf.push([-1 + j * d + (j ? 0 : 0.01), (j + 1) * h - 0.07], [-1 + (j + 1) * d, (j + 1) * h - 0.07]);
     pf.push([1, 0]);
     o.dentro({ ry: G }, () => { const g = new T.ExtrudeGeometry(new T.Shape(pf.map(p => new T.Vector2(...p))), { depth: w, bevelEnabled: false }); o.por(g, nome === 'tijolo' ? c.rejunte : c.parede, { z: -w / 2, base: c.parede2 }); if (nome) { const R = new Relevo(); REV[nome](R, pf, null, c.parede, c); R.colar(o, w / 2 - 0.002); } });
-    for (let j = 0; j < n; j++) o.bloco(w + 0.1, 0.09, 0.29, j % 2 ? c.piso : c.piso2, { y: (j + 1) * h - 0.03, z: 1 - (j + 0.5) * 0.25, r: 0.035, seg: 1 });
+    Pecas.degraus((y, z, j) => o.chapa(ret(larga, 0.04, -0.04), d + 0.03, j % 2 ? c.piso : c.piso2, { y: y - 0.04, z, bisel: 0.025 })); Pecas.corrimao(o);
   };
   const mureta = (corTopo, w = 0.3) => o => { // cerca de alvenaria: parede baixa com capa
     const e = o.est, c = e.c, t = corTopo(c); o.chapa(ret(1.94, 0.68), e.esp, c.parede, { base: c.parede2, bisel: 0.02 });
@@ -222,7 +223,7 @@
         ...chaos(LADRILHO.lajota(2, false, 0.05), c => c.pedra2),
         piso(o) { const c = o.est.c; for (const s of [-1, 1]) { caixinha(o, 2.1, 0.14, 0.1, c.viga, { y: -0.02, z: s }); caixinha(o, 0.1, 0.14, 2.1, c.viga, { y: -0.02, x: s }); } caixinha(o, 1.96, 0.1, 0.06, c.viga, { y: -0.02 }); caixinha(o, 0.06, 0.1, 1.96, c.viga, { y: -0.02 }); deitada(o, QUAD, 0.05, 0, c.vidraca, { vidro: true }); },
         pisotri(o) { const c = o.est.c; caixinha(o, 2.1, 0.14, 0.1, c.viga, { y: -0.02, z: -1 }); caixinha(o, 0.1, 0.14, 2.1, c.viga, { y: -0.02, x: -1 }); caixinha(o, 2.83, 0.14, 0.1, c.viga, { y: -0.02, ry: G / 2 }); caixinha(o, 1.4, 0.1, 0.06, c.viga, { y: -0.02, x: -0.5, z: -0.5, ry: -G / 2 }); deitada(o, TRI, 0.05, 0, c.vidraca, { vidro: true }); },
-        escada(o) { const c = o.est.c; for (const x of [-0.78, 0.78]) o.chapa([[-1, 0], [-0.8, 0], [1, H - 0.24], [1, H - 0.02], [-1, 0.16]], 0.08, c.viga, { x, ry: G, base: c.viga2 }); for (let j = 0; j < 8; j++) { caixinha(o, 1.5, 0.07, 0.29, c.vidraca, { y: (j + 1) * H / 8 - 0.04, z: 1 - (j + 0.5) / 4, vidro: true }); caixinha(o, 1.5, 0.08, 0.04, c.moldura, { y: (j + 1) * H / 8 - 0.04, z: 1 - j / 4 - 0.01 }); } },
+        escada(o) { const c = o.est.c, { larga: w, fundo } = Pecas.ESCADA; for (const s of [-1, 1]) o.chapa([[-1, 0], [-0.82, 0], [1, H - 0.22], [1, H - 0.02], [-1, 0.14]], 0.07, c.viga, { x: s * (w / 2 - 0.05), ry: G, base: c.viga2, bisel: 0.02 }); Pecas.degraus((y, z) => { caixinha(o, w - 0.16, 0.06, fundo + 0.02, c.vidraca, { y: y - 0.04, z, vidro: true }); caixinha(o, w - 0.16, 0.07, 0.035, c.moldura, { y: y - 0.04, z: z + fundo / 2 }); }); Pecas.corrimao(o, c.moldura, c.viga); },
         cerca(o) { const c = o.est.c; for (const x of [-1, 1]) o.bloco(0.12, 0.9, 0.12, c.cerca, { x, y: 0.45, r: 0.03, base: c.cerca2 }); barra(o, -0.94, 0.86, 0.94, 0.86, 0.08, 0.13, c.cerca); barra(o, -0.94, 0.12, 0.94, 0.12, 0.05, 0.09, c.cerca); caixinha(o, 1.86, 0.7, 0.04, c.vidraca, { y: 0.48, vidro: true }); },
         pilar(o) { const c = o.est.c; for (const x of [-0.08, 0.08]) for (const z of [-0.08, 0.08]) caixinha(o, 0.06, H, 0.06, c.viga, { x, z, y: H / 2, base: c.viga2 }); caixinha(o, 0.15, H - 0.3, 0.15, c.vidraca, { y: H / 2, vidro: true }); o.bloco(0.36, 0.14, 0.36, c.pedra, { y: 0.07 }).bloco(0.34, 0.12, 0.34, c.viga, { y: H - 0.07 }); },
       } },
@@ -243,7 +244,7 @@
         cerca(o) { const c = o.est.c; for (const x of [-1, 1]) o.cil(0.12, 0.13, 0.86, c.cerca2, { x, y: 0.43, lados: 10 }).cil(0, 0.12, 0.2, c.cerca2, { x, y: 0.96, lados: 10 }); for (let j = 0; j < 7; j++) { const x = -0.75 + j * 0.25, h = 0.72 + 0.05 * (j % 3); o.cil(0.075, 0.08, h, tons(c.cerca, j, 2, 0.14), { x, y: h / 2, lados: 7 }).cil(0, 0.075, 0.14, tom(c.cerca, 0.2), { x, y: h + 0.07, lados: 7 }); } for (const z of [-0.085, 0.085]) barra(o, -0.95, 0.52, 0.95, 0.52, 0.09, 0.04, c.cerca2, { z }); } } },
 
     { nome: 'Bambu', // 7
-      c: { parede: '#e0cd74', parede2: '#a58c48', empena: '#e0cd74', rodape: '#7f9a4c', viga: '#9fb45c', viga2: '#71884a', pedra: '#a39bb8', piso: '#dfc67e', piso2: '#cdb068', moldura: '#8a6440', moldura2: '#9c7549', telhas: ['#c7a558', '#b7944c', '#d3b36a', '#a98445'], cumeeira: '#8c6a3c', beiral: '#8fa655', beiral2: '#7b5a3a', cerca: '#9fb45c', cerca2: '#dcc06a', amarra: '#7b4f3a' },
+      c: { parede: '#e0cd74', parede2: '#a58c48', empena: '#e0cd74', rodape: '#7f9a4c', viga: '#9fb45c', viga2: '#71884a', pedra: '#a39bb8', piso: '#dfc67e', piso2: '#cdb068', moldura: '#8a6440', moldura2: '#9c7549', telhas: ['#c7a558', '#b7944c', '#d3b36a', '#a98445'], cumeeira: '#8c6a3c', beiral: '#8fa655', laje: '#8a6440', beiral2: '#7b5a3a', cerca: '#9fb45c', cerca2: '#dcc06a', amarra: '#7b4f3a' },
       est: { posteRedondo: true, vigas: false, poste: 0.27, janelaRedonda: true, floreira: false, arcoPorta: [0.5, 2.4], colunas: 8, fiadas: 4,
         torre(o, r) { const c = o.est.c, n = 26; o.torno([[r - 0.16, 0], [r - 0.04, 0], [r - 0.04, H], [r - 0.16, H], [r - 0.16, 0]], tom(c.parede, -0.42), { lados: 24, vinco: 0.6 }); for (let j = 0; j < n; j++) { const a = j / n * 2 * Math.PI, k = tons(c.parede, j, 5, 0.16); o.por(colmo(0.112, H, j, 6), k, { x: Math.sin(a) * (r - 0.04), z: Math.cos(a) * (r - 0.04), base: tom(k, -0.22) }); } for (const y of [0.42, 1.9]) o.torno([[r + 0.02, 0], [r + 0.1, 0.03], [r + 0.1, 0.09], [r + 0.02, 0.12]], c.viga, { y, lados: 26 }); },
         telha(o, w, h, cor, p) { const r = w * 0.52, g = new T.LatheGeometry([[r * 0.9, -h / 2], [r * 0.96, h * 0.2], [r * 1.1, h * 0.27], [r * 0.96, h * 0.34], [r, h / 2]].map(q => new T.Vector2(...q)), 7); g.rotateX(G); o.por(g, cor, { ...p, sy: 0.55 }); } },
@@ -257,7 +258,7 @@
       formas: { ...assoalho(LADRILHO.ripas(11, 0.045, 0.07), c => tom(c.piso2, -0.4)),
         pilar(o) { const c = o.est.c; for (let j = 0; j < 4; j++) o.por(colmo(0.115, H, j * 1.7, 9), j % 2 ? c.viga : tom(c.viga, 0.16), { x: j % 2 ? 0.1 : -0.1, z: j < 2 ? 0.1 : -0.1, base: c.viga2 }); for (const y of [0.45, 1.75]) o.cil(0.24, 0.24, 0.14, c.amarra, { y, lados: 14 }); o.bloco(0.56, 0.16, 0.56, c.pedra, { y: 0.08 }).bloco(0.5, 0.12, 0.5, c.moldura, { y: H - 0.08 }); },
         cerca(o) { const c = o.est.c; for (const x of [-1, 1]) o.por(colmo(0.1, 0.94, 1.2, 9), c.cerca, { x, base: c.viga2 }).cil(0.08, 0.1, 0.02, c.cerca2, { x, y: 0.94, lados: 9 }); for (const y of [0.2, 0.76]) o.por(colmo(0.055, 1.9, y * 3), c.cerca2, { x: 0.95, y, rz: G }); for (const s of [-1, 1]) for (const x of [-0.48, 0.48]) o.cil(0.038, 0.038, 1.02, tom(c.cerca2, s * 0.12), { x, y: 0.48, z: s * 0.05, rz: s * 0.98, lados: 6 }); for (const x of [-0.95, 0, 0.95]) o.cil(0.07, 0.07, 0.1, c.amarra, { x, y: 0.76, rz: G, lados: 8 }); },
-        escada(o) { const c = o.est.c; for (const x of [-0.78, 0.78]) o.cil(0.1, 0.1, 2.86, c.viga, { x, y: H / 2 - 0.12, rx: -Math.atan2(2, H), lados: 10, base: c.viga2 }); for (let j = 0; j < 8; j++) for (const d of [-0.085, 0, 0.085]) o.por(colmo(0.052, 1.72, j + d * 9, 6), j % 2 ? c.piso : c.piso2, { x: 0.86, y: (j + 1) * H / 8 - 0.045, z: 1 - (j + 0.5) / 4 + d, rz: G }); } } },
+        escada(o) { const c = o.est.c, { larga: w } = Pecas.ESCADA; for (const s of [-1, 1]) o.cil(0.08, 0.08, 2.86, c.viga, { x: s * (w / 2 - 0.1), y: H / 2 - 0.12, rx: -Math.atan2(2, H), lados: 8, base: c.viga2 }); Pecas.degraus((y, z, j) => { for (const d of [-0.045, 0.045]) o.por(colmo(0.046, w, j + d * 9, 6), j % 2 ? c.piso : c.piso2, { x: w / 2, y: y - 0.045, z: z + d, rz: G }); }); Pecas.corrimao(o); } } },
 
     { nome: 'Toras', // 8: casa de toras, com as pontas cruzadas nos cantos
       c: { parede: '#ad6d44', parede2: '#7a4534', empena: '#ad6d44', rodape: '#6b3d31', viga: '#8f563b', viga2: '#6b3d31', calafate: '#ecd2a8', corte: '#edc995', piso: '#bd8053', piso2: '#aa6d47', moldura: '#6b3d31', moldura2: '#85503a', beiral: '#7a4836', beiral2: '#5a3530', cerca: '#ad6d44', cerca2: '#edc995' },
@@ -274,7 +275,7 @@
       formas: { ...assoalho(LADRILHO.ripas(6, 0.045, 0.07), c => c.piso2),
         pilar(o) { const c = o.est.c; o.cil(0.19, 0.215, H, c.viga, { y: H / 2, base: c.viga2, lados: 14 }); for (const y of [0.42, 1.78]) o.cil(0.225, 0.225, 0.07, c.calafate, { y, lados: 14 }); o.bloco(0.56, 0.18, 0.56, c.pedra, { y: 0.09 }).bloco(0.52, 0.14, 0.52, c.viga2, { y: H - 0.08 }); },
         cerca(o) { const c = o.est.c; for (const x of [-1, 1]) { o.cil(0.14, 0.15, 0.94, c.cerca, { x, y: 0.47, lados: 12, base: c.viga2 }); disco(o, 0.135, c.cerca2, { x, y: 0.943, rx: -G }); } for (const y of [0.28, 0.66]) tora(o, 0.09, 1.86, tons(c.cerca, y * 9, 1), { y }); },
-        escada(o) { const c = o.est.c; for (const x of [-0.72, 0.72]) o.cil(0.13, 0.13, 2.84, c.viga, { x, y: H / 2 - 0.2, rx: -Math.atan2(2, H), lados: 10, base: c.viga2 }); for (let j = 0; j < 8; j++) { const y = (j + 1) * H / 8 - 0.06, z = 1 - (j + 0.5) / 4; tora(o, 0.15, 1.72, j % 2 ? c.piso : c.piso2, { y, z, sx: 0.5 }); for (const s of [-1, 1]) disco(o, 0.148, c.corte, { x: s * 0.862, y, z, ry: s * G, sy: 0.5 }); } } } },
+        escada(o) { const c = o.est.c, { larga: w } = Pecas.ESCADA; for (const s of [-1, 1]) o.cil(0.11, 0.11, 2.84, c.viga, { x: s * (w / 2 - 0.14), y: H / 2 - 0.18, rx: -Math.atan2(2, H), lados: 9, base: c.viga2 }); Pecas.degraus((y, z, j) => { tora(o, 0.105, w, j % 2 ? c.piso : c.piso2, { y: y - 0.05, z, sx: 0.5 }); for (const s of [-1, 1]) disco(o, 0.103, c.corte, { x: s * (w / 2 + 0.002), y: y - 0.05, z, ry: s * G, sy: 0.5 }); }); Pecas.corrimao(o); } } },
 
     { nome: 'Barro', // 9: adobe de canto redondo com as vigas aparecendo
       c: { parede: '#e2a56c', parede2: '#b87350', empena: '#e2a56c', rodape: '#c07a55', viga: '#dfa069', viga2: '#b87350', madeira: '#83523f', pedra: '#cc8f63', pedra2: '#ad7051', pedra3: '#8a553f', piso: '#c9704d', piso2: '#b86246', moldura: '#f6e2c0', moldura2: '#83523f', telhas: ['#cf6a48', '#c05c40', '#da7a54', '#b45138'], cumeeira: '#9c4434', beiral: '#83523f', beiral2: '#64403a', cerca: '#e2a56c', cerca2: '#f6e2c0' },

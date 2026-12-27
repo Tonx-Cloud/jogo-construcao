@@ -29,7 +29,7 @@
     meiaparede: meia('parede', 'x', -0.5, 0.5), meiacerca: meia('cerca', 'x', -0.5, 0.5), mureta: meia('parede', 'y', 0.5, 1.62),
     meiajanela(o) {
       const e = o.est, c = e.c, fino = Math.min(e.bisel, 0.04), furo = muda(e.janelaRedonda ? redondo(0.25, 1.25) : vao(0.42, 1.1, Math.min(0.3, e.arco[0] * 0.6), e.arco[1], 0.68)), fora = muda(e.janelaRedonda ? redondo(0.36, 1.25) : vao(0.6, 1.24, Math.min(0.36, e.arco[0] * 0.6 + 0.05), e.arco[1], 0.62));
-      painel(o, [[-0.97, 0], [-0.03, 0], [-0.03, H], [-0.97, H]], furo); o.chapa(fora, e.esp + 0.14, c.moldura, { bisel: fino, furo: furo.map(([x, y]) => [X + (x - X) * 0.93, 1.22 + (y - 1.22) * 0.96]) }).chapa(furo, 0.06, c.vidro, { luz: e.acesa, bisel: 0.01, base: c.vidro2 }).bloco(e.janelaRedonda ? 0.48 : 0.4, 0.06, 0.12, c.moldura, { x: X, y: 1.25, r: 0.025, seg: 1 });
+      painel(o, [[-0.97, 0], [-0.03, 0], [-0.03, H], [-0.97, H]], furo); o.chapa(fora, e.esp + 0.14, c.moldura, { bisel: fino, furo: furo.map(([x, y]) => [X + (x - X) * 0.93, 1.22 + (y - 1.22) * 0.96]) }); Pecas.vidraca(o, furo, () => o.chapa(furo, 0.06, c.vidro, { luz: e.acesa, bisel: 0.01, base: c.vidro2 }).bloco(e.janelaRedonda ? 0.48 : 0.4, 0.06, 0.12, c.moldura, { x: X, y: 1.25, r: 0.025, seg: 1 }), [-1], 1.25);
       for (const z of [1, -1]) o.bloco(0.68, 0.1, 0.18, c.moldura2, { x: X, y: 0.6, z: z * (e.esp / 2 + 0.07), r: 0.04, seg: 1 }); semFatia(o, acabamentoParede, 'x', -0.5, 0.5); if (e.acesa) for (const z of [0.3, -0.3]) o.brilhos.push([X, 1.2, z, 1.3]);
     },
     meiapassagem(o) { // vão aberto, sem porta: é por ela que se passa ao lado da escada
@@ -40,7 +40,7 @@
     // meia célula do lado da frente (z de 0 a 1)
     meiabase: meia('fundacao', 'z', -0.5, 0.5, 1), meiopiso: meia('piso', 'z', -0.5, 0.5, 1),
     meiotelhado: meia('telhado', 'x', -0.5, 0.5), meiotelhadodir: meia('telhado', 'x', -0.5, 0.5, 1),
-    meiaescada: meia('escada', 'x', -0.42, 0.42, -0.02), meiaescadadir: meia('escada', 'x', -0.42, 0.42, 0.86),
+    meiaescada: meia('escada', 'x', -0.14, 0.14, -0.3), meiaescadadir: meia('escada', 'x', -0.14, 0.14, 0.58),
     parededomeio: inteira('parede'), portadomeio: inteira('porta'), janeladomeio: inteira('janela'), cercadomeio: inteira('cerca'), empenadomeio: inteira('empena'),
   };
   Object.assign(FORMAS, N);

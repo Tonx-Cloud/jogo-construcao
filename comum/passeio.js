@@ -145,6 +145,7 @@
     const proprio = Object.getOwnPropertyDescriptor(controles, 'update'), desenhava = J.aoDesenhar, ligado = controles.enabled, vistas0 = [...J.mapa.values()].map(p => [p.obj, p.obj.visible]), ajudas = (J._.ajudas || []).map(g => [g, g.visible]), pontos = cena.children.filter(g => g.isPoints).map(g => [g, g.visible]);
     let foto; const guarda = () => { foto = { pos: cam.position.clone(), q: cam.quaternion.clone(), alvo: controles.target.clone(), fov: cam.fov, near: cam.near, view: cam.view && { ...cam.view } }; };
     const devolve = () => { cam.position.copy(foto.pos); cam.quaternion.copy(foto.q); controles.target.copy(foto.alvo); cam.fov = foto.fov; cam.near = foto.near; if (foto.view && foto.view.enabled) { const v = foto.view; cam.setViewOffset(v.fullWidth, v.fullHeight, v.offsetX, v.offsetY, v.width, v.height); } else cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+    const abertas = J.abre ? J.abre.abertas() : []; if (J.abre) J.abre.fecharTudo({ ja: true }); // a conta da câmera é com tudo fechado; o que estava aberto volta no fim
     guarda();
     const sombra = () => { rend.shadowMap.needsUpdate = true; }, tudo = () => { for (const p of J.mapa.values()) p.obj.visible = true; sombra(); }, mostraNivel = n => { for (const p of J.mapa.values()) p.obj.visible = p.l <= n && !(p.l === n && /^t,/.test(J.chave(p))); sombra(); };
     for (const [g] of ajudas) g.visible = false;
@@ -222,8 +223,8 @@
     }
     const caminha = plan => {
       const escondidos = [...chamines, ...pontos.map(([g]) => g)];
-      return { nome: 'Por dentro', seg: plan.dur, reto: true, entra() { for (const o of escondidos) o.visible = false; for (const a of arvores) a.some = false; }, sai() { for (const o of escondidos) o.visible = true; for (const g of [...veus.keys()]) veu(g, 1); },
-        f(u) { const q = plan.pose(u * plan.dur); for (const [p, op] of q.portas) veu(p.obj, op); for (const b of [J.mestre, J.cao]) { const g = b.grupo.position; veu(b.grupo, Math.abs(g.y + 1 - q.o[1]) < 2 ? entre((Math.hypot(g.x - q.o[0], g.z - q.o[2]) - 1.2) / 1.2, 0, 1) : 1); } return { o: q.o, a: q.a, fov: Math.max(62, L.dentro) }; } };
+      return { nome: 'Por dentro', seg: plan.dur, reto: true, entra() { for (const o of escondidos) o.visible = false; for (const a of arvores) a.some = false; }, sai() { for (const o of escondidos) o.visible = true; for (const g of [...veus.keys()]) veu(g, 1); if (J.abre) J.abre.fecharTudo({ ja: true }); },
+        f(u) { const q = plan.pose(u * plan.dur); if (J.abre) J.abre.caminhada(q.abre); for (const [p, op] of q.portas) veu(p.obj, op); for (const b of [J.mestre, J.cao]) { const g = b.grupo.position; veu(b.grupo, Math.abs(g.y + 1 - q.o[1]) < 2 ? entre((Math.hypot(g.x - q.o[0], g.z - q.o[2]) - 1.2) / 1.2, 0, 1) : 1); } return { o: q.o, a: q.a, fov: Math.max(62, L.dentro) }; } };
     };
     function deCima(n, cs, nome) {
       const k = caixaDe(cs); let az0;
@@ -287,6 +288,7 @@
     function termina(inteiro, erro) {
       if (fechou) return; fechou = true; if (cenas[n]) cenas[n].sai(); clearTimeout(quadroUI.t);
       if (proprio) Object.defineProperty(controles, 'update', proprio); else delete controles.update; J.aoDesenhar = desenhava; controles.enabled = ligado;
+      if (J.abre) { J.abre.fecharTudo({ ja: true }); for (const [p, s] of abertas) J.abre.por(p, 1, s); }
       desfaz(); for (const [g, v] of [...vistas0, ...pontos]) g.visible = v; for (const [g, v] of ajudas) g.visible = v; devolve(); sombra();
       J.aoMedir = null; J.filmando = false; removeEventListener('keydown', tecla, true);
       quadroUI.remove(); document.body.classList.remove('em-passeio'); atual = null;
