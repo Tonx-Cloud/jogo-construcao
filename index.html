@@ -260,7 +260,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
         const ult = NF === Fases.FASES.length - 1; el('venceu').querySelector('p').innerHTML = `${FASE.lugar ? `<b>${FASE.lugar}</b><br>${FASE.curiosidade || ''}<br><br>` : ''}${ult ? 'Você terminou a viagem inteira. Que obra!' : `A fase ${NF + 2} abriu: ${Fases.FASES[NF + 1].nome}.`}`;
         el('proxima').textContent = ult ? 'Ver as fases' : 'Próxima fase';
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let j = 0; j < 46; j++) { const d = document.createElement('i'); d.className = 'confete'; d.style.cssText = `left:${Math.random() * 100}vw;background:${['#ffc46b', '#ff8f9e', '#8fd6e0', '#a9e5b8', '#fff0dc'][j % 5]};animation-delay:${Math.random() * 1.4}s`; document.body.append(d); setTimeout(() => d.remove(), 4600); }
-        setTimeout(() => el('venceu').showModal(), 1700);
+        setTimeout(() => { if (venceu && !el('venceu').open) el('venceu').showModal(); }, 1700); // pode ter apagado peça nesse meio-tempo
       } else if (!estado.pronta) venceu = false;
     }
     J.ouvir(conferir);

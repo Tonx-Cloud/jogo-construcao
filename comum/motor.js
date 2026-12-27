@@ -250,7 +250,9 @@
     rend.shadowMap.autoUpdate = false;
     const mudouSombra = () => { rend.shadowMap.needsUpdate = true; };
     // o aparelho pode tomar a placa de vídeo e devolver depois: a sombra se perde junto e precisa ser refeita (e textura feita em canvas usa willReadFrequently, que a mantém na memória comum)
-    tela.addEventListener('webglcontextrestored', mudouSombra);
+    // sem a placa a tela fica branca: melhor mostrar o céu da página até ela voltar
+    tela.addEventListener('webglcontextlost', () => { tela.style.visibility = 'hidden'; });
+    tela.addEventListener('webglcontextrestored', () => { tela.style.visibility = ''; mudouSombra(); });
 
     const material = est.material();
     const matLuz = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
