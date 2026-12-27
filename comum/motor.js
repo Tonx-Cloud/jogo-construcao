@@ -1,8 +1,15 @@
 // Cena, câmera, encaixe e regras de apoio. Os três estilos usam este mesmo motor.
 (function () {
   const T = THREE, { S, H, F, R, Obra, FORMAS, PECAS, CATEGORIAS, CASA } = Pecas;
+  // o terreno pode crescer por mapa (est.area); ESCALA = quanto a diagonal dele passa da do terreno comum
   const AREA = { i0: -2, i1: 5, k0: -2, k1: 5 };
   const CENTRO = new T.Vector3(3.6, 1.7, 2.7);
+  let ESCALA = 1;
+  function usarArea(a) {
+    if (!a) return; Object.assign(AREA, a); CENTRO.x += AREA.i0 + AREA.i1 - 3; CENTRO.z += AREA.k0 + AREA.k1 - 3;
+    ESCALA = Math.max(1, Math.hypot(AREA.i1 - AREA.i0 + 1, AREA.k1 - AREA.k0 + 1) / Math.hypot(8, 8));
+  }
+  const foraDaArea = p => { const m = FAMILIA[p.t] === 'p' ? 1 : 0; return p.i < AREA.i0 || p.k < AREA.k0 || p.i > AREA.i1 + m || p.k > AREA.k1 + m ? 'aqui já é fora do terreno' : ''; };
   // pecas-novas.js pode registrar peças sem mexer aqui: PAREDES_NOVAS (encaixam na borda e seguram telhado), CERCAS_NOVAS (borda, não seguram), FAMILIAS (tipo -> letra) e ALTURAS (tipo -> meio da peça)
   const PAREDES = ['parede', 'porta', 'janela', 'portao', ...(Pecas.PAREDES_NOVAS || [])], CERCAS = ['cerca', ...(Pecas.CERCAS_NOVAS || [])];
   // construir na água: BASES seguram casa; SO_AGUA só vão em célula de água, e nada mais vai nela direto no chão
@@ -140,6 +147,7 @@
 
   // ---------- jogo ----------
   function criar(est) {
+    usarArea(est.area);
     if (est.obstaculos) obstaculos.push(...est.obstaculos); else obstaculos.push([...Pecas.PAISAGEM.boneco, 'o morador está nesse lugar']);
     agua = new Set((est.agua || []).map(c => c.join()));
     if (est.temPoste) obstaculos.push([...Pecas.PAISAGEM.poste, 'tem um poste nesse lugar']);
@@ -149,14 +157,14 @@
     rend.shadowMap.enabled = true; rend.shadowMap.type = T.PCFShadowMap;
     rend.toneMapping = est.tons ?? T.NoToneMapping;
     const cena = new T.Scene();
-    const cam = new T.PerspectiveCamera(30, 1, 1, 160);
+    const cam = new T.PerspectiveCamera(30, 1, 1, 160 * ESCALA);
     est.ambiente(cena);
 
     const sol = new T.DirectionalLight(est.sol.cor, est.sol.forca);
-    sol.position.copy(CENTRO).add(new T.Vector3(...est.sol.de));
+    sol.position.copy(CENTRO).add(new T.Vector3(...est.sol.de).multiplyScalar(ESCALA));
     sol.target.position.copy(CENTRO); sol.castShadow = true;
-    sol.shadow.mapSize.setScalar(toque ? 1024 : 2048);
-    Object.assign(sol.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 60 });
+    sol.shadow.mapSize.setScalar((toque ? 1024 : 2048) * (ESCALA > 1.3 ? 2 : 1));
+    Object.assign(sol.shadow.camera, { left: -13 * ESCALA, right: 13 * ESCALA, top: 13 * ESCALA, bottom: -13 * ESCALA, near: 1, far: 60 * ESCALA });
     sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.05; sol.shadow.radius = 3;
     cena.add(sol, sol.target);
     // a sombra só é refeita quando a construção muda: poupa bastante no celular
@@ -277,7 +285,7 @@
     const naTela = p => { v1.copy(alvo(p)).project(cam); return [(v1.x + 1) / 2 * innerWidth, (1 - v1.y) / 2 * innerHeight]; };
     const niveis = t => BASES.includes(t) || t === 'degrau' ? [0] : t === 'piso' || t === 'pisotri' || ehTelhado(t) ? [1, 2, 3, 4] : FAMILIA[t] === 'k' ? [-1] : SO_AGUA.includes(t) ? [-1] : Pecas.NA_GRAMA.includes(t) ? [-1, 0, 1, 2, 3] : [0, 1, 2, 3];
     function avaliar(p) {
-      p.motivo = ocupado(p, tem) || faltaApoio(p, tem); p.ok = !p.motivo; return p;
+      p.motivo = foraDaArea(p) || ocupado(p, tem) || faltaApoio(p, tem); p.ok = !p.motivo; return p;
     }
     function escondida(p) {
       const a = alvo(p), d = a.distanceTo(cam.position); ray.set(cam.position, a.sub(cam.position).normalize()); ray.far = d - 0.7;
@@ -287,11 +295,13 @@
       if (!escolhida) { prev = null; return; }
       const t = escolhida, px = (ponteiro.x + 1) / 2 * innerWidth, py = (1 - ponteiro.y) / 2 * innerHeight;
       cam.updateMatrixWorld(); casa.updateMatrixWorld(true); // na abertura nada foi desenhado ainda e o raio não acharia a casa
-      const dist = cam.position.distanceTo(CENTRO), celPx = S * innerHeight / (2 * dist * Math.tan(cam.fov * Math.PI / 360));
+      const grande = ESCALA > 1, dist = cam.position.distanceTo(grande ? controles.target : CENTRO), celPx = S * innerHeight / (2 * dist * Math.tan(cam.fov * Math.PI / 360));
       const borda = ehBorda(t) || ehAnexo(t);
-      const livres = [];
+      const livres = [], limite = 1.15 + dist * 0.012;
       let melhor = null, nota = 1e9, perto = null, notaPerto = 1e9;
-      for (const l of niveis(t)) for (let i = AREA.i0; i <= AREA.i1 + (FAMILIA[t] === 'p' ? 1 : 0); i++) for (let k = AREA.k0; k <= AREA.k1 + (FAMILIA[t] === 'p' ? 1 : 0); k++)
+      for (const l of niveis(t)) for (let i = AREA.i0; i <= AREA.i1 + (FAMILIA[t] === 'p' ? 1 : 0); i++) for (let k = AREA.k0; k <= AREA.k1 + (FAMILIA[t] === 'p' ? 1 : 0); k++) {
+        // no terreno grande, o que está longe do ponteiro nem entra na conta
+        if (grande && !sugerir) { const [x, y] = naTela({ t: 'piso', i, k, l, r: 0 }); if (Math.hypot(x - px, y - py) / celPx > limite + 3) continue; }
         for (const r of borda ? [0, 1, 2, 3] : [giro]) {
           const p = { t, i, k, l, r, m: acabDe(t) };
           const falta = faltaApoio(p, tem); if (falta) continue; // sem apoio nem disputa o ímã
@@ -300,7 +310,7 @@
           if (borda && r !== giro) n += 0.45 + ((r - giro + 4) % 4) * 0.01;
           if (tem(chave(p)) || ocupado(p, tem)) { if (n < notaPerto) { notaPerto = n; perto = p; } } else { if (guiando && guiando(p)) n -= 0.5; livres.push([n, p]); }
         }
-      const limite = 1.15 + dist * 0.012;
+      }
       // entre as vagas livres mais próximas, fica com a primeira que não esteja escondida atrás da casa
       livres.sort((a, b) => a[0] - b[0]);
       if (livres.length) { [nota, melhor] = livres.slice(0, 8).find(([n, p]) => n < limite + (sugerir ? 3 : 0) && !escondida(p)) || (sugerir && livres.find(([, p]) => !escondida(p))) || livres[0]; if (sugerir) nota = 0; }
@@ -385,7 +395,8 @@
         marcar(null); procurar(!temPonteiro); mostrar(); avisar();
       },
       guia: (...a) => api_guia(...a), planta: c => api_planta(c), versao: () => versao, chave, mapa,
-      motivo: p => faltaApoio(p, tem) || ocupado(p, tem),
+      motivo: p => foraDaArea(p) || faltaApoio(p, tem) || ocupado(p, tem),
+      area: { ...AREA }, centro: CENTRO.clone(),
       acabar(m) { acabamento = m; Som.efeito('toque'); if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
       recomecar(vazio) {
         historico.push({ trocou: lista() }); trocarCasa(vazio ? [] : CASA); guardar();
@@ -436,7 +447,7 @@
 
     // ---------- câmera ----------
     const controles = new T.OrbitControls(cam, tela);
-    controles.enableDamping = true; controles.dampingFactor = 0.08; controles.maxPolarAngle = 1.42; controles.minPolarAngle = 0.25; controles.screenSpacePanning = false; controles.enablePan = toque;
+    controles.enableDamping = true; controles.dampingFactor = 0.08; controles.maxPolarAngle = 1.42; controles.minPolarAngle = 0.25; controles.screenSpacePanning = false; controles.enablePan = toque || ESCALA > 1;
     controles.target.copy(CENTRO);
     let margens = { cima: 0, baixo: 0, esq: 0, dir: 0 };
     let ultimaDist = 0;
@@ -448,9 +459,9 @@
       const tan = Math.tan(cam.fov * Math.PI / 360), lh = (h - margens.cima - margens.baixo) / h, lw = (w - margens.esq - margens.dir) / w;
       const d = Math.max(4.3 / (tan * lh), 5.9 / (tan * cam.aspect * lw));
       const dir = cam.position.lengthSq() ? cam.position.clone().sub(controles.target) : new T.Vector3(...est.olhar);
-      const prop = ultimaDist ? dir.length() / ultimaDist : 1; ultimaDist = d;
+      const prop = ultimaDist ? dir.length() / ultimaDist : ESCALA > 1 ? 1.55 : 1; ultimaDist = d;
       cam.position.copy(controles.target).add(dir.normalize().multiplyScalar(d * prop));
-      controles.minDistance = d * 0.4; controles.maxDistance = d * 1.6; controles.update();
+      controles.minDistance = d * 0.4; controles.maxDistance = d * 1.6 * ESCALA; controles.update();
       mudouSombra();
     }
     function centroLivre() {
@@ -484,7 +495,7 @@
     addEventListener('pointerup', soltarDedo); addEventListener('pointercancel', soltarDedo);
     ouvintes.push(e => { controles.touches.ONE = e.escolhida ? null : T.TOUCH.ROTATE; });
     controles.addEventListener('change', () => { // não deixa a câmera sair do terreno
-      const t = controles.target, x = Math.max(-3, Math.min(11, t.x)), z = Math.max(-3, Math.min(11, t.z));
+      const t = controles.target, x = Math.max(AREA.i0 * S + 1, Math.min(AREA.i1 * S + 1, t.x)), z = Math.max(AREA.k0 * S + 1, Math.min(AREA.k1 * S + 1, t.z));
       if (x !== t.x || z !== t.z) { cam.position.x += x - t.x; cam.position.z += z - t.z; t.x = x; t.z = z; }
     });
     // altura da câmera: 0 = rente ao chão, 1 = vista de cima
@@ -522,7 +533,7 @@
     });
 
     // ---------- mascote ----------
-    const caminhos = Pecas.caminhos(tem, obstaculos, est.fixos, (i, k) => agua.has(`${i},${k}`) && !tem(`k,${i},${k},-1`));
+    const caminhos = Pecas.caminhos(tem, obstaculos, est.fixos, (i, k) => agua.has(`${i},${k}`) && !tem(`k,${i},${k},-1`), AREA);
     const mestre = api.mestre = Pecas.marceneiro(cena, { est, material, cam, caminhos, parado: semMovimento });
     const cao = api.cao = Pecas.cachorro(cena, { est, material, cam, caminhos, dono: mestre, parado: semMovimento });
     const naMao = () => escolhida && prev ? { chave: escolhida + prev.m, montar: () => { const g = montar(geosDe(prev.t, prev.m)); g.traverse(o => { o.castShadow = false; }); return g; }, lugar: lugar(prev), giro: prev.r * Math.PI / 2, centro: alvo(prev) } : null;
