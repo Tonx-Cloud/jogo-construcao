@@ -85,12 +85,21 @@ vA = step(fract(s.x * 13.7 + s.z * 3.1), uF) * smoothstep(5., 8., distance(uCam,
 
     // ---------- barco e balão ----------
     const inteiro = mo => { const o = new T.Mesh(mo.pronto(), matCopa); o.frustumCulled = false; por(o); o.matrixAutoUpdate = true; return o; };
-    for (const b of v.barcos || []) { // {a0, a1 (graus), d, casco, vela, dur}: atravessa devagar, some na neblina das pontas e volta
+    // maior pedaço do arco com água funda embaixo do casco inteiro; sem pedaço que preste, sem barco
+    const naAgua = b => {
+      const y = b.y ?? W.yMar ?? -0.25, esc = b.tam || 1, r = 2.4 * esc + 0.8, n = Math.ceil(Math.abs(b.a1 - b.a0) * Math.PI / 180 * b.d / 0.7), livre = j => {
+        const a = mix(b.a0, b.a1, j / n) * Math.PI / 180, x = Math.cos(a) * b.d, z = Math.sin(a) * b.d; if (Math.max(Math.abs(x), Math.abs(z)) < 9.2 + r || (b.evita || []).some(e => Math.hypot(x - e[0], z - e[1]) < e[2] + r)) return false;
+        for (let k = 0; k < 13; k++) { const w = k * TAU / 12, q = k < 12 ? r : 0; if (altura(x + Math.cos(w) * q, z + Math.sin(w) * q) > y - 0.45) return false; } return true;
+      };
+      let de = 0, ate = -1, i = -1; for (let j = 0; j <= n; j++) { if (!livre(j)) i = -1; else { if (i < 0) i = j; if (j - i > ate - de) { de = i; ate = j; } } }
+      const f = (ate - de) / n; return f * n * 0.7 < 9 * esc ? null : { ...b, a0: mix(b.a0, b.a1, de / n), a1: mix(b.a0, b.a1, ate / n), dur: Math.max(40, (b.dur || 150) * f) };
+    };
+    for (const b of (v.barcos || []).map(naAgua).filter(Boolean)) { // {a0, a1 (graus), d, casco, vela, dur, evita: [[x, z, raio]]}: atravessa devagar, dá meia-volta na ponta e volta
       const mo = new Molde(4), c = b.casco || '#d9576c', perfil = [[-2, 0.95], [-1.5, 0], [1.3, 0], [2.3, 1.1]], larg = [0.12, 0.55, 0.55, 0.04], q = []; for (const s of [-1, 1]) for (let j = 0; j < 3; j++) { const A = [perfil[j][0], perfil[j][1], larg[j] * s], B = [perfil[j + 1][0], perfil[j + 1][1], larg[j + 1] * s], A2 = [A[0], 0.95 + (j ? 0 : 0), larg[j] * s * 1.35], B2 = [B[0], j === 2 ? 1.1 : 0.95, larg[j + 1] * s * 1.35]; q.push(...(s > 0 ? [...A, ...B, ...B2, ...A, ...B2, ...A2] : [...A, ...B2, ...B, ...A, ...A2, ...B2])); }
       q.push(-2, 0.86, -0.2, -2, 0.86, 0.2, 1.3, 0.86, 0.75, -2, 0.86, -0.2, 1.3, 0.86, 0.75, 1.3, 0.86, -0.75, 1.3, 0.86, -0.75, 1.3, 0.86, 0.75, 2.2, 1, 0); mo.tris(q, c, '#6a4a5c'); mo.cano(0.05, 0.08, 4.4, '#a8785a', '#7a5648', { y: 0.8 });
       const ve = []; for (const [p, k] of [[[[0.14, 1.3], [2.1, 1.4], [0.14, 5]], 0.34], [[[-0.14, 1.4], [-1.7, 1.45], [-0.14, 4.3]], 0.26]]) { const [A, B, D] = p, me = [(A[0] + B[0] + D[0]) / 3, (A[1] + B[1] + D[1]) / 3, k]; const P = x => x.length > 2 ? x : [...x, 0]; for (const [x, y] of [[A, B], [B, D], [D, A]]) { ve.push(...P(x), ...P(y), ...me, ...P(y), ...P(x), me[0], me[1], me[2] - 0.02); } } mo.tris(ve, b.vela || '#fff6e6', b.vela2 || '#f0dcd0');
-      const o = inteiro(mo), y0 = (b.y ?? W.yMar ?? -0.25) - 0.18, esc = b.tam || 1, dur = b.dur || 150; o.scale.setScalar(esc); const fase = b.fase || 0;
-      partes.push(t => { const u = ((t / dur + fase) % 2 + 2) % 2, k = u < 1 ? u : 2 - u, s = k * k * (3 - 2 * k), a = mix(b.a0, b.a1, s) * Math.PI / 180, vai = (u < 1 ? 1 : -1) * Math.sign(b.a1 - b.a0); o.position.set(CX + Math.cos(a) * b.d, y0 + Math.sin(t * 0.9 + b.d) * 0.09, CZ + Math.sin(a) * b.d); o.rotation.set(Math.sin(t * 0.8) * 0.05, -a - vai * Math.PI / 2, Math.sin(t * 0.6 + 1) * 0.03); });
+      const o = inteiro(mo); o.name = 'barco'; const y0 = (b.y ?? W.yMar ?? -0.25) - 0.18, esc = b.tam || 1, dur = b.dur || 150; o.scale.setScalar(esc); const fase = b.fase || 0;
+      partes.push(t => { const u = ((t / dur + fase) % 2 + 2) % 2, k = u < 1 ? u : 2 - u, s = k * k * (3 - 2 * k), a = mix(b.a0, b.a1, s) * Math.PI / 180, h = Math.min(0.2, 7 / dur), vira = u < 0.5 || u > 1.5 ? pr(-h, h, u > 1.5 ? u - 2 : u) * 2 - 1 : 1 - pr(1 - h, 1 + h, u) * 2, vai = vira * Math.sign(b.a1 - b.a0); o.position.set(CX + Math.cos(a) * b.d, y0 + Math.sin(t * 0.9 + b.d) * 0.09, CZ + Math.sin(a) * b.d); o.rotation.set(Math.sin(t * 0.8) * 0.05, -a - vai * Math.PI / 2, Math.sin(t * 0.6 + 1) * 0.03); });
     }
     if (v.balao) {
       const mo = new Molde(8), cs = v.balao.cor || ['#e8574c', '#fff0dc'], L2 = 16, pf = [[0.35, 1.7], [1.15, 2.7], [1.95, 4], [2.2, 5.3], [1.75, 6.6], [0.9, 7.3], [0, 7.5]];
