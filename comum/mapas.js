@@ -85,7 +85,7 @@
   function terreno(o, m, topo, terra, fundo, borda) {
     const pos = [], lado = [];
     for (let i = -6; i < 10; i++) for (let k = -6; k < 10; k++) if (!m.mar(i, k)) { const p = recorte(i, k); for (let n = 1; n < p.length - 1; n++) for (const q of [p[0], p[n + 1], p[n]]) pos.push(q[0], 0, q[1]); }
-    for (const [x1, z1, x2, z2, nx, nz, fora] of costa(m)) { if (fora && m.lagoa) continue; const q = [[x1, 0, z1], [x2, 0, z2], [x2, -1, z2], [x1, -1, z1]], vira = (z2 - z1) * nx - (x2 - x1) * nz > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]; for (const n of vira) lado.push(...q[n]); }
+    for (const [x1, z1, x2, z2, nx, nz, fora] of costa(m)) { if (fora && m.lagoa) continue; const q = [[x1, 0, z1], [x2, 0, z2], [x2, -1, z2], [x1, -1, z1]], vira = (z2 - z1) * nx - (x2 - x1) * nz > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; for (const n of vira) lado.push(...q[n]); }
     const geo = a => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); g.computeVertexNormals(); return g; };
     o.por(geo(pos), topo); if (lado.length) o.por(geo(lado), terra, { base: fundo });
     if (m.lagoa) o.torno([[0, -5], [RAIO * 0.25, -4.6], [RAIO * 0.55, -3.2], [RAIO * 0.82, -1.7], [RAIO - 0.2, -0.7], [RAIO, -0.3], [RAIO - 0.2, -0.02]], terra, { x: CX, z: CZ, lados: 56, base: fundo });
