@@ -34,13 +34,13 @@
     const metal = c.metal, madeira = c.moldura2, abaixo = Math.PI / 180 * M.graus, L1 = dobra - ze, suave = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
     o.folha({ em: [0, ye, ze], mexe: (g, u) => { g.rotation.x = abaixo * suave(u / 0.6); } }, () => {
       caixa(X * 2 - 0.03, 0.03, comp - 0.03, c.piso, { y: -0.155, z: zm, base: c.piso2 }); for (const s of [-1, 1]) caixa(0.05, 0.05, L1, madeira, { x: s * 0.27, y: -0.112, z: (ze + dobra) / 2 });
-      for (let j = 0; j < 5; j++) caixa(0.5, 0.035, 0.1, c.piso, { y: -0.105, z: ze + 0.16 + j * 0.25 });
+      for (let j = 0; j < 5; j++) caixa(0.5, 0.035, 0.1, madeira, { y: -0.105, z: ze + 0.16 + j * 0.25 });
       for (const s of [-1, 1]) o.cil(0.03, 0.03, 0.05, metal, { x: s * 0.31, y: -0.085, z: dobra, rz: Math.PI / 2, lados: 8 });
     });
     const pai = o.folhas.length;
     // o segundo lance fica dobrado em cima do primeiro e gira meia volta
     const L2 = 0.98, yd = -0.082; o.folha({ pai, em: [0, yd, dobra], mexe: (g, u) => { g.rotation.x = Math.PI * suave((u - 0.45) / 0.55); } }, () => {
-      for (const s of [-1, 1]) caixa(0.045, 0.045, L2, madeira, { x: s * 0.215, y: -0.056, z: dobra - L2 / 2 }); for (let j = 0; j < 4; j++) caixa(0.4, 0.035, 0.1, c.piso, { y: -0.055, z: dobra - 0.12 - j * 0.25 });
+      for (const s of [-1, 1]) caixa(0.045, 0.045, L2, madeira, { x: s * 0.215, y: -0.056, z: dobra - L2 / 2 }); for (let j = 0; j < 4; j++) caixa(0.4, 0.035, 0.1, madeira, { y: -0.055, z: dobra - 0.12 - j * 0.25 });
     });
     // a cordinha pende sempre a prumo
     o.folha({ pai, em: [0.3, -0.17, 0.6], mexe: (g, u) => { g.rotation.x = -abaixo * suave(u / 0.6); } }, () => { o.cil(0.009, 0.009, 0.34, c.lencol, { x: 0.3, y: -0.34, z: 0.6, lados: 5 }).bola(0.04, c.tecido, { x: 0.3, y: -0.53, z: 0.6, lados: 8 }); });
