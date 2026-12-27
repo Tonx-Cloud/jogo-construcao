@@ -120,7 +120,7 @@
         if (rota.length) {
           d.subVectors(rota[0], raiz.position).setY(0); const falta = d.length();
           if (falta < 0.1) rota.shift();
-          else { const vira = curto(Math.atan2(d.x, d.z) - raiz.rotation.y); if (!olhaPeca) raiz.rotation.y += limitar(vira, -9 * dt, 9 * dt); if (olhaPeca || Math.abs(vira) < 1.1) raiz.position.addScaledVector(d.normalize(), Math.min(falta, (3 + Math.min(4, Math.max(0, rota.length - caminhos.folga) * 0.8)) * dt)); andando = 1; }
+          else { const vira = curto(Math.atan2(d.x, d.z) - raiz.rotation.y); if (!olhaPeca) raiz.rotation.y += limitar(vira, -9 * dt, 9 * dt); if (olhaPeca || Math.abs(vira) < 1.1) raiz.position.addScaledVector(d.normalize(), Math.min(falta, ((segue ? 5.2 : 3) + Math.min(4, Math.max(0, rota.length - caminhos.folga) * 0.8)) * dt)); andando = 1; }
         }
         { const p = Math.floor(passo / Math.PI); passo += dt * (segue ? 15 : 11) * andando; if (Math.floor(passo / Math.PI) !== p) Som.efeito('passo'); }
         // ---------- olhar ----------
