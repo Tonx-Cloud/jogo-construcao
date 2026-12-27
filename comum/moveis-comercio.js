@@ -83,7 +83,7 @@
   }
   // pano por cima do tampo, com caimento curto; vivas = ponta que emenda na outra metade
   const toalha = (o, v, w, d, x, vivas) => { tampo(o, w, d, 0.24, v.toalha, { x, y: 0.665, r: 0.05, vivas, base: escuro(v.toalha, 0.12) }); cx(o, w + 0.004, 0.012, d * 0.3, v.faixa, { x: x - 0.002, y: 0.79, base: v.faixa }); };
-  function lugar(o, x, z, v) { cil(o, 0.085, 0.07, 0.014, v.mesa === NEVE ? '#8fd0c4' : '#fffaf2', { x, y: 0.8, z, lados: 8, base: '#e8dccf' }); }
+  function lugar(o, x, z, v) { cil(o, 0.085, 0.07, 0.014, v.toalha ? '#e6c98a' : v.mesa === NEVE ? '#8fd0c4' : '#fffaf2', { x, y: 0.8, z, lados: 8, base: '#e8dccf' }); }
   const V0 = o => o.variante || null, var_ = (o, t) => V0(o) || V[t][0];
 
   const N = {
@@ -100,12 +100,12 @@
     },
     mesaponta(o) { // cabeceira em -x; em +x emenda com outra ponta ou com a mesa comprida
       const v = var_(o, 'mesaponta'); if (v.toalha) toalha(o, v, 1, 0.76, 0.5, [0, 3]); else tampo(o, 1, 0.76, 0.065, v.mesa, { x: 0.5, y: 0.74, r: 0.12, vivas: [0, 3], base: escuro(v.mesa) });
-      for (const z of [-0.29, 0.29]) cx(o, 0.07, 0.72, 0.07, v.pe, { x: 0.12, y: 0.36, z }); cx(o, 0.88, 0.05, 0.05, v.pe, { x: 0.56, y: 0.66 });
+      for (const z of [-0.29, 0.29]) cx(o, 0.07, 0.72, 0.07, v.pe, { x: 0.12, y: 0.36, z }); cx(o, 0.86, 0.05, 0.05, v.pe, { x: 0.55, y: 0.66 });
       cadeira(o, v, { x: 0.52, z: 0.65, ry: PI }); cadeira(o, v, { x: 0.52, z: -0.65 }); cadeira(o, v, { x: -0.27, ry: G }); lugar(o, 0.2, 0, v); lugar(o, 0.52, 0.22, v); lugar(o, 0.52, -0.22, v);
     },
     mesalonga(o) { // emenda em +x
       const v = var_(o, 'mesalonga'); if (v.toalha) toalha(o, v, 1.2, 0.76, 0.4, [0, 3]); else tampo(o, 1.2, 0.76, 0.065, v.mesa, { x: 0.4, y: 0.74, r: 0.08, vivas: [0, 3], base: escuro(v.mesa) });
-      for (const z of [-0.29, 0.29]) cx(o, 0.07, 0.72, 0.07, v.pe, { x: -0.08, y: 0.36, z }); cx(o, 1.08, 0.05, 0.05, v.pe, { x: 0.46, y: 0.66 });
+      for (const z of [-0.29, 0.29]) cx(o, 0.07, 0.72, 0.07, v.pe, { x: -0.08, y: 0.36, z }); cx(o, 1.06, 0.05, 0.05, v.pe, { x: 0.45, y: 0.66 });
       for (const x of [0.12, 0.66]) { cadeira(o, v, { x, z: 0.65, ry: PI }); cadeira(o, v, { x, z: -0.65 }); }
       cil(o, 0.05, 0.06, 0.16, '#8fd0c4', { x: 0.4, y: 0.85, lados: 6 }); for (const [x, z, k] of [[0.35, 0.03, '#ff8f9e'], [0.45, -0.02, '#ffe08a']]) redondo(o, 0.065, k, { x, y: 0.98, z });
     },
