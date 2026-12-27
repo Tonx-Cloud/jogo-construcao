@@ -44,7 +44,7 @@
 
     // fio de luz da mão até a peça
     const N = 20, fioG = new T.BufferGeometry(); fioG.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 3), 3));
-    const tela = document.createElement('canvas'); tela.width = tela.height = 48; { const x = tela.getContext('2d'), g = x.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, '#fffbe8'); g.addColorStop(0.3, '#ffdf8a'); g.addColorStop(1, 'rgba(255,190,80,0)'); x.fillStyle = g; x.fillRect(0, 0, 48, 48); }
+    const tela = document.createElement('canvas'); tela.width = tela.height = 48; { const x = tela.getContext('2d', { willReadFrequently: true }), g = x.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, '#fffbe8'); g.addColorStop(0.3, '#ffdf8a'); g.addColorStop(1, 'rgba(255,190,80,0)'); x.fillStyle = g; x.fillRect(0, 0, 48, 48); }
     const texLuz = new T.CanvasTexture(tela); texLuz.colorSpace = T.SRGBColorSpace;
     const fio = new T.Points(fioG, new T.PointsMaterial({ map: texLuz, size: 0.46, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 })); fio.frustumCulled = false; fio.renderOrder = 6; cena.add(fio);
 

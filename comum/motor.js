@@ -249,6 +249,8 @@
     // a sombra só é refeita quando a construção muda: poupa bastante no celular
     rend.shadowMap.autoUpdate = false;
     const mudouSombra = () => { rend.shadowMap.needsUpdate = true; };
+    // o aparelho pode tomar a placa de vídeo e devolver depois: a sombra se perde junto e precisa ser refeita (e textura feita em canvas usa willReadFrequently, que a mantém na memória comum)
+    tela.addEventListener('webglcontextrestored', mudouSombra);
 
     const material = est.material();
     const matLuz = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
@@ -258,7 +260,7 @@
       fragmentShader: 'uniform vec3 cor; void main(){ gl_FragColor = vec4(cor,1.); \n#include <colorspace_fragment>\n }',
     });
     const texBrilho = (() => {
-      const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+      const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d', { willReadFrequently: true });
       const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(0.35, 'rgba(255,255,255,.25)'); g.addColorStop(1, 'rgba(255,255,255,0)');
       x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c);
     })();

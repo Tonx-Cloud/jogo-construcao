@@ -40,7 +40,7 @@
   // pé aberto, para o morro nascer do chão em vez de parecer pousado nele
   const colina = (r, h, cor, base) => o => W || o.torno([[0, h], [r * 0.28, h * 0.94], [r * 0.56, h * 0.68], [r * 0.84, h * 0.26], [r * 1.08, h * 0.03], [r * 1.4, -1.7], [0, -1.7]], cor, { base, lados: 28 });
   function planicie(cena, dentro, fora, raio, y = -1.6) { if (W) return; // anel: o meio fica aberto para não aparecer por dentro de buraco no terreno
-    const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, fora.replace(/[\d.]+\)$/, '0)')); g.addColorStop(0.36, fora); g.addColorStop(0.75, dentro); g.addColorStop(1, dentro); x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+    const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d', { willReadFrequently: true }), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, fora.replace(/[\d.]+\)$/, '0)')); g.addColorStop(0.36, fora); g.addColorStop(0.75, dentro); g.addColorStop(1, dentro); x.fillStyle = g; x.fillRect(0, 0, 4, 256);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const q = new T.RingGeometry(y < -8 ? 0.01 : 12.4, raio, 64, 1), u = q.attributes.uv, p = q.attributes.position; for (let n = 0; n < u.count; n++) u.setXY(n, 0.5, Math.hypot(p.getX(n), p.getY(n)) < 13 ? 0 : 1);
     const m = new T.Mesh(q.rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.position.set(CX, y, CZ); m.renderOrder = -2; cena.add(m);
   }
@@ -51,7 +51,7 @@
   }
   // queda d'água: tiras claras que descem
   function cascata(cena, x, z, larg, alto, y0, giro = 0, prof = 0) {
-    const c = document.createElement('canvas'); c.width = 64; c.height = 128; const q = c.getContext('2d'); q.fillStyle = '#a9dcf0'; q.fillRect(0, 0, 64, 128);
+    const c = document.createElement('canvas'); c.width = 64; c.height = 128; const q = c.getContext('2d', { willReadFrequently: true }); q.fillStyle = '#a9dcf0'; q.fillRect(0, 0, 64, 128);
     for (let j = 0; j < 46; j++) { q.fillStyle = `rgba(255,255,255,${0.35 + (j % 4) * 0.15})`; q.fillRect((j * 37) % 64, (j * 53) % 128, 2 + j % 3, 26 + (j * 7) % 40); q.fillRect((j * 37) % 64, (j * 53) % 128 - 128, 2 + j % 3, 26 + (j * 7) % 40); }
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(larg / 3, alto / 6);
     const g = new T.Group(), m = new T.Mesh(new T.PlaneGeometry(larg, alto), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide })); m.position.y = y0 + alto / 2; g.add(m);
@@ -87,7 +87,7 @@
   const paredao = (o, fundo, alto, cor, base, y = 0, fino = 0) => { if (coletando()) return; for (const [g, k] of [[0, 1], [0.35, 0.985]]) o.torno([[RAIO * (1.12 - fino), -alto], [RAIO * (1.0 - fino), -alto * 0.72], [RAIO * (1.04 - fino * 0.6), -alto * 0.45], [RAIO * 0.99, -alto * 0.2], [RAIO - 0.1, -0.5], [RAIO - 0.24, -0.1]].map(p => [p[0] * k, p[1]]), cor, { x: CX, z: CZ, y, base, lados: 17, ry: g, vinco: 0.4 }); };
   // vapor, bruma: bolinhas macias que sobem e somem
   function vapor(cena, pontos, tam, cor, alto, op = 0.5) {
-    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d', { willReadFrequently: true }), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
     const n = pontos.length * 5, p = new Float32Array(n * 3), a = new Float32Array(n * 4), q = new T.BufferGeometry(); q.setAttribute('position', new T.BufferAttribute(p, 3)); q.setAttribute('color', new T.BufferAttribute(a, 4));
     const m = new T.Points(q, new T.PointsMaterial({ map: new T.CanvasTexture(c), size: tam, transparent: true, depthWrite: false, vertexColors: true, opacity: op })); m.frustumCulled = false; cena.add(m); const k = new T.Color(cor);
     return t => { for (let i = 0; i < n; i++) { const [px, py, pz] = pontos[Math.floor(i / 5)], f = (t * 0.13 + i * 0.618) % 1; p.set([px + Math.sin(i * 7.1 + t * 0.3) * (0.4 + f), py + f * alto, pz + Math.cos(i * 5.3 + t * 0.2) * 0.6], i * 3); a.set([k.r, k.g, k.b, Math.sin(f * Math.PI) * 0.8], i * 4); } q.attributes.position.needsUpdate = q.attributes.color.needsUpdate = true; };

@@ -5,7 +5,7 @@
   const limitar = (v, a, b) => Math.max(a, Math.min(b, v)), curto = a => Math.atan2(Math.sin(a), Math.cos(a));
 
   function desenho(texto, cor, fundo) { // balão "Au!" e coração
-    const c = document.createElement('canvas'); c.width = 192; c.height = 128; const x = c.getContext('2d');
+    const c = document.createElement('canvas'); c.width = 192; c.height = 128; const x = c.getContext('2d', { willReadFrequently: true });
     if (fundo) { x.fillStyle = fundo; x.beginPath(); x.roundRect(8, 8, 176, 88, 40); x.fill(); x.beginPath(); x.moveTo(60, 90); x.lineTo(52, 124); x.lineTo(98, 92); x.fill(); }
     x.fillStyle = cor; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${fundo ? 58 : 100}px "Averia Serif Libre", serif`; x.fillText(texto, 96, fundo ? 54 : 66);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
