@@ -386,6 +386,12 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     const semApoio = soltasSem(null).map(p => p.t);
 
     // ---------- fantasma ----------
+    // luz macia no chão, em volta da peça escolhida: um quadrado só, sem contorno por cima da cor
+    const texLuz = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createImageData(128, 128); for (let j = 0; j < 128 * 128; j++) { const a = Math.abs(j % 128 - 63.5) / 64, b = Math.abs((j >> 7) - 63.5) / 64, q = Math.max(0, Math.min(1, (1 - (a ** 4 + b ** 4) ** 0.25) / 0.42)); g.data.set([255, 255, 255, 255 * q * q * (3 - 2 * q)], j * 4); } x.putImageData(g, 0, 0); return new T.CanvasTexture(c); })();
+    const luz = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: texLuz, color: '#fff1bd', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); luz.visible = false; luz.renderOrder = 3; cena.add(luz);
+    function iluminar(o) {
+      luz.visible = !!o; if (!o) return; o.updateWorldMatrix(true, true); const b = new T.Box3().setFromObject(o), s = b.getSize(new T.Vector3()); b.getCenter(luz.position); luz.position.y = o.parent.position.y + 0.035; luz.scale.set(s.x + 1.1, 1, s.z + 1.1);
+    }
     const matFantasma = new T.MeshLambertMaterial({ transparent: true, opacity: 0.68, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const fantasma = new T.Group(); fantasma.visible = false; cena.add(fantasma);
     const VERDE = new T.Color(est.verde || '#39d66b'), VERM = new T.Color(est.vermelho || '#ff3b3b');
@@ -462,8 +468,11 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       }
     }
 
-    // muda só a cor ou o estilo da peça na mão: lugar e giro ficam, porque podem ter vindo de uma dica
-    function noLugar() { if (prev && prev.t === escolhida) prev = avaliar({ ...prev, m: acabDe(escolhida), c: corDe(escolhida) }); else procurar(!temPonteiro || toque); }
+    // muda só a cor, o estilo ou o material da peça na mão: lugar e giro ficam, porque podem ter vindo de uma dica. Só o material procura outra vaga, e só se deixou de caber nesta
+    function noLugar(podeSair) {
+      if (!prev || prev.t !== escolhida) return procurar(!temPonteiro || toque);
+      const cabia = prev.ok; prev = avaliar({ ...prev, m: acabDe(escolhida), c: corDe(escolhida) }); if (podeSair && cabia && !prev.ok) procurar(!temPonteiro || toque);
+    }
 
     // ---------- projeto da fase: planta no chão, guia e retrato ----------
     let guiando = null;
@@ -484,9 +493,8 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
 
     const matMarca = new T.MeshBasicMaterial({ color: VERM, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const marca = new T.Group(); cena.add(marca);
-    const caixa = new T.BoxHelper(new T.Object3D(), '#ffc46b'); caixa.visible = false; caixa.material.depthTest = false; caixa.renderOrder = 6; cena.add(caixa);
     function marcar(p) {
-      marcada = p; marca.clear(); caixa.visible = !!(p && pintando); if (p && pintando) { caixa.setFromObject(p.obj.children[0]); return; } if (!p) return; // pintando, a peça ganha só a moldura, para a cor aparecer
+      marcada = p; marca.clear(); iluminar(p && pintando ? p.obj.children[0] : null); if (!p || pintando) return; // pintando, a luz fica no chão e a cor da peça aparece inteira
       const g = geosDe(p.t, p.m, p.x); for (const geo of [g.corpo, g.luz, g.vidro]) if (geo) marca.add(new T.Mesh(geo, matMarca));
       marca.position.copy(p.obj.position); marca.rotation.copy(p.obj.rotation);
     }
@@ -548,6 +556,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       // pintar: 'parte' é 0 (cor principal) ou 1 (segunda); id vazio volta à cor original. Vale para o móvel marcado ou para o que está na mão
       modoPintar() { const v = !pintando; sairRevestir(); escolhida = null; prev = null; tirando = false; marcar(null); pintando = v; mostrar(); avisar(); },
       pintavel, tintas,
+      folga(baixo = 0, lado = 0) { folgaAlvo = [baixo, lado]; if (semMovimento) { folga = [...folgaAlvo]; enquadrar(); } }, // painel aberto embaixo ou na direita: a vista se afasta dele, sem mudar a distância da câmera
       pintarPeca(p) { if (!pintando) api.modoPintar(); marcar(p); Som.efeito('pegar'); avisar(); },
       tingir(parte, id) {
         const p = pintando ? marcada : null, t = p ? p.t : escolhida; if (!t || !pintavel(t)) return;
@@ -575,7 +584,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       motivo: p => foraDaArea(p) || faltaApoio(p, tem) || ocupado(p, tem),
       nivel: nivelDo, area: { ...AREA }, centro: CENTRO.clone(),
       variar(n) { cor = n; Som.efeito('toque'); if (escolhida) noLugar(); mostrar(); avisar(); },
-      acabar(m) { acabamento = m; Som.efeito('toque'); if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
+      acabar(m) { acabamento = m; Som.efeito('toque'); if (escolhida) noLugar(true); mostrar(); avisar(); },
       salvar: guardar,
       // apagar um grupo leva junto o que ficaria sem apoio; o que já estava solto não entra na conta
       caemCom(sai) {
@@ -615,7 +624,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       // usado só para conferir o desempenho e as regras durante os testes
       medir() { return { chamadas: rend.info.render.calls, triangulos: rend.info.render.triangles, pecas: mapa.size, semApoio, pr: rend.getPixelRatio() }; },
       // ajudas = o que é só de construir e some no passeio e na capa: pontinhos, fantasma, guia e marca
-      _: { cam, rend, cena, mapa, naTela, ajudas: [malha, fantasma, guia, marca, caixa], get controles() { return controles; }, desenhar: () => rend.render(cena, cam) },
+      _: { cam, rend, cena, mapa, naTela, ajudas: [malha, fantasma, guia, marca, luz], get controles() { return controles; }, desenhar: () => rend.render(cena, cam) },
     };
 
     // ---------- miniaturas ----------
@@ -656,13 +665,14 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     controles.enableDamping = true; controles.dampingFactor = 0.08; controles.maxPolarAngle = 1.42; controles.minPolarAngle = 0.25; controles.screenSpacePanning = false; controles.enablePan = toque || ESCALA > 1;
     controles.target.copy(CENTRO);
     let margens = { cima: 0, baixo: 0, esq: 0, dir: 0 };
-    let ultimaDist = 0;
+    let ultimaDist = 0, folga = [0, 0], folgaAlvo = [0, 0];
+    const enquadrar = () => cam.setViewOffset(innerWidth, innerHeight, (Math.max(margens.dir, folga[1]) - margens.esq) / 2, (Math.max(margens.baixo, folga[0]) - margens.cima) / 2, innerWidth, innerHeight);
     function medidas() {
       if (api.aoMedir) api.aoMedir(true); // o passeio devolve a câmera do jogo antes da conta e a retoma depois
       const w = innerWidth, h = innerHeight; margens = { cima: 0, baixo: 0, esq: 0, dir: 0, ...(est.margens ? est.margens(w, h) : {}) };
       rend.setPixelRatio(Math.min(devicePixelRatio, window.Cenario ? Cenario.nitidez() : 2)); rend.setSize(w, h);
       cam.aspect = w / h;
-      cam.setViewOffset(w, h, (margens.dir - margens.esq) / 2, (margens.baixo - margens.cima) / 2, w, h);
+      enquadrar();
       const tan = Math.tan(cam.fov * Math.PI / 360), lh = (h - margens.cima - margens.baixo) / h, lw = (w - margens.esq - margens.dir) / w;
       const d = Math.max(4.3 / (tan * lh), 5.9 / (tan * cam.aspect * lw));
       const dir = cam.position.lengthSq() ? cam.position.clone().sub(controles.target) : new T.Vector3(...est.olhar);
@@ -786,6 +796,8 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       abre.quadro(agora);
       if (fantasma.visible && !semMovimento) matFantasma.opacity = 0.66 + Math.sin(agora / 260) * 0.08;
       if (!semMovimento) relogio.value = agora / 1000 % 3600;
+      if (!api.filmando && folga.some((v, n) => v !== folgaAlvo[n])) { folga = folga.map((v, n) => Math.abs(folgaAlvo[n] - v) < 1 ? folgaAlvo[n] : v + (folgaAlvo[n] - v) * 0.18); enquadrar(); }
+      if (luz.visible && !semMovimento) luz.material.opacity = 0.86 + Math.sin(agora / 420) * 0.14;
       if (anima) anima(semMovimento ? 0 : agora / 1000, cam);
       mestre.quadro(agora / 1000, naMao(), marcada ? alvo(marcada) : null);
       cao.quadro(agora / 1000, escolhida && prev ? alvo(prev) : null);

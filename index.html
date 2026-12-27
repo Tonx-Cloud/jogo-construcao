@@ -32,11 +32,7 @@ body{font-family:"Averia Serif Libre",serif;font-weight:400;color:var(--lua);bac
 .acoes{display:none;gap:8px}
 body:not([data-modo=ver]) .acoes{display:flex}
 body[data-modo=tirar] .girar,body[data-modo=pintar] .girar,body[data-modo=pintar] .acoes .ok,body[data-modo=revestir] .girar,body[data-modo=revestir] .ok{display:none}
-#corpeca{display:flex;align-items:center;gap:10px;min-height:54px;padding:4px 20px;border-radius:27px;background:#46397c;font-size:18px;font-weight:700}#corpeca[hidden],#cartela[hidden]{display:none}#corpeca i{width:28px;height:28px;border-radius:50%;border:2px solid var(--lua)}#corpeca[aria-expanded=true]{background:var(--lume);color:var(--noite)}
-#cartela{background:var(--noite);border-radius:20px;padding:12px;width:min(440px,94vw)}
-#cartela .topo{display:flex;align-items:center;gap:10px;margin-bottom:10px}#cartela img{width:60px;height:60px;object-fit:contain;flex:none}#cartela .partes{display:flex;flex:1;gap:6px;min-width:0}
-#cartela .partes button,#cororiginal{min-height:48px;padding:4px 10px;border-radius:12px;background:#46397c;font-size:15px;line-height:1.1;min-width:0;overflow-wrap:anywhere}#cartela .partes button{flex:1}#cartela .partes [aria-pressed=true]{background:var(--lume);color:var(--noite);font-weight:700}#cororiginal{flex:none;width:86px}#cororiginal:disabled{opacity:.45}
-#cartela .latas{display:grid;grid-template-columns:repeat(9,1fr);gap:7px}#cartela .latas button{aspect-ratio:1;min-height:0;padding:0;border-radius:50%;border:3px solid #ffffff2e}#cartela .latas [aria-pressed=true]{border-color:var(--noite);outline:4px solid var(--lume)}
+#corpeca{display:flex;align-items:center;gap:10px;min-height:54px;padding:4px 20px;border-radius:27px;background:#46397c;font-size:18px;font-weight:700}#corpeca[hidden],body.com-cartela .base{display:none}#corpeca[aria-expanded=true]{background:var(--lume);color:var(--noite)}
 .acoes button{display:flex;align-items:center;gap:7px;min-height:52px;padding:4px 16px;font-size:17px;background:var(--noite);border-radius:14px}
 .acoes .ok{background:#17695f;color:#fff}
 .acoes .ok:disabled{background:#4d4672;color:#c3bbe0}
@@ -93,7 +89,6 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
  .aviso{font-size:15px}
  body:not([data-modo=ver]) #abrir span{position:absolute;opacity:0;pointer-events:none}
  body:not([data-modo=ver]) #abrir{padding:4px 15px;min-height:52px}
- #cartela .latas{grid-template-columns:repeat(6,1fr);gap:8px 12px;justify-items:center}#cartela .latas button{width:48px}#cartela{padding:10px 12px}
  .linha{gap:8px}.acoes button{padding:4px 12px;font-size:16px}
 }
 </style>
@@ -106,7 +101,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
   <button type="button" data-acao="pintar" data-icone="pintar" aria-pressed="false"><span>Pintar</span></button>
   <button type="button" data-acao="telhado" data-icone="telhado"><span>Ver por dentro</span></button>
 </nav>
-<div class="base"><section id="cartela" hidden aria-label="Cor do móvel"><div class="topo"><img alt=""><div class="partes" role="group" aria-label="Parte do móvel"></div><button type="button" id="cororiginal">Cor original</button></div><div class="latas"></div></section><button type="button" id="corpeca" aria-expanded="false" hidden><span>Cor do móvel</span></button><p class="aviso" data-aviso role="status"></p>
+<div class="base"><button type="button" id="corpeca" hidden><i></i><span>Cor do móvel</span></button><p class="aviso" data-aviso role="status"></p>
   <div class="linha"><button type="button" id="abrir" data-icone="construir"><span>Construir</span></button><button type="button" id="adiante" hidden>Próxima fase</button><div class="acoes">
   <button type="button" data-acao="cancelar" data-icone="cancelar" class="so-icone" aria-label="Cancelar"></button>
   <button type="button" data-acao="girar" data-icone="girar" class="girar"><span>Girar</span></button>
@@ -350,7 +345,12 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 })();
 
-Cartela.ligar(J);
+Cartela.ligar(J); // os dois botões abaixo são provisórios: na tela nova quem os desenha é o rodapé
+const $cor = document.getElementById('corpeca'); $cor.onclick = () => { Cartela.alternar(); $cor.blur(); }; Cartela.ouvir(s => { $cor.hidden = !s.pode || s.pintando; $cor.querySelector('i').innerHTML = Cartela.potes(s.cores); });
+// embaixo da roda: o estilo do móvel e o atalho para pintar
+{ const V = Pecas.VARIANTES || {}, tons = c => Math.max(1, ...c.pecas.map(t => (V[t] || []).length));
+  Roda.acoes.push({ nome: c => tons(c) > 1 ? `Estilo ${J.estado().cor % tons(c) + 1} de ${tons(c)}` : '', faz: c => J.variar((J.estado().cor % tons(c) + 1) % tons(c)) });
+  Roda.acoes.push({ nome: c => c.pecas.some(J.pintavel) && [...J.mapa.values()].some(p => J.pintavel(p.t)) ? 'Pintar um móvel' : '', faz() { document.getElementById('veu').classList.remove('aberto'); if (!J.estado().pintando) J.modoPintar(); } }); }
 Roda.ligar({ J, FASE, MODO });
 </script>
 </body>
