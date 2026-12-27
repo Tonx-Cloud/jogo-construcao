@@ -173,7 +173,7 @@
       ['Andar de cima', [...chao([[0, 0], [0, 1], [1, 1], [2, 0], [2, 1]], 0, 'piso', 1), ...volta(ret(0, 0, 3, 2), 1, 3, { '0,1,0': J, '1,1,0': J, '2,1,0': J, '2,1,1': J, '0,0,3': J, '1,0,2': J }), ['cerca', 1, 1, 1, 2, 3], ['cerca', 2, 0, 1, 3, 3]]],
       ['Móveis de cima', [['cama', 2, 0, 1, 0], ['tapete', 1, 1, 1, 0]]],
       ['Telhado', [...duasAguas(0, 0, 3, 2, 3), ['chamine', 0, 0, 2, 2, 3]]],
-      ['Telhadinhos', [['telhado', 1, 2, 1, 0, 3], ['empena', 0, 2, 1, 1, 3], ['empena', 2, 2, 1, 3, 3], ['telhado', 3, 0, 1, 1, 3], ['telhado', 3, 1, 1, 1, 3], ['empena', 3, 2, 1, 2, 3], ['empena', 3, 0, 1, 2, 3]]],
+      ['Telhadinhos', [['telhado', 1, 2, 1, 0, 3], ['empena', 0, 2, 1, 1, 3], ['empena', 1, 2, 1, 1, 3], ['telhado', 3, 0, 1, 1, 3], ['telhado', 3, 1, 1, 1, 3], ['empena', 3, 2, 1, 2, 3], ['empena', 3, 0, 1, 2, 3]]],
       ['Quintal quentinho', [['calcada', 1, 4, G, 0, 1], ['calcadacurva', 1, 5, G, 3, 1], ['calcada', 2, 5, G, 1, 1], ['patio', 3, 5, G, 0, 1], ['patio', 4, 5, G, 0, 1], ...jardim(['laguinho', 4, 3], ['laguinho', 5, 3], ['banco', 4, 2], ['postinho', 0, 3], ['postinho', 2, 3], ['bandeira', 3, 4], ['barril', -1, 1], ['caixote', -1, 0], ['tocha', 5, 4])]],
     ] },
     { nome: 'Pueblo de adobe', lugar: 'Novo México, Estados Unidos', curiosidade: 'O Pueblo de Taos é feito de terra, água e palha, e tem gente morando lá sem parar há uns mil anos.', mapa: 'canion', etapas: [
