@@ -26,7 +26,7 @@
 
   const CSS = `#cartao{width:min(420px,92vw)}#cartao .miolo>p{margin-bottom:10px;opacity:.9}#cartao canvas{display:block;width:100%;height:auto;max-height:26vh;object-fit:contain;border-radius:14px;background:linear-gradient(#4b3f86,#a8628e)}#cartao [hidden]{display:none}
 #cartao .op{display:block;width:100%;min-height:76px;margin-top:10px;padding:10px 16px;border-radius:16px;background:#46397c;text-align:left;line-height:1.25}#cartao .op b{display:block;font-size:20px}#cartao .op small{font-size:15px}#cartao .op.sim{background:var(--lume);color:var(--noite)}`;
-  const HTML = `<dialog id="cartao"><h2></h2><p></p><canvas width="560" height="420" role="img" aria-label="A casa do projeto"></canvas><button type="button" class="op"><b></b><small></small></button><button type="button" class="op"><b></b><small></small></button><button type="button" id="fecharcartao">Fechar</button></dialog>
+  const HTML = `<dialog id="cartao"><h2></h2><p></p><canvas width="560" height="420" role="img" aria-label="A casa do projeto"></canvas><button type="button" class="op"><b></b><small></small></button><button type="button" class="op"><b></b><small></small></button></dialog>
 <dialog id="pronto"><h2>Sua casa ficou pronta!</h2><p></p><button type="button" class="ok" id="passear">Passear pela casa</button><button type="button" id="seguinte">Próxima fase</button><button type="button" id="voltardicas">Seguir as dicas</button><button type="button" id="seguirobra">Continuar construindo</button></dialog>`;
 
   function confete() {
@@ -146,7 +146,7 @@
             { nome: 'Esta aqui', diz: 'As dicas mostram o que falta e o que sobra nela.', sim: true, faz: () => irDicas('tela') },
             { nome: 'A que eu tinha nas dicas', diz: feita() ? 'A casa pronta do projeto.' : 'Continua de onde parou.', faz: () => irDicas('fase') });
         }
-        el('modo').onclick = escolher; el('fecharcartao').onclick = () => cartao.close();
+        el('modo').onclick = escolher;
 
         // ---------- terminei ----------
         fim.onclick = () => {

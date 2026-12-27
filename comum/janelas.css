@@ -2,8 +2,8 @@
 dialog{margin:auto;border:0;border-radius:20px;background:var(--noite);color:var(--lua);padding:0;width:min(400px,92vw);max-height:90vh;max-height:90dvh;overflow:hidden;font-size:17px;line-height:1.4}
 dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:#1a1538a6}
-.jtopo{flex:none;display:flex;align-items:center;min-height:60px;padding:8px 64px 8px 20px;border-bottom:1px solid #fff0dc26}.jtopo h2{min-width:0;font-size:22px;line-height:1.15;overflow-wrap:anywhere}.jtopo .cabeca{flex:1}
-.xis{position:absolute;top:8px;right:8px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#46397c}
+.jtopo{flex:none;display:flex;align-items:center;min-height:60px;padding:8px 68px 8px 20px;border-bottom:1px solid #fff0dc26}.jtopo h2{min-width:0;font-size:22px;line-height:1.15;overflow-wrap:anywhere}.jtopo .cabeca{flex:1}
+.xis{position:absolute;top:6px;right:8px;width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:#46397c}
 .miolo{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 20px 20px}
 .miolo>p{margin-bottom:12px}
 .miolo>:is(button,a){display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:8px;border-radius:14px;background:#46397c}.miolo>[hidden]{display:none}
