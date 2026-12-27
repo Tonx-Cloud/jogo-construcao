@@ -94,22 +94,22 @@
     for (let f = Math.max(0, f0); f + 1 < ts.length; f++) {
       const t0 = Math.max(ts[f], de), t1 = ts[f + 1], z0 = l.c(t0, e)[0], z1 = l.c(t1, e)[0], [a0, b0] = faixa(z0), [a1, b1] = faixa(z1), bt = l.pele === 'palha' ? 0.5 : 0.6;
       for (let k = Math.floor((Math.min(a0, a1) + 1) / w + 1e-4); -1 + k * w < Math.max(b0, b1) - 1e-4; k++) {
-        const cor = cs[(f * 2 + k * 3 + ((f * k) % 3) + 99) % cs.length], n = P.u.length, desce = l.pele === 'palha' ? 0.1 * sorte(k, f) * (t1 - t0) : 0;
+        const cor = cs[(f * 2 + k * 3 + ((f * k) % 3) + 99) % cs.length], n = P.u.length, desce = l.pele === 'palha' && pontas ? 0.1 * sorte(k, f) * (t1 - t0) : 0;
         const X0 = P.u.map(u => prende(-1 + (k + u) * w, z0)), X1 = P.u.map(u => prende(-1 + (k + u) * w, z1));
         const inclina = P.u.map((u, i) => { const i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1); return (P.b[i1] - P.b[i0]) / ((P.u[i1] - P.u[i0]) * w); });
         for (let i = 0; i + 1 < n; i++) {
           if (X0[i + 1] - X0[i] < 1e-4 && X1[i + 1] - X1[i] < 1e-4) continue;
-          const tb = j => Math.max(l.p, t0 - (f > f0 && P.bico ? P.bico[j] * (t1 - t0) : 0) - (f > 0 ? desce : 0)), ca = j => pt(X0[j], tb(j), capa(l, tb(j)) + P.beira + P.b[j]), cb = j => pt(X1[j], t1, capa(l, t1) + P.b[j] * bt), viga = vidro && i === 0, K = viga ? c.viga : cor;
+          const tb = j => Math.max(l.p, t0 - (f > f0 && P.bico ? P.bico[j] * (t1 - t0) : 0) - (f > 0 ? desce : 0)), xb = j => tb(j) < t0 ? prende(-1 + (k + P.u[j]) * w, l.c(tb(j), e)[0]) : X0[j], ca = j => pt(xb(j), tb(j), capa(l, tb(j)) + P.beira + P.b[j]), cb = j => pt(X1[j], t1, capa(l, t1) + P.b[j] * bt), viga = vidro && i === 0, K = viga ? c.viga : cor;
           const A = ca(i), B = ca(i + 1), C = cb(i + 1), D = cb(i);
           M.face(K, [A, B, C, D], [nor(X0[i], t0, inclina[i]), nor(X0[i + 1], t0, inclina[i + 1]), nor(X1[i + 1], t1, inclina[i + 1] * bt), nor(X1[i], t1, inclina[i] * bt)]);
           if (viga) M.face(K, [D, C, B, A]);
-          if (X0[i + 1] - X0[i] > 1e-4) { const q = j => pt(X0[j], tb(j), capa(l, tb(j)) - (P.bico ? 0.005 : 0)); M.face(vidro ? c.viga : l.pele === 'palha' ? cs[2] : cor, [q(i), q(i + 1), B, A]); }
+          if (X0[i + 1] - X0[i] > 1e-4) { const q = j => pt(xb(j), tb(j), capa(l, tb(j)) - (P.bico ? 0.005 : 0)); M.face(vidro ? c.viga : l.pele === 'palha' ? cs[2] : cor, [q(i), q(i + 1), B, A]); }
         }
       }
     }
     // forro por dentro: liso, nenhuma telha atravessa
     if (!vidro) {
-      const n = l.quinas || l.ergue || l.normal ? 8 : 5, nx = roda ? 5 : ergue ? 4 : 1, lista = [...new Set([de, ...(l.quinas || []), ...Array.from({ length: n }, (_, i) => de + (ate - de) * (i + 1) / n)])].sort((a, b) => a - b);
+      const n = l.quinas || l.ergue || l.normal ? 8 : 5, nx = roda ? 5 : ergue ? 4 : 1, lista = [...new Set([de, ...(l.quinas || []), ...Array.from({ length: n + 1 }, (_, i) => ate * i / n)])].filter(t => t >= de).sort((a, b) => a - b); // mesmos cortes em toda peça da linha, senão abre risco na emenda
       const cor = c.beiral2, em = (i, t) => { const [a, b] = vale(t); return a + (b - a) * i / nx; };
       for (let j = 0; j + 1 < lista.length; j++) for (let i = 0; i < nx; i++) { const [t, u] = [lista[j], lista[j + 1]], xs = [em(i, t), em(i + 1, t), em(i + 1, u), em(i, u)]; M.face(cor, [pt(xs[3], u, TETO), pt(xs[2], u, TETO), pt(xs[1], t, TETO), pt(xs[0], t, TETO)], l.quinas ? undefined : [nor(xs[3], u, 0, -1), nor(xs[2], u, 0, -1), nor(xs[1], t, 0, -1), nor(xs[0], t, 0, -1)]); }
       if (de === l.p) { const nb = nx * 2, [a, b] = vale(de), fita = l.pele === 'palha' ? PALHA2 : l.pele === 'grama' ? TERRA : c.beiral; for (let i = 0; i < nb; i++) { const x0 = a + (b - a) * i / nb, x1 = a + (b - a) * (i + 1) / nb, q = capa(l, de) + 0.01; M.face(fita, [pt(x0, de, TETO - (l.pele ? 0 : 0.03)), pt(x1, de, TETO - (l.pele ? 0 : 0.03)), pt(x1, de, q), pt(x0, de, q)]); } }
@@ -156,7 +156,7 @@
   }
   function parede(o, topo, janela) {
     const e = o.est, pts = [[1, 0]]; if (janela) { const { w, y0, y1 } = janela; pts.push([1, y0], [1 - w, y0]); for (let i = 0; i <= 5; i++) { const a = i / 5 * G; pts.push([1 - Math.cos(a) * w, y1 + Math.sin(a) * w]); } }
-    o.chapa([...pts, ...[...topo].reverse()], e.esp, e.c.empena, { base: e.c.parede2, bisel: 0.005 }); if (janela) meiaJanela(o, janela);
+    o.chapa([...pts, ...[...topo].reverse()], e.esp, e.c.empena, { base: e.c.parede2, bisel: 0.005 }); o.por(new T.BoxGeometry(2, 0.09, e.esp + 0.1), e.c.viga); /* tapa a emenda com a parede de baixo */ if (janela) meiaJanela(o, janela);
   }
   const passos = (l, de, ate, n) => [...new Set([...Array.from({ length: n + 1 }, (_, i) => de + (ate - de) * i / n), ...(l.quinas || [])])].sort((a, b) => a - b);
   const deLado = ([z, y]) => [-z, y];
@@ -174,11 +174,11 @@
   const cruza = l => l.ergue ? (x, z) => 0.62 * Math.pow(Math.max(0, x + 1) / 2.56 * Math.max(0, z + 1) / 2.56, 2.4) : null;
   function linha(nome) {
     const l = LINHAS[nome], E = cruza(l), E2 = E && ((x, z) => E(z, -x)), P = {};
-    P[nome] = o => { agua(o, l); cumeeira(o, l); if (l.caibros) caibros(o, l, () => 1.01); if (l.quinas) cinta(o, l, () => [-1, 1]); if (nome === 'turfa') matinho(o, l, () => [-1, 1], 1); };
+    P[nome] = o => { agua(o, l); cumeeira(o, l); if (l.caibros) { caibros(o, l, () => 1.01); frechal(o, l, -1, 1); } if (l.quinas) cinta(o, l, () => [-1, 1]); if (nome === 'turfa') matinho(o, l, () => [-1, 1], 1); };
     P[nome + 'canto'] = o => {
       agua(o, l, { faixa: z => [-1, z], ergue: E, pontas: false }); o.dentro({ ry: G }, () => agua(o, l, { faixa: z => [-z, 1], ergue: E2, pontas: false }));
       const f = espigao(o, l, E); if (!l.ergue) o.bola(raioCume(l) * 1.12, corCume(o, l), { x: -1, y: f.y, z: -1, lados: 8 });
-      if (l.ergue) { o.por(new T.BoxGeometry(0.2, 0.3, 0.2), o.est.c.cumeeira, { x: -1, y: altura(o, l) + 0.12, z: -1 }).bola(0.13, o.est.c.telhas[0], { x: -1, y: altura(o, l) + 0.28, z: -1, lados: 8 }); caibros(o, l, z => z, E); o.dentro({ ry: G }, () => caibros(o, l, z => 1.01, E2, z => -z)); }
+      if (l.ergue) { o.por(new T.BoxGeometry(0.2, 0.3, 0.2), o.est.c.cumeeira, { x: -1, y: altura(o, l) + 0.12, z: -1 }).bola(0.13, o.est.c.telhas[0], { x: -1, y: altura(o, l) + 0.28, z: -1, lados: 8 }); caibros(o, l, z => z, E); frechal(o, l, -1, 1.08, E); o.dentro({ ry: G }, () => { caibros(o, l, z => 1.01, E2, z => -z); frechal(o, l, -1.08, 1, E2); }); }
       if (l.quinas) { cinta(o, l, z => [-1, z]); o.dentro({ ry: G }, () => cinta(o, l, z => [-z, 1])); }
       if (nome === 'turfa') { matinho(o, l, z => [-1, z], 2); o.dentro({ ry: G }, () => matinho(o, l, z => [-z, 1], 3)); }
     };
@@ -191,6 +191,10 @@
   function caibros(o, l, limite, E, inicio = () => -1.01) { // pontas de caibro embaixo do beiral
     const a = perfil(o, l, l.p + 0.02, TETO - 0.05), b = perfil(o, l, 0.02, TETO - 0.05), comp = Math.hypot(a[0] - b[0], a[1] - b[1]);
     for (let x = -0.8; x < 1.3; x += 0.4) if (x < limite(b[0]) - 0.12 && x > inicio(b[0]) + 0.12) { const s = E ? (E(x, a[0]) + E(x, b[0])) / 2 : 0, d = E ? E(x, a[0]) - E(x, b[0]) : 0; o.por(new T.BoxGeometry(0.09, 0.08, comp), o.est.c.viga, { x, y: (a[1] + b[1]) / 2 + s, z: (a[0] + b[0]) / 2, rx: Math.atan2(b[1] - a[1] - d, a[0] - b[0]) }); }
+  }
+  function frechal(o, l, a, b, E) { // viga em cima da parede: fecha a fresta entre ela e o forro, que na quina levanta
+    const M = new Malha(o), n = E ? 5 : 1, cor = o.est.c.viga; for (let i = 0; i < n; i++) for (const [z, s] of [[1.08, 1], [0.92, -1]]) { const x = [a + (b - a) * i / n, a + (b - a) * (i + 1) / n], y = x.map(v => perfil(o, l, (1 - z) / 2, TETO + 0.03)[1] + (E ? E(v, z) : 0)), q = [[x[0], -0.03, z], [x[1], -0.03, z], [x[1], y[1], z], [x[0], y[0], z]]; M.face(cor, s > 0 ? q : q.reverse()); }
+    M.fim();
   }
   function cinta(o, l, faixa) { // moldura na dobra do telhado de celeiro
     const t = l.quinas[0], [z, y] = perfil(o, l, t, capa(l, t)), [a, b] = faixa(z); o.por(new T.BoxGeometry(b - a, 0.1, 0.16), o.est.transparente ? o.est.c.viga : o.est.c.cumeeira, { x: (a + b) / 2, y: y + 0.03, z: z + 0.02 });
@@ -269,7 +273,7 @@
     },
 
     serra(o) { // uma água só com a parede do fundo em vidro: sozinha é meia-água, em fila é galpão, de costas é telhado borboleta
-      const e = o.est, c = e.c, l = LINHAS.serra, y = 1.25; agua(o, l); o.por(new T.BoxGeometry(2, 0.13, 0.2), c.cumeeira, { y: 0.07, z: 1.02 });
+      const e = o.est, c = e.c, l = LINHAS.serra, y = 1.25; agua(o, l); o.por(new T.BoxGeometry(2, 0.13, 0.2), c.viga, { y: 0.07, z: 1.02 });
       o.por(new T.BoxGeometry(1.9, y - 0.2, 0.04), c.vidro, { y: y / 2, z: -0.95, luz: e.acesa, base: c.vidro2 }); for (const v of [0.06, y - 0.06]) o.por(new T.BoxGeometry(2, 0.14, 0.14), c.moldura, { y: v, z: -0.95 }); for (const x of [-0.97, -0.33, 0.33, 0.97]) o.por(new T.BoxGeometry(0.07, y, 0.11), c.moldura, { x, y: y / 2, z: -0.95 }); o.por(new T.BoxGeometry(2, 0.16, 0.06), c.beiral, { y: perfil(o, l, l.fim, 0.05)[1], z: perfil(o, l, l.fim)[0] });
       if (e.acesa) o.brilhos.push([0, y / 2, -1.15, 1.6]);
     },
