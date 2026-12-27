@@ -97,11 +97,15 @@ const Caminhada = (() => {
         const c = M.volta(de.get(nome(m.n))); passos.push(...(passos.length ? c.slice(1) : c)); passos[passos.length - 1] = { ...passos[passos.length - 1], parada: m }; ordem.push(m); resto.splice(resto.indexOf(m), 1); l = m.n.l; de = M.caminhos([m.n]); }
       return { passos, ordem };
     }
-    const salasOk = () => new Set(paradas.map(p => p.sala)); let R, V = 1.45, plano;
+    const salasOk = () => new Set(paradas.map(p => p.sala)); let R, V = 1.45, plano, fundo = new Set(); const fundura = p => Math.min(1.55, (Abre.FOLHAS[p.t]?.[0][2] || 0.75) + 0.5);
     for (;;) { R = rota(paradas); plano = filme(R, V); if (plano.dur <= maximo) break; if (V < 1.85) { V += 0.2; continue; }
       const conta = s => paradas.filter(p => !p.extra && p.sala === s).length, fraca = paradas.filter(p => !p.extra && conta(p.sala) > 1).sort((a, b) => a.vis.length - b.vis.length)[0]; if (fraca) { paradas = paradas.filter(p => p !== fraca); continue; } break; } // obra enorme passa do máximo em vez de correr
     if (plano.dur < minimo) plano = filme(R, Math.max(0.95, V * plano.dur / minimo));
-    plano.preparaPortas(); const vistos = new Set(R.ordem.filter(p => !p.extra).flatMap(p => p.vis)); return { ...plano, janela: R.ordem.some(p => !!p.janela), varanda: fimNaVaranda && !!R.ordem.at(-1)?.ultima, salas: salas.length, semAcesso, vistos: vistos.size / salas.reduce((s, q) => s + q.moveis.length, 0) };
+    plano.preparaPortas();
+    if (J.abre && plano.sumir.length) { // quem vira logo depois da porta esbarra na folha: refaz o trajeto indo mais fundo antes de virar, e só fica com ele se mais portas abrirem
+      fundo = new Set(plano.sumir); const q = filme(R, plano.vel); q.preparaPortas(); if (q.sumir.length < plano.sumir.length) plano = q;
+    }
+    const vistos = new Set(R.ordem.filter(p => !p.extra).flatMap(p => p.vis)); return { ...plano, janela: R.ordem.some(p => !!p.janela), varanda: fimNaVaranda && !!R.ordem.at(-1)?.ultima, salas: salas.length, semAcesso, vistos: vistos.size / salas.reduce((s, q) => s + q.moveis.length, 0) };
 
     function filme({ passos, ordem }, vel) {
       // ---- pontos do trajeto: cruza cada divisa pelo meio e de frente ----
@@ -117,9 +121,9 @@ const Caminhada = (() => {
         if (db * s2 > 0.5) return; if (Math.abs(da) > 0.5) vai(da * 0.62, fim, yb); else { vai(0.7, fim * 0.9, yb); vai(0.7, -0.62 * s2, yb); }
       }
       for (let j = 0; j < passos.length; j++) { const p = passos[j], ant = passos[j - 1];
-        if (p.al && ant) peloAlcapao(ant, p, passos[j + 1]); else if (ant) { const [a, b] = DIR[p.g], [x, z] = meio(ant.n.i, ant.n.k), ya = M.altura(ant.n), yb = M.altura(p.n), mx = x + a, mz = z + b, livre = !p.porta && !p.sobe && !M.borda(ant.n.i, ant.n.k, M.piso(ant.n), p.g), r = 0.45, r1 = p.via ? 0.08 : r, r2 = M.pisa(p.n.i, p.n.k, p.n.l) ? r : 0.08; const la = p.via?.lado, lb = passos[j + 1]?.via?.lado, lx = (la || lb || [0, 0])[0], lz = (la || lb || [0, 0])[1]; if (p.via) for (const [u, w] of p.via) poe(x + u, z + w, ya); if ((livre || la || lb) && ya === yb) { poe(mx + lx, mz + lz, ya); } else poe(mx - a * r1, mz - b * r1, ya);
+        if (p.al && ant) peloAlcapao(ant, p, passos[j + 1]); else if (ant) { const [a, b] = DIR[p.g], [x, z] = meio(ant.n.i, ant.n.k), ya = M.altura(ant.n), yb = M.altura(p.n), mx = x + a, mz = z + b, livre = !p.porta && !p.sobe && !M.borda(ant.n.i, ant.n.k, M.piso(ant.n), p.g), r = 0.45, r1 = p.via ? 0.08 : r, r2 = M.pisa(p.n.i, p.n.k, p.n.l) ? r : 0.08; const la = p.via?.lado, lb = passos[j + 1]?.via?.lado, lx = (la || lb || [0, 0])[0], lz = (la || lb || [0, 0])[1]; if (p.via) for (const [u, w] of p.via) poe(x + u, z + w, ya); if ((livre || la || lb) && ya === yb) { poe(mx + lx, mz + lz, ya); } else { if (fundo.has(p.porta) && ant.g !== undefined && ant.g !== p.g && !ant.sobe && !ant.al) { const D = fundura(p.porta); poe(mx - a * D, mz - b * D, ya); } poe(mx - a * r1, mz - b * r1, ya); }
           if (p.porta) portas.push([p.porta, P.length, p.g]);
-          if (p.sobe) { const tx = mx + a * 2, tz = mz + b * 2; poe(mx, mz, ya); poe(tx, tz, yb); poe(tx + a * r, tz + b * r, yb); } else if (!(livre || la || lb) || ya !== yb) poe(mx + a * r2, mz + b * r2, yb); }
+          if (p.sobe) { const tx = mx + a * 2, tz = mz + b * 2; poe(mx, mz, ya); poe(tx, tz, yb); poe(tx + a * r, tz + b * r, yb); } else if (!(livre || la || lb) || ya !== yb) { poe(mx + a * r2, mz + b * r2, yb); const q = passos[j + 1]; if (fundo.has(p.porta) && r2 === r && q && !p.parada && q.g !== undefined && q.g !== p.g && !q.sobe && !q.al) { const D = fundura(p.porta); poe(mx + a * D, mz + b * D, yb); } } }
         if (p.parada) { const [x, z] = meio(p.n.i, p.n.k); const s = p.parada.n; if (s.para) { const [a, b] = DIR[s.para[0]]; const d = p.parada.papel ? -0.35 : 0.25; poe(x + a * d, z + b * d, M.altura(p.n)); if (s.porta) portas.push([s.porta, -1, s.para[0], P.length - 1]); } else if (p.al) { /* fica onde a escada deixou */ } else if (M.alcapao(p.n.i, p.n.k, p.n.l) || M.alcapao(p.n.i, p.n.k, p.n.l + 1)) { const q = M.alcapao(p.n.i, p.n.k, p.n.l), w = q || M.alcapao(p.n.i, p.n.k, p.n.l + 1); poe(...noAl(p.n, 0, q ? Pecas.ALCAPAO.chega : Pecas.ALCAPAO.sobe, w), M.altura(p.n)); } else { const u = P[P.length - 1]; if (!u || Math.hypot(u[0] - x, u[2] - z) > 0.2) poe(x, z, M.altura(p.n)); } marcas.push([p.parada, P.length - 1]); } }
       // ---- curva: passos de 5 cm e média móvel, sem quina ----
       const Q = [], idx = []; for (let j = 0; j < P.length; j++) { idx.push(Q.length); if (j === P.length - 1) { Q.push(P[j]); break; } const a = P[j], b = P[j + 1], plano = Math.hypot(b[0] - a[0], b[2] - a[2]), alto = Math.abs(b[1] - a[1]), n = Math.max(1, Math.round((alto > 1.4 * plano ? Math.hypot(plano, alto) : plano) / 0.05)); /* a escada do alçapão é quase a prumo */ for (let q = 0; q < n; q++) Q.push(a.map((v, e) => v + (b[e] - v) * q / n)); }
@@ -163,12 +167,12 @@ const Caminhada = (() => {
       function girar({ p, g, a, b, fica }) { // para que lado e quanto a porta abre sem encostar na lente nem nos móveis; null = não tem jeito
         const F = Abre.FOLHAS[p.t]; if (!F) return null; const c = p.obj.position, f = DIR[p.r], longe = g === p.r ? 1 : -1, perto = fica ? 1 : 1.35;
         const local = (x, z) => [(x - c.x) * f[1] - (z - c.z) * f[0], (x - c.x) * f[0] + (z - c.z) * f[1]], ponto = ([ex, d, comp, graus], s, u, r) => [ex + d * comp * r * Math.cos(graus * G * u), s * (0.06 + comp * r * Math.sin(graus * G * u))];
-        for (const max of [1, 0.9, 0.8]) for (const sentido of fica ? [longe] : [longe, -longe]) {
+        for (const folga of [0.4, 0.3]) for (const max of [1, 0.9, 0.8]) for (const sentido of fica ? [longe] : [longe, -longe]) {
           const [i, k] = sentido > 0 ? [p.i + f[0], p.k + f[1]] : [p.i, p.k], caixas = M.moveisEm(i, k, p.l).map(b => { const [x0, z0] = local(b.min.x, b.min.z), [x1, z1] = local(b.max.x, b.max.z); return [Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1)]; });
           const bate = F.some(q => { for (let u = 0; u <= max + 1e-6; u += max / 10) for (let r = 0.2; r <= 1; r += 0.1) { const [x, z] = ponto(q, sentido, u, r); if (caixas.some(b => x > b[0] && x < b[1] && z > b[2] && z < b[3])) return true; } return false; }); if (bate) continue;
           for (const depois of [1.35, 1.8, 2.4, 1e3]) {
             const e = { p, sentido, max, seg: 0.9, t0: tDe(a - perto) - 0.9, t1: tDe(b + (fica ? depois - 0.35 : depois)) }; let livre = true;
-            for (let t = Math.max(0, e.t0); livre && t <= Math.min(qs.dur, e.t1 + e.seg); t += 0.04) { const [x, y, z] = lugarEm(t); if (Math.abs(y - (0.4 + p.l * H)) > 1.6) continue; const [lx, lz] = local(x, z), u = abertura(e, t); for (const q of F) { const A = ponto(q, sentido, u, 0), B = ponto(q, sentido, u, 1), dx = B[0] - A[0], dz = B[1] - A[1], w = entre(((lx - A[0]) * dx + (lz - A[1]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(lx - A[0] - dx * w, lz - A[1] - dz * w) < 0.3) { livre = false; break; } } }
+            for (let t = Math.max(0, e.t0); livre && t <= Math.min(qs.dur, e.t1 + e.seg); t += 0.04) { const [x, y, z] = lugarEm(t); if (Math.abs(y - (0.4 + p.l * H)) > 1.6) continue; const [lx, lz] = local(x, z), u = abertura(e, t); for (const q of F) { const A = ponto(q, sentido, u, 0), B = ponto(q, sentido, u, 1), dx = B[0] - A[0], dz = B[1] - A[1], w = entre(((lx - A[0]) * dx + (lz - A[1]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(lx - A[0] - dx * w, lz - A[1] - dz * w) < folga) { livre = false; break; } } }
             if (livre) return e;
           }
         }

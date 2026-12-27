@@ -5,7 +5,7 @@
 // Nada disso é salvo: ao abrir o jogo, tudo está fechado, e o arquivo da casa continua igual.
 (function () {
   const T = THREE, G = Math.PI / 180, suave = x => x * x * (3 - 2 * x), DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]];
-  const PORTAS = ['porta', 'portadomeio', 'portadupla', 'portaoferro'], JANELAS = ['janela', 'meiajanela', 'janeladomeio', 'veneziana', 'oculo', 'shoji'], TIPOS = new Set([...PORTAS, ...JANELAS, 'alcapao']);
+  const PORTAS = ['porta', 'portadomeio', 'portadupla', 'portaoferro', ...(window.Pecas?.PORTAS_NOVAS || [])], JANELAS = ['janela', 'meiajanela', 'janeladomeio', 'veneziana', 'oculo', 'shoji'], TIPOS = new Set([...PORTAS, ...JANELAS, 'alcapao']);
 
   function criar({ mapa, chave, molde, montar, soltar, assentar, sombra, parado, som }) {
     const fora = new Map(); // peça -> { u, de, ate, t0, seg, sentido, folhas }
@@ -58,6 +58,6 @@
     return api;
   }
   // folhas das portas para a conta da caminhada: [x do eixo, direção, largura, graus], iguais às de pecas*.js
-  const FOLHAS = { porta: [[-0.49, 1, 0.98, 96]], portadupla: [[-0.72, 1, 0.72, 96], [0.72, -1, 0.72, 96]], portaoferro: [[-0.78, 1, 0.76, 92], [0.78, -1, 0.76, 92]] };
+  const FOLHAS = { porta: [[-0.49, 1, 0.98, 96]], portadupla: [[-0.72, 1, 0.72, 96], [0.72, -1, 0.72, 96]], portaoferro: [[-0.78, 1, 0.76, 92], [0.78, -1, 0.76, 92]], ...(window.Pecas?.FOLHAS_NOVAS || {}) }; // pacote de peças novo registra as portas dele em Pecas.PORTAS_NOVAS e Pecas.FOLHAS_NOVAS
   window.Abre = { criar, TIPOS, PORTAS, JANELAS, FOLHAS };
 })();
