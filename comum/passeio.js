@@ -309,7 +309,7 @@
 
   // retrato da construção na paisagem, para a capa da galeria: desenha e devolve a câmera no mesmo instante, sem piscar
   function capa(J, w = 400, h = 260) {
-    if (atual) return null; const { cam, rend, cena } = J._, tela = rend.domElement, P = [...J.mapa.values()], casa = P.filter(p => p.l >= 0), lista = casa.length ? casa : P, c = document.createElement('canvas'); c.width = w; c.height = h;
+    if (atual || J._.rend.getContext().isContextLost()) return null; const { cam, rend, cena } = J._, tela = rend.domElement, P = [...J.mapa.values()], casa = P.filter(p => p.l >= 0), lista = casa.length ? casa : P, c = document.createElement('canvas'); c.width = w; c.height = h;
     const x = lista.map(p => (p.i + 0.5) * S), z = lista.map(p => (p.k + 0.5) * S), meio = meioDe(areaDe(J)), m = (v, j) => v.length ? (Math.min(...v) + Math.max(...v)) / 2 : meio[j], R = lista.length ? Math.max(4, Math.hypot(Math.max(...x) - Math.min(...x) + 2, Math.max(...z) - Math.min(...z) + 2) / 2) : 8 * tamanhoDe(areaDe(J)), topo = CHAO + H * (1 + Math.max(0, ...P.map(p => p.l)));
     const asp = w / h, q = cam.clone(), ajudas = (J._.ajudas || []).map(g => [g, g.visible]), visiveis = P.map(p => [p.obj, p.obj.visible]), fundo = cena.children.filter(g => g.userData.lado).map(g => [g, g.visible]), sombra = rend.shadowMap.needsUpdate;
     // só o miolo da tela vira capa: a lente fecha no lado que sobra

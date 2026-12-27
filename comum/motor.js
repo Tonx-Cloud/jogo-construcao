@@ -314,8 +314,8 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
 
     const mapa = new Map(); // chave -> peça
     const casa = new T.Group(); cena.add(casa);
-    // poucas chamadas de desenho mesmo com a casa grande; ?solto na barra desenha peça por peça, para comparar
-    const lotes = window.Lotes && !matTraco && !/[?&]solto/.test(location.search) ? Lotes.criar(cena, casa, { corpo: material, luz: matLuz, vidro: matVidro, brilho: matBrilho, novo: k => k === 'corpo' ? est.material() : k === 'luz' ? matLuz.clone() : Object.assign(matVidro.clone(), { onBeforeCompile: sobeVapor }), longe: p => cacheLonge[nomeLonge(p)], fazLonge: geosLonge }) : null;
+    // poucas chamadas de desenho mesmo com a casa grande. Desligado até o erro de shader na abertura ser resolvido; ?lotes na barra liga
+    const lotes = window.Lotes && !matTraco && /[?&]lotes/.test(location.search) ? Lotes.criar(cena, casa, { corpo: material, luz: matLuz, vidro: matVidro, brilho: matBrilho, novo: k => k === 'corpo' ? est.material() : k === 'luz' ? matLuz.clone() : Object.assign(matVidro.clone(), { onBeforeCompile: sobeVapor }), longe: p => cacheLonge[nomeLonge(p)], fazLonge: geosLonge }) : null;
     if (lotes) cena.onBeforeRender = (r, c, camera) => lotes.prepara(camera, r.domElement.height);
     const historico = [], saindo = [];
     let telhadoVisivel = true, versao = 0;
@@ -474,6 +474,11 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       const cabia = prev.ok; prev = avaliar({ ...prev, m: acabDe(escolhida), c: corDe(escolhida) }); if (podeSair && cabia && !prev.ok) procurar(!temPonteiro || toque);
     }
 
+    // no toque não há ponteiro parado em cima do lugar: a peça gira onde está, pulando os giros que não cabem
+    function giraNoLugar() {
+      const op = [1, 2, 3].map(n => avaliar({ ...prev, r: (prev.r + n) % 4 })); prev = op.find(p => p.ok) || op[0]; giro = prev.r;
+    }
+
     // ---------- projeto da fase: planta no chão, guia e retrato ----------
     let guiando = null;
     const guia = new T.Group(); cena.add(guia);
@@ -543,7 +548,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       pisos: pisosDe,
       cancelar() { sairRevestir(); escolhida = null; prev = null; tirando = pintando = false; marcar(null); mostrar(); avisar(); },
       apontar(p) { if (escolhida !== p.t) return; giro = p.r; prev = avaliar({ ...p }); mostrar(); avisar(); return prev.motivo; },
-      girar() { if (!escolhida) return; giro = (giro + 1) % 4; Som.efeito('girar'); procurar(!temPonteiro); mostrar(); avisar(); },
+      girar() { if (!escolhida) return; giro = (giro + 1) % 4; Som.efeito('girar'); if (toque && prev) giraNoLugar(); else procurar(!temPonteiro); mostrar(); avisar(); },
       colocar() {
         if (tirando) return api.tirarMarcada();
         if (!escolhida || !prev || !prev.ok) { naoDeu(); return avisar({ tremer: true }); }
@@ -628,36 +633,50 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     };
 
     // ---------- miniaturas ----------
+    let refazFotos;
     (function () {
+      // o aparelho pode tomar a placa no meio do desenho e só avisar depois: a leitura volta vazia. Foto vazia não é guardada: fica na fila e é refeita nos quadros seguintes
+      const fila = new Map(), gl = rend.getContext(), VAZIA = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#'; let tentou = 0;
+      const leu = (rt, w, h, b) => { b.fill(0); rend.readRenderTargetPixels(rt, 0, 0, w, h, b); return !gl.isContextLost() && b.some(v => v); };
+      const espera = (chave, foto) => { fila.set(chave, foto); tentou = 0; };
+      refazFotos = () => { // uma por quadro; se a placa segue sem desenhar, para e espera ela voltar
+        if (!fila.size || tentou > 60 || gl.isContextLost()) return;
+        const [chave, foto] = fila.entries().next().value; if (foto()) { fila.delete(chave); tentou = 0; } else tentou++;
+      };
+      tela.addEventListener('webglcontextrestored', () => { tentou = 0; });
       const lado = 176, c2 = new T.PerspectiveCamera(24, 1, 0.1, 50), mini = new T.Scene();
       est.luzMini ? est.luzMini(mini) : (mini.add(new T.HemisphereLight('#fff', '#b9b4c8', 2)), (() => { const d = new T.DirectionalLight('#fff', 2.4); d.position.set(3, 5, 4); mini.add(d); })());
       rend.setClearColor(0, 0); const prontas = {};
       const alfa = document.createElement('canvas'); alfa.width = alfa.height = lado; const x = alfa.getContext('2d', { willReadFrequently: true });
       const alvoRT = new T.WebGLRenderTarget(lado, lado, { samples: 4, colorSpace: T.SRGBColorSpace }), buf = new Uint8Array(lado * lado * 4);
       api.miniatura = (t, qual, c = '') => { // desenhada só quando a roda pede, para o jogo abrir rápido
-        const m = qual ?? acabDe(t), k = t + m + c; if (prontas[k]) return prontas[k];
+        const m = qual ?? acabDe(t), chave = t + m + c, foto = prontas[chave] || fotografa(t, m, c); if (foto) return prontas[chave] = foto;
+        espera(chave, () => { const nova = fotografa(t, m, c); if (!nova) return false; prontas[chave] = nova; for (const i of document.images) if (i.src === VAZIA + chave) i.src = nova; return true; });
+        return VAZIA + chave;
+      };
+      function fotografa(t, m, c) {
         const sombra = rend.shadowMap.needsUpdate; rend.shadowMap.needsUpdate = false;
         const g = montar(geosDe(t, m, c && '~' + c)); g.children.filter(o => o.isSprite).forEach(o => g.remove(o)); g.traverse(o => { o.receiveShadow = false; }); mini.add(g);
         const e = new T.Box3().setFromObject(g).getBoundingSphere(new T.Sphere());
         c2.position.copy(e.center).add(new T.Vector3(0.75, 0.6, 1).normalize().multiplyScalar(e.radius / Math.sin(12 * Math.PI / 180) * 0.93)); c2.lookAt(e.center);
         rend.setRenderTarget(alvoRT); rend.clear(); rend.render(mini, c2);
-        rend.readRenderTargetPixels(alvoRT, 0, 0, lado, lado, buf);
+        const boa = leu(alvoRT, lado, lado, buf); mini.remove(g); rend.setRenderTarget(null); rend.shadowMap.needsUpdate = sombra; if (!boa) return '';
         const im = x.createImageData(lado, lado);
         for (let y = 0; y < lado; y++) im.data.set(buf.subarray((lado - 1 - y) * lado * 4, (lado - y) * lado * 4), y * lado * 4);
-        x.putImageData(im, 0, 0); mini.remove(g); rend.setRenderTarget(null); rend.shadowMap.needsUpdate = sombra;
-        return prontas[k] = alfa.toDataURL();
-      };
+        x.putImageData(im, 0, 0); return alfa.toDataURL();
+      }
       // desenho do projeto pronto, para girar na tela do projeto
       const LW = 560, LH = 420, c3 = new T.PerspectiveCamera(26, LW / LH, 1, 200); let rt3, buf3, grupo3 = {};
-      api.retrato = (tela2, pecas, giroR, dentro, chaveR) => {
+      api.retrato = (tela2, ...o) => { fila.delete(tela2); if (!retrata(tela2, ...o)) espera(tela2, () => retrata(tela2, ...o)); };
+      function retrata(tela2, pecas, giroR, dentro, chaveR) {
         rt3 = rt3 || new T.WebGLRenderTarget(LW, LH, { samples: 4, colorSpace: T.SRGBColorSpace }); buf3 = buf3 || new Uint8Array(LW * LH * 4);
         const g = grupo3[chaveR + dentro] || (grupo3[chaveR + dentro] = (() => { const h = new T.Group(); for (const p of pecas) { if (dentro && ehTelhado(p.t)) continue; const q = montar(geosDe(p.t, p.m, p.rv ? feitio(p) : p.x)); q.children.filter(o => o.isSprite).forEach(o => q.remove(o)); q.traverse(o => { o.receiveShadow = false; }); q.position.copy(lugar(p)); q.rotation.y = p.r * Math.PI / 2; h.add(q); } return h; })());
         const e = new T.Box3().setFromObject(g).getBoundingSphere(new T.Sphere()), alto = dentro ? 0.95 : 0.5, sombra = rend.shadowMap.needsUpdate; rend.shadowMap.needsUpdate = false;
         c3.position.set(Math.sin(giroR) * Math.cos(alto), Math.sin(alto), Math.cos(giroR) * Math.cos(alto)).multiplyScalar(e.radius / Math.sin(13 * Math.PI / 180) * 0.92).add(e.center); c3.lookAt(e.center);
-        mini.add(g); rend.setRenderTarget(rt3); rend.clear(); rend.render(mini, c3); rend.readRenderTargetPixels(rt3, 0, 0, LW, LH, buf3); rend.setRenderTarget(null); mini.remove(g); rend.shadowMap.needsUpdate = sombra;
+        mini.add(g); rend.setRenderTarget(rt3); rend.clear(); rend.render(mini, c3); const boa = leu(rt3, LW, LH, buf3); rend.setRenderTarget(null); mini.remove(g); rend.shadowMap.needsUpdate = sombra; if (!boa) return false;
         if (tela2.width !== LW) { tela2.width = LW; tela2.height = LH; }
-        const x2 = tela2.getContext('2d'), im = x2.createImageData(LW, LH); for (let y = 0; y < LH; y++) im.data.set(buf3.subarray((LH - 1 - y) * LW * 4, (LH - y) * LW * 4), y * LW * 4); x2.putImageData(im, 0, 0);
-      };
+        const x2 = tela2.getContext('2d', { willReadFrequently: true }), im = x2.createImageData(LW, LH); for (let y = 0; y < LH; y++) im.data.set(buf3.subarray((LH - 1 - y) * LW * 4, (LH - y) * LW * 4), y * LW * 4); x2.putImageData(im, 0, 0); return true;
+      }
     })();
 
     // ---------- câmera ----------
@@ -705,12 +724,18 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       if (torcao !== null) {
         const a = angulo(), d = Math.atan2(Math.sin(a - torcao), Math.cos(a - torcao)); torcao = a;
         cam.position.sub(controles.target).applyAxisAngle(CIMA, d).add(controles.target);
-      } else if (escolhida && apertou && apertou !== 'gesto' && (apertou.arrasta || Math.hypot(e.clientX - apertou.x, e.clientY - apertou.y) > 8)) {
-        apertou.arrasta = true; ler({ clientX: e.clientX, clientY: e.clientY - 56 }); pendente = true; // acima do dedo, para dar pra ver a peça
       }
     });
     addEventListener('pointerup', soltarDedo); addEventListener('pointercancel', soltarDedo);
-    ouvintes.push(e => { controles.touches.ONE = e.escolhida || e.revestindo !== null ? null : T.TOUCH.ROTATE; });
+    // Toque ou arrasto? Quem decide é o tamanho do movimento: até FOLGA o dedo só tremeu, a vista fica parada e o toque vale. Passou disso é arrasto até soltar, mesmo que o dedo volte.
+    const FOLGA = 12;
+    addEventListener('pointermove', e => {
+      if (e.pointerType !== 'touch' || revestindo !== null || !apertou || apertou === 'gesto' || apertou.longe || e.pointerId !== apertou.id) return;
+      if (Math.hypot(e.clientX - apertou.x, e.clientY - apertou.y) <= FOLGA) return e.stopImmediatePropagation();
+      apertou.longe = true; if (controles._rotateStart) controles._rotateStart.set(e.pageX, e.pageY); // começa a girar daqui, sem pular a folga
+    }, true);
+    // um dedo sempre gira a vista, com peça na mão ou não; pintando piso ele pinta, e são os dois dedos que giram
+    ouvintes.push(e => { const ocupada = e.revestindo !== null; controles.touches.ONE = ocupada ? null : T.TOUCH.ROTATE; controles.touches.TWO = ocupada ? T.TOUCH.DOLLY_ROTATE : T.TOUCH.DOLLY_PAN; });
     controles.addEventListener('change', () => { // não deixa a câmera sair do terreno
       const t = controles.target, x = Math.max(AREA.i0 * S + 1, Math.min(AREA.i1 * S + 1, t.x)), z = Math.max(AREA.k0 * S + 1, Math.min(AREA.k1 * S + 1, t.z));
       if (x !== t.x || z !== t.z) { cam.position.x += x - t.x; cam.position.z += z - t.z; t.x = x; t.z = z; }
@@ -724,7 +749,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       }
       return (PMAX - controles.getPolarAngle()) / (PMAX - PMIN);
     };
-    tela.addEventListener('pointerdown', e => { apertou = apertou || !e.isPrimary ? 'gesto' : { x: e.clientX, y: e.clientY }; });
+    tela.addEventListener('pointerdown', e => { apertou = apertou || !e.isPrimary ? 'gesto' : { id: e.pointerId, x: e.clientX, y: e.clientY }; });
     tela.addEventListener('pointerdown', e => {
       if (revestindo === null) return;
       if (!e.isPrimary || dedos.size > 1) { if (pincelada) { for (const [c, n] of pincelada) if (tem(c)) vestirPiso(tem(c), n); mudouSombra(); pincelada = null; } return; } // o segundo dedo mostra que era gesto de câmera
@@ -739,7 +764,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     });
     addEventListener('pointerup', e => {
       const a = apertou; if (e.isPrimary) apertou = null;
-      if (!a || a === 'gesto' || e.target !== tela || e.button > 0 || Math.hypot(e.clientX - a.x, e.clientY - a.y) > 8) return;
+      if (!a || a === 'gesto' || e.target !== tela || e.button > 0 || a.longe || Math.hypot(e.clientX - a.x, e.clientY - a.y) > (e.pointerType === 'touch' ? FOLGA : 8)) return;
       if (revestindo !== null) return; ler(e); const mouse = e.pointerType === 'mouse';
       if (pintando) { const p = pecaNoPonteiro(); if (p && pintavel(p.t)) api.pintarPeca(p); else avisar({ recado: p ? `${PECAS[p.t]} não se pinta aqui. Toque num móvel.` : 'Toque no móvel que você quer pintar.' }); }
       else if (tirando) {
@@ -757,6 +782,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       else if (e.key === 'x' || e.key === 'X') api.modoTirar();
       else if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && est.tintas) api.modoPintar();
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); api.desfazer(); }
+      else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !document.querySelector('dialog[open], #veu.aberto')) { e.preventDefault(); api.altura(api.altura() + (e.key === 'ArrowUp' ? 0.05 : -0.05)); }
     });
 
     // ---------- mascote ----------
@@ -801,11 +827,10 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       if (anima) anima(semMovimento ? 0 : agora / 1000, cam);
       mestre.quadro(agora / 1000, naMao(), marcada ? alvo(marcada) : null);
       cao.quadro(agora / 1000, escolhida && prev ? alvo(prev) : null);
-      controles.update();
+      controles.update(); refazFotos();
       // girando em volta da casa a câmera pode entrar num morro: ela passa por cima, só neste quadro
       const y = cam.position.y, piso = est.longe && window.Cenario && !api.filmando ? Cenario.altura(cam.position.x, cam.position.z) + 1.8 : -1e3;
       if (y < piso) { cam.position.y = piso; cam.lookAt(controles.target); } rend.render(cena, cam); if (y < piso) { cam.position.y = y; cam.lookAt(controles.target); }
-      if (api.aoVirar) api.aoVirar();
       if (api.aoDesenhar) api.aoDesenhar(agora);
       requestAnimationFrame(quadro);
     }
@@ -820,6 +845,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     girar: '<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.6h-4.6"/>', colocar: '<path d="M5 12.5l4.6 4.6L19.5 7"/>', cancelar: '<path d="M6 6l12 12M18 6L6 18"/>',
     desfazer: '<path d="M9 6L4.5 10.5 9 15M5 10.5h9a5 5 0 0 1 0 10h-3"/>', tirar: '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5"/>',
     pintar: '<path d="M4 20c0-3 1.5-4.5 3.5-4.5S11 17 11 18.5 9.5 21 7.5 21 5 20.5 4 20zM9.5 14.5L18 4.2c1.2-1.3 3 .4 1.9 1.8L12 16"/>',
+    sugestao: '<path d="M9.5 20.5h5M9 17.5h6v-2.3a5.8 5.8 0 1 0-6 0z"/>', estante: '<path d="M3 11h18M3 20h18M5 11V5h5v6M14 11V7.5h5V11M6 20v-5h4v5M14 20l2.5-5 2.5 5"/>', modo: '<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>', material: '<path d="M4 5h16v14H4zM4 9.7h16M4 14.3h16M10 5v4.7M15 9.7v4.6M9 14.3V19"/>',
     telhado: '<path d="M3 12l9-7.5L21 12M6 11v8.5h12V11"/>', voltar: '<path d="M14.5 5.5L8 12l6.5 6.5"/>', construir: '<path d="M4 20l9.5-9.5M11 5.5l3-2 6.5 6.5-2 3-2.5-.5-4.5-4.5z"/>',
   };
   function ligarInterface(J) {
@@ -849,15 +875,15 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       for (const b of $('.peca')) b.setAttribute('aria-pressed', b.dataset.t === e.escolhida);
       const modo = e.pintando ? 'pintar' : e.tirando ? 'tirar' : e.revestindo !== null ? 'revestir' : e.escolhida ? 'colocar' : 'ver';
       document.body.dataset.modo = modo; document.body.dataset.cabe = e.prev ? (e.prev.ok ? 'sim' : 'nao') : '';
-      for (const b of $('[data-acao=colocar]')) { b.querySelector('span').textContent = e.tirando ? 'Tirar' : 'Colocar'; b.disabled = e.tirando ? !e.marcada : !(e.prev && e.prev.ok); }
+      for (const b of $('[data-acao=colocar]')) { b.querySelector('span').textContent = e.tirando ? 'Tirar' : 'Confirmar'; b.disabled = e.tirando ? !e.marcada : !(e.prev && e.prev.ok); }
       for (const b of $('[data-acao=desfazer]')) b.disabled = !e.podeDesfazer;
       for (const b of $('[data-acao=tirar]')) b.setAttribute('aria-pressed', e.tirando);
       for (const b of $('[data-acao=pintar]')) b.setAttribute('aria-pressed', e.pintando);
       for (const b of $('[data-acao=telhado]')) { b.setAttribute('aria-pressed', !e.telhadoVisivel); b.querySelector('span').textContent = e.telhadoVisivel ? 'Ver por dentro' : 'Pôr o telhado'; }
-      let txt = 'Arraste pra girar a casa. Escolha uma peça pra construir.';
+      let txt = J.mapa.size ? '' : 'Toque em Peças pra começar.';
       if (e.pintando) txt = e.marcada ? `Pintando: ${PECAS[e.marcada.t].toLowerCase()}. Escolha a cor.` : `${J.toque ? 'Toque' : 'Clique'} no móvel que você quer pintar.`;
       else if (e.tirando) txt = e.marcada ? `Selecionada: ${PECAS[e.marcada.t].toLowerCase()}. ${J.toque ? 'Toque em Tirar.' : 'Clique pra tirar.'}` : `${J.toque ? 'Toque' : 'Passe o mouse'} na peça que você quer tirar.`;
-      else if (e.escolhida && e.prev) txt = e.prev.ok ? (J.toque ? 'Cabe aqui. Arraste pra mudar, ou toque em Colocar.' : 'Cabe aqui. Clique pra colocar, aperte R pra girar.') : `Não cabe: ${e.prev.motivo}.`;
+      else if (e.escolhida && e.prev) txt = e.prev.ok ? (J.toque ? 'Cabe aqui. Toque em outro lugar pra mudar, ou em Confirmar.' : 'Cabe aqui. Clique pra confirmar, aperte R pra girar.') : `Não cabe: ${e.prev.motivo}.`;
       if (e.revestindo !== null) txt = `${J.toque ? 'Toque' : 'Clique'} num piso ou numa base para pôr ${PECAS[e.escolhida].toLowerCase()}. Arraste para fazer vários.${J.toque ? ' Dois dedos giram.' : ' O botão direito gira.'}`;
       if (e.erro) txt = e.erro; else if (e.recado) txt = e.recado;
       aviso.textContent = txt; aviso.classList.toggle('ruim', !!e.erro || (e.prev ? !e.prev.ok : false));

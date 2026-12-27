@@ -13,56 +13,12 @@
 <meta name="apple-mobile-web-app-title" content="Fim de tarde">
 <link rel="stylesheet" href="comum/fonte-averia-serif-libre.css">
 <link rel="stylesheet" href="comum/base.css">
+<link rel="stylesheet" href="comum/bancada.css">
 <style>
-:root{--noite:#2a2350;--lua:#fff0dc;--lume:#ffc46b}
 body{font-family:"Averia Serif Libre",serif;font-weight:400;color:var(--lua);background:linear-gradient(#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%)}
-.volta{position:fixed;left:20px;top:18px;display:flex;align-items:center;gap:6px;font-size:25px;min-height:44px}
-.volta b{font-weight:700}
-.ferramentas{position:fixed;right:20px;top:18px;display:flex;gap:4px;background:var(--noite);border-radius:14px;padding:4px}
-.ferramentas button{display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 14px;font-size:16px;border-radius:10px}
-.ferramentas button:disabled{color:#9a90bd}
-.ferramentas [aria-pressed=true]{background:var(--lume);color:var(--noite)}
-@media(hover:hover){.ferramentas button:not(:disabled):not([aria-pressed=true]):hover{background:#40366f}}
 :focus-visible{outline:3px solid #8ff0e4;outline-offset:2px}
-.base{position:fixed;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 16px;pointer-events:none}
-.base>*{pointer-events:auto}
-.aviso{background:var(--noite);border-radius:12px;padding:9px 18px;font-size:16px;line-height:1.3;text-align:center}
-.aviso.ruim{background:#8e1f3c;color:#fff}
-.linha{display:flex;align-items:center;gap:12px}
-.acoes{display:none;gap:8px}
-body:not([data-modo=ver]) .acoes{display:flex}
-body[data-modo=tirar] .girar,body[data-modo=pintar] .girar,body[data-modo=pintar] .acoes .ok,body[data-modo=revestir] .girar,body[data-modo=revestir] .ok{display:none}
-#corpeca{display:flex;align-items:center;gap:10px;min-height:54px;padding:4px 20px;border-radius:27px;background:#46397c;font-size:18px;font-weight:700}#corpeca[hidden],body.com-cartela .base{display:none}#corpeca[aria-expanded=true]{background:var(--lume);color:var(--noite)}
-.acoes button{display:flex;align-items:center;gap:7px;min-height:52px;padding:4px 16px;font-size:17px;background:var(--noite);border-radius:14px}
-.acoes .ok{background:#17695f;color:#fff}
-.acoes .ok:disabled{background:#4d4672;color:#c3bbe0}
-#abrir{display:flex;align-items:center;gap:9px;background:var(--lume);color:var(--noite);font-weight:700;font-size:19px;min-height:60px;padding:4px 24px;border-radius:30px}
-#abrir svg{width:26px;height:26px}
-#adiante{background:#46397c;font-weight:700;font-size:19px;min-height:60px;padding:4px 22px;border-radius:30px}#adiante[hidden],body:not([data-modo=ver]) #adiante{display:none}
+body.com-cartela :is(.linhas,.aviso,#proximas){display:none}body[data-modo=pintar] :is(.girar,.bola,#sugestao,#material){display:none}#cor i{display:flex;height:22px;align-items:center}#cor .cartela-pote{height:20px}.linha:has(#cor:not([hidden])){gap:8px}
 #tipos{display:grid;gap:8px}#tipos[hidden]{display:none}#tipos button{display:flex;align-items:center;gap:10px;min-height:56px;padding:4px 12px;border-radius:12px;background:#46397c;text-align:left}#tipos img{width:48px;height:48px;object-fit:contain}#tipos small{display:block;opacity:.8}#tipos h3{margin:10px 0 0;font-size:16px}#tipos button:disabled{opacity:.55}dialog>.perigo{background:#8f2340;font-weight:700}
-#veu{position:fixed;inset:0;background:#1a1538a6;display:none;place-items:center;place-content:center;gap:10px}
-#veu.aberto{display:grid}
-#paginas{display:flex;gap:6px;width:min(520px,94vw)}#paginas button{flex:1 1 0;min-height:48px;padding:4px;border-radius:14px;background:var(--noite);border:2px solid #6b5fa3;font-size:17px;white-space:nowrap}#paginas [aria-selected=true]{background:var(--lume);border-color:var(--lume);color:var(--noite);font-weight:700}
-#rodapeca{display:flex;gap:8px;width:min(520px,94vw)}#rodapeca[hidden]{display:none}#rodapeca button{flex:1;min-height:48px;border-radius:14px;background:#46397c;font-weight:700}
-#roda{position:relative;width:min(520px,94vw,calc(100dvh - 140px));aspect-ratio:1}
-#veu.aberto #roda{animation:abre .18s ease-out}
-@keyframes abre{from{transform:scale(.86) rotate(-10deg);opacity:0}}
-@media(prefers-reduced-motion:reduce){#veu.aberto #roda{animation:none}}
-#roda>svg{position:absolute;inset:0;width:100%;height:100%;stroke:none;overflow:visible}
-#roda path{fill:var(--noite);stroke:#6b5fa3;stroke-width:.5;cursor:pointer}
-#roda path.cat{fill:#46397c}
-#roda path.pag{fill:#2f7f86}
-#roda path:hover{fill:#5b4c96}
-#roda path.sim,#roda path.cat.sim{fill:var(--lume)}#roda path.vez{stroke:#8fd4ff;stroke-width:1}
-.rot{position:absolute;transform:translate(-50%,-50%);pointer-events:none;text-align:center;font-size:16px;line-height:1.05}
-.rot.sim{color:var(--noite);font-weight:700}
-.rot img{width:56px;height:56px;display:block;margin:auto}.rot:has(img){width:21%;font-size:14px}.rot.cheia:has(img){width:15%;font-size:13px}.rot.cheia img{width:42px;height:42px}
-#centro{position:absolute;inset:33.4%;background:#2a2350;border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:21px;line-height:1.15;font-weight:700;padding:8px}
-#centro small{font-size:13px;font-weight:400}button#centro{border:2px solid var(--lume)}div#centro{pointer-events:none}
-#altura{position:fixed;right:calc(8px + env(safe-area-inset-right));top:50%;transform:translateY(-60%);width:44px;height:min(34vh,260px);touch-action:none;display:none}
-#altura::before{content:"";position:absolute;left:17px;top:0;bottom:0;width:10px;border-radius:5px;background:var(--noite);border:1px solid #6b5fa3}
-#altura i{position:absolute;left:4px;width:36px;height:36px;margin-top:-18px;border-radius:50%;background:var(--lume);border:3px solid var(--noite)}
-@media(pointer:coarse){#altura{display:block}}
 dialog{margin:auto;border:0;border-radius:20px;background:var(--noite);color:var(--lua);padding:22px;width:min(400px,90vw);max-height:90vh;overflow:auto;font-size:17px;line-height:1.4}
 dialog::backdrop{background:#1a1538a6}
 dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
@@ -76,40 +32,35 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 #sobra{background:#8e1f3c;border-radius:10px;padding:8px 12px}
 #cartas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}#cartas button{position:relative;border-radius:14px;overflow:hidden;min-height:128px;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;background-size:cover;background-position:center;font-size:15px}#cartas span{background:#1f1942d9;padding:7px 10px;line-height:1.2}#cartas small{display:block;font-size:12.5px;opacity:.9}#cartas button:disabled{filter:grayscale(.75) brightness(.6)}
 #cores{width:min(520px,94vw)}#amostras{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}#amostras button{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:#46397c;font-size:14.5px;text-align:left}#amostras i{display:flex;width:100%;height:44px;border-radius:8px;overflow:hidden}#amostras b{flex:1}#amostras [aria-pressed=true]{outline:3px solid var(--lume)}
-#verprojeto{position:fixed;left:20px;top:calc(68px + env(safe-area-inset-top));display:flex;align-items:center;gap:7px;min-height:46px;padding:4px 15px;border-radius:14px;background:var(--lume);color:var(--noite);font-size:16px}#verprojeto[hidden]{display:none}
 .vol{display:flex;align-items:center;gap:12px;margin-top:8px;min-height:44px}.vol input{flex:1;min-width:0;accent-color:var(--lume)}
 .confete{position:fixed;top:-20px;width:11px;height:15px;border-radius:3px;pointer-events:none;z-index:9;animation:cai 3s linear forwards}@keyframes cai{to{transform:translateY(110vh) rotate(720deg)}}
-#fps{position:fixed;left:20px;top:calc(122px + env(safe-area-inset-top));background:var(--noite);border-radius:10px;padding:5px 11px;font-size:15px}
-.volta{top:calc(18px + env(safe-area-inset-top))}.ferramentas{top:calc(18px + env(safe-area-inset-top))}
-@media(max-width:700px){
- .volta{left:12px;top:calc(12px + env(safe-area-inset-top));font-size:21px}
- #fps,#verprojeto{left:12px}
- .ferramentas{right:12px;top:calc(12px + env(safe-area-inset-top))}.ferramentas span{position:absolute;opacity:0;pointer-events:none}.ferramentas button{padding:4px 11px}
- #paginas button{font-size:15px}.rot{font-size:12px}.rot img{width:38px;height:38px}.rot:has(img){font-size:12px;width:20%}.rot.cheia:has(img){font-size:10.5px;width:14%}.rot.cheia img{width:30px;height:30px}.rot.cheia.muita img{width:23px;height:23px}.rot.longa{font-size:11px}#centro{font-size:17px}#centro small{font-size:11px}
- .aviso{font-size:15px}
- body:not([data-modo=ver]) #abrir span{position:absolute;opacity:0;pointer-events:none}
- body:not([data-modo=ver]) #abrir{padding:4px 15px;min-height:52px}
- .linha{gap:8px}.acoes button{padding:4px 12px;font-size:16px}
-}
 </style>
 </head>
 <body>
 <canvas id="tela" aria-label="Casinha em 3D. Arraste para girar."></canvas>
-<button type="button" class="volta" id="menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><b>Fim de tarde</b></button><nav class="ferramentas" aria-label="Ferramentas">
-  <button type="button" data-acao="desfazer" data-icone="desfazer"><span>Desfazer</span></button>
-  <button type="button" data-acao="tirar" data-icone="tirar"><span>Tirar peça</span></button>
-  <button type="button" data-acao="pintar" data-icone="pintar" aria-pressed="false"><span>Pintar</span></button>
-  <button type="button" data-acao="telhado" data-icone="telhado"><span>Ver por dentro</span></button>
-</nav>
-<div class="base"><button type="button" id="corpeca" hidden><i></i><span>Cor do móvel</span></button><p class="aviso" data-aviso role="status"></p>
-  <div class="linha"><button type="button" id="abrir" data-icone="construir"><span>Construir</span></button><button type="button" id="adiante" hidden>Próxima fase</button><div class="acoes">
-  <button type="button" data-acao="cancelar" data-icone="cancelar" class="so-icone" aria-label="Cancelar"></button>
-  <button type="button" data-acao="girar" data-icone="girar" class="girar"><span>Girar</span></button>
-  <button type="button" data-acao="colocar" data-icone="colocar" class="ok"><span>Colocar</span></button>
-</div></div>
+<header class="placa bl"><button type="button" id="verprojeto"><i class="anel"></i><span><b id="nomeobra"></b><small id="placar"></small></span></button><button type="button" id="menu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
+<div class="lado"><nav class="ferramentas" aria-label="Ferramentas">
+  <button type="button" class="bl" data-acao="telhado" data-icone="telhado"><span>Ver por dentro</span></button>
+  <button type="button" class="bl" data-acao="desfazer" data-icone="desfazer"><span>Desfazer</span></button>
+  <button type="button" class="bl" data-acao="tirar" data-icone="tirar"><span>Tirar peça</span></button>
+</nav><div id="proximas" role="group" aria-label="Próximas peças" hidden></div></div>
+<div class="base"><p class="aviso" data-aviso role="status"></p>
+  <div class="linhas">
+  <div class="linha so-mao">
+    <button type="button" class="bl bt" data-acao="cancelar" data-icone="cancelar"><span>Largar</span></button>
+    <button type="button" class="bl bola" data-acao="colocar" data-icone="colocar"><span>Confirmar</span></button>
+    <button type="button" class="bl bt girar" data-acao="girar" data-icone="girar"><span>Girar</span></button>
+  </div>
+  <div class="linha so-mao">
+    <button type="button" class="bl bt" id="sugestao" data-icone="sugestao" hidden><span>Sugestão</span></button>
+    <button type="button" class="bl bt" id="material" data-icone="material" hidden><span>Material</span></button>
+    <button type="button" class="bl bt" id="cor" hidden><i></i><span>Cor</span></button>
+    <button type="button" class="bl bt" id="pecas" data-icone="estante"><span>Peças</span></button>
+  </div>
+  <div class="linha so-parado"><i id="vez" hidden></i><button type="button" id="adiante" class="bl grande" hidden>Próxima fase</button></div>
+  <div class="linha so-parado"><button type="button" class="bl bt" id="modo" data-icone="modo" aria-haspopup="dialog" hidden><span></span></button><button type="button" class="bl bt" id="pintar" data-acao="pintar" data-icone="pintar" hidden><span>Pintar</span></button><button type="button" class="bl bt" id="abrir" data-icone="estante"><span>Peças</span></button></div>
+  </div>
 </div>
-<div id="altura" role="slider" tabindex="0" aria-label="Altura da câmera" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><i></i></div>
-<button type="button" id="verprojeto" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8.5 14.5v-4L12 7.5l3.5 3v4zM8.5 17h7"/></svg><b>Projeto</b><span id="placar"></span></button>
 <output id="fps" hidden></output>
 <dialog id="projeto"><h2></h2><p id="onde"></p>
   <canvas id="retrato" width="560" height="420" role="img" aria-label="Projeto da casa pronta. Arraste para girar."></canvas>
@@ -139,7 +90,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
   <button type="button" data-m="fps">Mostrar desempenho</button>
   <button type="button" data-m="fechar" class="ok">Fechar</button>
 </dialog>
-<div id="veu" role="dialog" aria-label="Roda de peças"><div id="paginas" role="tablist"></div><div id="roda"></div><div id="rodapeca" hidden></div></div>
+<div id="veu" role="dialog" aria-label="Estante de peças"><div class="estante"><div id="paginas" role="tablist"></div><div id="prateleiras"></div><div id="rodapeca"></div></div></div>
 <script src="comum/three.js"></script>
 <script src="comum/pecas.js"></script>
 <script src="comum/mais-pecas.js"></script>
@@ -180,7 +131,8 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/passeio.js"></script>
 <script src="comum/galeria.js"></script>
 <script src="comum/modo-fase.js"></script>
-<script src="comum/roda.js"></script>
+<script src="comum/lista-pecas.js"></script>
+<script src="comum/estante.js"></script>
 <script src="comum/cartela.js"></script>
 <script>
 const T = THREE;
@@ -205,15 +157,8 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
 (function () {
   const caixa = document.getElementById('caixa'), fps = document.getElementById('fps'), $ = m => caixa.querySelector(`[data-m=${m}]`);
   document.getElementById('ajuda').textContent = J.toque
-    ? 'Com dois dedos: pinça aproxima, torcer gira, arrastar desloca. A barra da direita muda a altura da câmera. Com uma peça na mão, arraste com um dedo até o lugar e aperte Colocar.'
-    : 'Arraste pra girar a câmera, use a rodinha pra aproximar. Tecla R gira a peça, C pinta um móvel, X tira, Ctrl+Z desfaz.';
-  const alt = document.getElementById('altura'), bola = alt.firstElementChild;
-  const mover = e => { const q = alt.getBoundingClientRect(); J.altura(1 - (e.clientY - q.top) / q.height); };
-  alt.addEventListener('pointerdown', e => { alt.setPointerCapture(e.pointerId); mover(e); });
-  alt.addEventListener('pointermove', e => { if (alt.hasPointerCapture(e.pointerId)) mover(e); });
-  alt.addEventListener('keydown', e => { const d = { ArrowUp: 0.05, ArrowDown: -0.05 }[e.key]; if (d) { e.preventDefault(); J.altura(J.altura() + d); } });
-  let antes = -1;
-  J.aoVirar = () => { const v = Math.round(J.altura() * 100); if (v !== antes) { antes = v; bola.style.top = 100 - v + '%'; alt.setAttribute('aria-valuenow', v); } };
+    ? 'Arraste com um dedo pra girar a vista, subir e descer. Com dois dedos: pinça aproxima, torcer gira, arrastar desloca. Com uma peça na mão, toque no lugar onde ela vai: ela encaixa no ponto mais perto. Depois aperte Confirmar.'
+    : 'Arraste pra girar a câmera, subir e descer, ou use as setas pra cima e pra baixo. A rodinha aproxima. Clique no lugar pra pôr a peça. Tecla E abre as peças, S volta pra sugestão, R gira, C pinta um móvel, X tira, Esc larga, Ctrl+Z desfaz.';
   document.getElementById('menu').onclick = () => caixa.showModal();
   // a opinião vai nos comentários do vídeo: não pede cadastro novo nem guarda dado de ninguém
   const opinar = () => window.open('https://www.youtube.com/watch?v=vAZwLPx-X-k', '_blank', 'noopener');
@@ -248,14 +193,18 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
   $('video').onclick = el('filmar').onclick = () => GAL.assistir(false); $('gravar').onclick = () => GAL.assistir(true); $('gravar').hidden = !Passeio.podeGravar();
   $('pronta').hidden = !!LUGAR;
   if (!FASE && !/livre/.test(location.search)) mostrarFases();
+  if (!FASE) {
+    document.querySelector('.anel').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5L20 11M6.5 10v9h11v-9M10.5 19v-5h3v5"/></svg>';
+    J.ouvir(() => { const n = J.mapa.size; el('nomeobra').textContent = OBRA.nome || 'Construção livre'; el('placar').textContent = n === 1 ? '1 peça' : `${n} peças`; }); el('verprojeto').onclick = () => GAL.mostrar();
+  }
   if (FASE) {
     const tela = el('retrato'), todas = FASE.etapas.flatMap(e => e.pecas), dlg = el('projeto'), esperadas = new Map(todas.map(p => [J.chave(p), p]));
     let girado = 0.62, porDentro = false, guia = false, versao = -1, estado = null, venceu = false, abriu = false, prontas = -1;
-    document.querySelector('#menu b').textContent = `Fase ${NF + 1}`;
-    $('pronta').hidden = true; el('verprojeto').hidden = false;
+    const mini = document.createElement('canvas'), anel = document.querySelector('.anel'); el('nomeobra').textContent = FASE.nome; anel.append(mini); setTimeout(() => J.retrato(mini, todas, 0.62, false, 'p'), 600);
+    $('pronta').hidden = true;
     dlg.querySelector('h2').textContent = FASE.nome; el('onde').textContent = `${FASE.mapa.nome}. Construa uma casa igual a esta, em cima do contorno riscado no chão.`;
     J.planta(todas.filter(p => J.chave(p)[0] === 'c' && p.l === 0).map(p => [p.i, p.k]));
-    // na fase, o móvel já sai no estilo que o projeto pede; quem quiser outro ainda troca no centro da roda
+    // na fase, o móvel já sai no estilo que o projeto pede; quem quiser outro ainda troca no botão Estilo
     const pegar = J.escolher; J.escolher = t => { if ((Pecas.VARIANTES || {})[t] && !MODO.jeito()) { const da = todas.filter(p => p.t === t), falta = da.find(p => { const q = J.mapa.get(J.chave(p)); return !q || !Fases.igual(q, p); }) || da[0]; J.variar(falta ? falta.m : 0); } return pegar(t); };
     const desenhar = () => J.retrato(tela, todas, girado, porDentro, 'p');
     function lista() {
@@ -269,7 +218,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     }
     function conferir() {
       if (J.versao() === versao) return; versao = J.versao();
-      estado = Fases.comparar(FASE, J.mapa, J.chave); el('placar').textContent = `${estado.certas} de ${estado.total}`;
+      estado = Fases.comparar(FASE, J.mapa, J.chave); el('placar').textContent = `Fase ${NF + 1}, ${MODO.jeito() ? 'do meu jeito' : `${estado.certas} de ${estado.total}`}`; anel.style.cssText = `--p:${MODO.jeito() ? 0 : estado.certas / estado.total * 100}%`;
       if (MODO.jeito()) { J.guia(); prontas = -1; venceu = false; return; }
       const atual = estado.etapas.find(e => e.faltam.length);
       J.guia(guia && atual ? atual.faltam : [], guia ? estado.erradas : [], guia ? p => { const q = esperadas.get(J.chave(p)); return !!q && Fases.igual(q, p); } : null);
@@ -345,13 +294,12 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 })();
 
-Cartela.ligar(J); // os dois botões abaixo são provisórios: na tela nova quem os desenha é o rodapé
-const $cor = document.getElementById('corpeca'); $cor.onclick = () => { Cartela.alternar(); $cor.blur(); }; Cartela.ouvir(s => { $cor.hidden = !s.pode || s.pintando; $cor.querySelector('i').innerHTML = Cartela.potes(s.cores); });
-// embaixo da roda: o estilo do móvel e o atalho para pintar
-{ const V = Pecas.VARIANTES || {}, tons = c => Math.max(1, ...c.pecas.map(t => (V[t] || []).length));
-  Roda.acoes.push({ nome: c => tons(c) > 1 ? `Estilo ${J.estado().cor % tons(c) + 1} de ${tons(c)}` : '', faz: c => J.variar((J.estado().cor % tons(c) + 1) % tons(c)) });
-  Roda.acoes.push({ nome: c => c.pecas.some(J.pintavel) && [...J.mapa.values()].some(p => J.pintavel(p.t)) ? 'Pintar um móvel' : '', faz() { document.getElementById('veu').classList.remove('aberto'); if (!J.estado().pintando) J.modoPintar(); } }); }
-Roda.ligar({ J, FASE, MODO });
+// pintar: "Cor" com o móvel na mão, "Pintar" com a tela parada e no pé da aba Mobiliar
+Cartela.ligar(J);
+{ const cor = document.getElementById('cor'), pintar = document.getElementById('pintar'), temMovel = () => [...J.mapa.values()].some(p => J.pintavel(p.t));
+  cor.onclick = () => Cartela.alternar(); Cartela.ouvir(s => { cor.hidden = !s.pode || s.pintando; cor.firstElementChild.innerHTML = Cartela.potes(s.cores); }); J.ouvir(() => { pintar.hidden = !temMovel(); });
+  Estante.acoes.push({ nome: aba => aba === 'Mobiliar' && temMovel() ? 'Pintar um móvel' : '', faz: () => { if (!J.estado().pintando) J.modoPintar(); } }); }
+Estante.ligar({ J, FASE, MODO });
 </script>
 </body>
 </html>
