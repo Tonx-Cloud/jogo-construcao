@@ -305,7 +305,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     }
     const cache = {};
     // x: o que muda numa peça sem mudar a peça ('vao': escada com guarda-corpo no andar de cima; 'piso3_1': revestimento 3 numa peça de giro 1; '~azul+mel': cor do móvel)
-    const faz = (t, m, x) => { const V = (Pecas.VARIANTES || {})[t], o = new Obra(V ? est : Pecas.comAcabamento(est, m)), v = /^piso(\d+)_(\d)$/.exec(x); if (V) o.variante = V[m] || V[0]; if (x[0] === '~') Pecas.Tintas.pintar(o, t, m, x.slice(1)); if (v) Pecas.reveste(o, t, +v[1], +v[2]); else FORMAS[t](o); if (x === 'vao') Pecas.vaoEscada(o); return Pecas.enxuga(o.geos()); };
+    const faz = (t, m, x) => { const V = (Pecas.VARIANTES || {})[t], o = new Obra(V ? est : Pecas.comAcabamento(est, m)), v = /^piso(\d+)_(\d)$/.exec(x); if (V) o.variante = V[m] || V[0]; if (x[0] === '~') Pecas.Tintas.pintar(o, t, m, x.slice(1)); if (x[0] === '^') o.feitio = x; if (v) Pecas.reveste(o, t, +v[1], +v[2]); else FORMAS[t](o); if (x === 'vao') Pecas.vaoEscada(o); return Pecas.enxuga(o.geos()); };
     const geosDe = (t, m = 0, x = '') => cache[t + m + x] || (cache[t + m + x] = faz(t, m, x));
     const cacheLonge = {}, nomeLonge = p => p.t + (p.m || 0) + (p.x || '');
     const geosLonge = p => cacheLonge[nomeLonge(p)] || (cacheLonge[nomeLonge(p)] = (() => { Pecas.longe = true; try { return faz(p.t, p.m, p.x); } finally { Pecas.longe = false; } })());
@@ -337,6 +337,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     const ehTelhado = t => ehCobertura(t) || igual(t) === 'empena' || t === 'empenadomeio' || t === 'chamine';
 
     function feitio(p) {
+      if (Pecas.encosta && Pecas.encosta.usa(p.t)) return Pecas.encosta.feitio(p, tem, terraDe);
       if (p.rv) return `piso${p.rv}_${p.r % 4}`; if (p.c) return '~' + p.c;
       if (p.t !== 'escada' || naCelulaDe('m', p.i, p.k, p.l + 1)) return '';
       const [a, b] = p.r % 2 ? [0, 1] : [1, 0]; return [1, -1].some(s => naCelulaDe('c', p.i + s * a, p.k + s * b, p.l + 1)) ? 'vao' : '';
@@ -346,16 +347,28 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     function revestir(p) {
       const x = feitio(p); if (x === p.x) return; p.x = x; const g = montar(geosDe(p.t, p.m, x)); p.obj.remove(...p.obj.children); p.obj.add(...g.children); p.obj.userData.feitio = (p.obj.userData.feitio || 0) + 1;
     }
-    function revestirEscadas() { for (const p of mapa.values()) if (p.t === 'escada') revestir(p); }
+    function revestirVizinhas(q) { // escada pelo vão; frente e terra da colina pela altura do gramado em volta
+      const e = Pecas.encosta, colina = e && e.usa(q.t), perto = p => colina && e.usa(p.t) && Math.abs(p.i - q.i) <= e.LONGE && Math.abs(p.k - q.k) <= e.LONGE;
+      for (const p of mapa.values()) if (p.t === 'escada' || perto(p)) revestir(p); if (colina) for (const p of terras.values()) if (perto(p)) revestir(p);
+    }
+    // terra da colina: { 'i,k': blocos de meio andar }. Não é peça, não entra na lista nem na conta da casa
+    const terras = new Map(), terraDe = (i, k) => terras.get(`${i},${k}`)?.n || 0;
+    function aterrar(i, k, n) {
+      const c = `${i},${k}`; let p = terras.get(c); if ((p ? p.n : 0) === n) return false;
+      if (!n) { terras.delete(c); casa.remove(p.obj); } else if (p) p.n = n; else {
+        p = { t: 'terra', i, k, l: 0, r: 0, m: 0, n, x: '' }; terras.set(c, p); const g = p.obj = new T.Group(); g.position.set((i + 0.5) * S, nivelDo(i, k) * H, (k + 0.5) * S); g.userData.peca = p; g.userData.terra = true; casa.add(g);
+      }
+      revestirVizinhas(p); versao++; mudouSombra(); return true;
+    }
     function incluir(p, animar) {
       p.x = feitio(p); const g = montar(geosDe(p.t, p.m, p.x));
       g.position.copy(lugar(p)); g.rotation.y = p.r * Math.PI / 2; g.userData.peca = p;
       p.obj = g; mapa.set(chave(p), p); casa.add(g); versao++;
       if (ehTelhado(p.t)) g.visible = telhadoVisivel;
       if (animar && !semMovimento) p.nasceu = performance.now();
-      revestirEscadas(); mudouSombra();
+      revestirVizinhas(p); mudouSombra();
     }
-    function excluir(p) { abre.esquecer(p); mapa.delete(chave(p)); casa.remove(p.obj); versao++; revestirEscadas(); mudouSombra(); }
+    function excluir(p) { abre.esquecer(p); mapa.delete(chave(p)); casa.remove(p.obj); versao++; revestirVizinhas(p); mudouSombra(); }
 
     // peças que ficariam no ar se "fora" sumisse (parte da fundação e vai subindo)
     function soltasSem(fora) {
@@ -392,6 +405,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     const pisosDe = () => { const r = {}; for (const p of mapa.values()) if (p.rv) r[chave(p)] = p.rv; return r; };
     const pisosGuardados = () => { try { return JSON.parse(localStorage.getItem(GUARDA + ':pisos')) || {}; } catch { return {}; } };
     { const g = !est.salvar && guardada(); trocarCasa(g || est.casa || CASA, g ? pisosGuardados() : est.pisos, est.tintas); }
+    for (const [c, n] of Object.entries(est.terra || {})) aterrar(...c.split(',').map(Number), n);
     const semApoio = soltasSem(null).map(p => p.t);
 
     // ---------- fantasma ----------
@@ -579,7 +593,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
         marcar(null); procurar(!temPonteiro); mostrar(); avisar();
       },
       abre, soltar, assentar,
-      guia: (...a) => api_guia(...a), planta: c => api_planta(c), versao: () => versao, chave, mapa,
+      aterrar, guia: (...a) => api_guia(...a), planta: c => api_planta(c), versao: () => versao, chave, mapa,
       passa: (i, k, l, r) => fechado(tem, i, k, l, r) !== 3, // dá para atravessar essa borda? meia aberta conta
       motivo: p => foraDaArea(p) || faltaApoio(p, tem) || ocupado(p, tem),
       nivel: nivelDo, area: { ...AREA }, centro: CENTRO.clone(),
@@ -624,7 +638,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       // usado só para conferir o desempenho e as regras durante os testes
       medir() { return { chamadas: rend.info.render.calls, triangulos: rend.info.render.triangles, pecas: mapa.size, semApoio, pr: rend.getPixelRatio() }; },
       // ajudas = o que é só de construir e some no passeio e na capa: pontinhos, fantasma, guia e marca
-      _: { cam, rend, cena, mapa, naTela, ajudas: [malha, fantasma, guia, marca, caixa], get controles() { return controles; }, desenhar: () => rend.render(cena, cam) },
+      _: { cam, rend, cena, casa, mapa, terras, incluir, naTela, ajudas: [malha, fantasma, guia, marca, caixa], get controles() { return controles; }, desenhar: () => rend.render(cena, cam) },
     };
 
     // ---------- miniaturas ----------
