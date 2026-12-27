@@ -341,7 +341,6 @@
     const abrirLoja = () => { pintarLoja(); el('loja').showModal(); };
     document.querySelectorAll('[data-loja]').forEach(b => { b.onclick = abrirLoja; });
     el('materiais').onclick = e => { const b = e.target.closest('button'); if (b && Carteira.comprar(+b.dataset.m)) { som.compra(); pintarLoja(); el('comprou').textContent = `${Pecas.ACABAMENTOS[+b.dataset.m].nome} é seu. Já dá pra usar na construção livre.`; } };
-    el('fecharloja').onclick = () => el('loja').close();
     el('loja').addEventListener('close', () => { el('comprou').textContent = ''; if (P.fim && !el('fim').open) acabou(); });
 
     new ResizeObserver(medir).observe(campo); medir(); comecar(); requestAnimationFrame(quadro);
