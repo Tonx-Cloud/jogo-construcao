@@ -50,7 +50,7 @@
 
     // a peça de verdade, flutuando
     const peca = new T.Group(), inclina = new T.Group(); peca.add(inclina); peca.visible = false; cena.add(peca);
-    let vestida = '', cresce = 0, gira = 0, giraAlvo = 0, vel = new T.Vector3();
+    let pensaEm = 0, ocioso = 0, vestida = '', cresce = 0, gira = 0, giraAlvo = 0, vel = new T.Vector3();
 
     let agora = 0, rota = [], proximaIda = 0, passo = 0, forca = 0, empurra = -9, puxa = -9, acenaAte = 2.6, festaAte = -9, pisca = 0, pulso = 0, proximaGraca = 9, foco = null, focoAte = 0;
     raiz.position.set(1, 0, 9); raiz.rotation.y = 2.8;
@@ -82,8 +82,8 @@
       // entrega a pose da peça no ar para ela voar daqui até o lugar
       soltar() { const r = peca.visible && cresce > 0.3 ? { pos: peca.position.clone(), giro: gira } : null; empurra = agora; cresce = 0; return r; },
       tirou(p) { puxa = agora; foco = p.clone(); focoAte = agora + 1.6; },
-      festa() { festaAte = agora + 6; rota = []; },
-      acenar() { acenaAte = agora + 1.8; },
+      festa() { Som.efeito('fase'); setTimeout(() => Som.voz('conclusao', { forcar: true }), 1500); festaAte = agora + 6; rota = []; },
+      acenar() { acenaAte = agora + 1.8; Som.voz('animado'); },
       // alvo: { chave, montar, lugar, giro, centro } da peça na mão, ou null; mira: peça marcada para tirar
       quadro(t, alvo, mira) {
         const dt = limitar(t - agora, 0, 0.1); agora = t;
@@ -102,6 +102,8 @@
           centro.copy(peca.position).add(d.subVectors(alvo.centro, alvo.lugar));
         } else { cresce = 0; if (mexe) { peca.visible = false; vestida = ''; } }
 
+        Som.flutuar(alvo ? vel.length() : null);
+        if (alvo || mira || !ocioso) ocioso = t; if (!alvo) pensaEm = t + 9; else if (t > pensaEm) { pensaEm = t + 16 + Math.random() * 14; Som.voz('pensando'); }
         const ativo = alvo || mira, olhaPeca = ativo || t < focoAte;
         if (alvo) foco = centro; else if (mira) foco = mira;
         // ---------- andar ----------
@@ -117,14 +119,14 @@
           if (falta < 0.1) rota.shift();
           else { const vira = curto(Math.atan2(d.x, d.z) - raiz.rotation.y); raiz.rotation.y += limitar(vira, -9 * dt, 9 * dt); if (Math.abs(vira) < 1.1) raiz.position.addScaledVector(d.normalize(), Math.min(falta, 3 * dt)); andando = 1; }
         }
-        passo += dt * 11 * andando;
+        { const p = Math.floor(passo / Math.PI); passo += dt * 11 * andando; if (Math.floor(passo / Math.PI) !== p) Som.efeito('passo'); }
         // ---------- olhar ----------
         const festa = t < festaAte, acena = t < acenaAte && !ativo;
         if (festa || acena) olho.copy(cam.position); else if (olhaPeca && foco) olho.copy(foco); else olho.set(4, 1.4, 4);
         d.subVectors(olho, raiz.position); const vira = curto(Math.atan2(d.x, d.z) - raiz.rotation.y), sobe = Math.atan2(d.y - 1.3, Math.hypot(d.x, d.z));
         if (!andando && Math.abs(vira) > 0.3) raiz.rotation.y += limitar(vira, -4.5 * dt, 4.5 * dt);
         cabeca.rotation.y = suave(cabeca.rotation.y, limitar(vira, -1, 1), 8, dt); cabeca.rotation.x = suave(cabeca.rotation.x, limitar(-sobe, -0.6, 0.4), 8, dt);
-        if (!ativo && !festa && t > proximaGraca) { proximaGraca = t + 11 + Math.random() * 8; acenaAte = t + 1.8; }
+        if (!ativo && !festa && t > proximaGraca) { proximaGraca = t + 11 + Math.random() * 8; acenaAte = t + 1.8; if (Math.random() < 0.5) Som.voz(t - ocioso > 60 ? 'sono' : 'carinho'); }
         // ---------- mãos ----------
         forca = suave(forca, ativo ? 1 : 0, 7, dt);
         const e = (t - empurra) / 0.45, emp = e >= 0 && e < 1 ? Math.sin(e * Math.PI) : 0, u = (t - puxa) / 0.5, pux = u >= 0 && u < 1 ? Math.sin(u * Math.PI) : 0;

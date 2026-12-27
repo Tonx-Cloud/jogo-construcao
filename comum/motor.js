@@ -337,49 +337,52 @@
       return h ? h.object.parent.userData.peca : null;
     }
 
+    const pousou = p => { Som.efeito('encaixar', { material: Som.material(p.t, p.m) }); if (Math.random() < 0.22) Som.voz(['orgulho', 'animado', 'esforco'][Math.floor(Math.random() * 3)]); };
+    const naoDeu = () => { Som.efeito('naocabe'); if (Math.random() < 0.4) Som.voz('irritado'); };
     const api = {
       est, PECAS, CATEGORIAS, toque, estado,
       ouvir(f) { ouvintes.push(f); f(estado()); },
       escolher(t) {
-        tirando = false; marcar(null); escolhida = escolhida === t ? null : t;
+        tirando = false; marcar(null); escolhida = escolhida === t ? null : t; Som.efeito(escolhida ? 'pegar' : 'toque');
         const sugerir = !temPonteiro || toque;
         if (sugerir) { ponteiro.copy(centroLivre()); if (niveis(t)[0] < 0 || BASES.includes(t) || t === 'degrau') ponteiro.y -= 0.24; }
         procurar(sugerir); mostrar(); avisar();
       },
       cancelar() { escolhida = null; prev = null; tirando = false; marcar(null); mostrar(); avisar(); },
       apontar(p) { if (escolhida !== p.t) return; giro = p.r; prev = avaliar({ ...p }); mostrar(); avisar(); return prev.motivo; },
-      girar() { if (!escolhida) return; giro = (giro + 1) % 4; procurar(!temPonteiro); mostrar(); avisar(); },
+      girar() { if (!escolhida) return; giro = (giro + 1) % 4; Som.efeito('girar'); procurar(!temPonteiro); mostrar(); avisar(); },
       colocar() {
         if (tirando) return api.tirarMarcada();
-        if (!escolhida || !prev || !prev.ok) return avisar({ tremer: true });
+        if (!escolhida || !prev || !prev.ok) { naoDeu(); return avisar({ tremer: true }); }
         const p = { t: prev.t, i: prev.i, k: prev.k, l: prev.l, r: prev.r, m: prev.m }, antiga = tem(chave(p));
         if (antiga) { p.r = antiga.r; excluir(antiga); }
         const voo = semMovimento ? null : api.mestre.soltar();
-        incluir(p, true); if (voo) p.voo = voo; historico.push({ pos: p, antiga }); api.cao.colocou(alvo(p)); const salvou = guardar();
+        incluir(p, true); if (voo) p.voo = voo; else pousou(p); historico.push({ pos: p, antiga }); api.cao.colocou(alvo(p)); const salvou = guardar();
         procurar(!temPonteiro); mostrar(); avisar(salvou ? {} : { erro: 'Peça colocada, mas este navegador não deixou salvar.' });
       },
       modoTirar() { const v = !tirando; escolhida = null; prev = null; tirando = v; marcar(null); mostrar(); avisar(); },
       tirarMarcada() {
-        if (!marcada) return avisar({ tremer: true });
+        if (!marcada) { naoDeu(); return avisar({ tremer: true }); }
         const soltas = soltasSem(marcada);
+        if (soltas.length) naoDeu();
         if (soltas.length) return avisar({ tremer: true, erro: `Tem peça apoiada aqui (${PECAS[soltas[0].t].toLowerCase()}). Tire essa primeiro.` });
-        const p = marcada; api.cao.tirou(alvo(p)); api.mestre.tirou(alvo(p)); excluir(p); if (!semMovimento) { p.obj.visible = true; casa.add(p.obj); saindo.push([p.obj, performance.now()]); } historico.push({ tirou: p }); guardar(); marcar(null); avisar();
+        const p = marcada; Som.efeito('tirar', { material: Som.material(p.t, p.m) }); api.cao.tirou(alvo(p)); api.mestre.tirou(alvo(p)); excluir(p); if (!semMovimento) { p.obj.visible = true; casa.add(p.obj); saindo.push([p.obj, performance.now()]); } historico.push({ tirou: p }); guardar(); marcar(null); avisar();
       },
       desfazer() {
-        const h = historico.pop(); if (!h) return;
+        const h = historico.pop(); if (!h) return; Som.efeito('desfazer');
         if (h.trocou) trocarCasa(h.trocou); else if (h.pos) { excluir(h.pos); if (h.antiga) incluir(h.antiga, true); } else incluir(h.tirou, true);
         guardar();
         marcar(null); procurar(!temPonteiro); mostrar(); avisar();
       },
       guia: (...a) => api_guia(...a), planta: c => api_planta(c), versao: () => versao, chave, mapa,
       motivo: p => faltaApoio(p, tem) || ocupado(p, tem),
-      acabar(m) { acabamento = m; if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
+      acabar(m) { acabamento = m; Som.efeito('toque'); if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
       recomecar(vazio) {
         historico.push({ trocou: lista() }); trocarCasa(vazio ? [] : CASA); guardar();
         api.cancelar();
       },
       telhado() {
-        telhadoVisivel = !telhadoVisivel;
+        telhadoVisivel = !telhadoVisivel; Som.efeito(telhadoVisivel ? 'fechar' : 'abrir');
         for (const p of mapa.values()) if (ehTelhado(p.t)) p.obj.visible = telhadoVisivel;
         mudouSombra(); avisar();
       },
@@ -499,7 +502,7 @@
       } else if (escolhida) {
         procurar(); mostrar(); avisar();
         if (mouse) api.colocar();
-      } else { ray.setFromCamera(ponteiro, cam); if (ray.intersectObject(cao.grupo, true).length) cao.carinho(); else if (ray.intersectObject(mestre.grupo, true).length) mestre.acenar(); }
+      } else { ray.setFromCamera(ponteiro, cam); if (ray.intersectObject(cao.grupo, true).length) { cao.carinho(); Som.voz('carinho'); } else if (ray.intersectObject(mestre.grupo, true).length) mestre.acenar(); }
     });
     addEventListener('keydown', e => {
       if (e.key === 'r' || e.key === 'R') { if (!e.ctrlKey) api.girar(); }
@@ -529,7 +532,7 @@
       for (const p of mapa.values()) if (p.nasceu && p.voo) { // desce da mão do marceneiro até o encaixe
         const x = Math.max(0, Math.min(1, (agora - p.nasceu) / 300)), q = x * x * (3 - 2 * x), fim = p.r * Math.PI / 2, volta = Math.atan2(Math.sin(p.voo.giro - fim), Math.cos(p.voo.giro - fim));
         p.obj.position.lerpVectors(p.voo.pos, lugar(p), q); p.obj.rotation.y = fim + volta * (1 - q);
-        if (x === 1) { p.voo = null; p.nasceu = agora; p.pouso = true; }
+        if (x === 1) { p.voo = null; p.nasceu = agora; p.pouso = true; pousou(p); }
         mudouSombra();
       } else if (p.nasceu && p.pouso) { // assenta com um amassadinho
         const x = Math.min(1, (agora - p.nasceu) / 220), a = Math.sin(x * Math.PI) * 0.09; p.obj.scale.set(1 + a, 1 - a, 1 + a);

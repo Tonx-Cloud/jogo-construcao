@@ -71,6 +71,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 #cartas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}#cartas button{position:relative;border-radius:14px;overflow:hidden;min-height:128px;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;background-size:cover;background-position:center;font-size:15px}#cartas span{background:#1f1942d9;padding:7px 10px;line-height:1.2}#cartas small{display:block;font-size:12.5px;opacity:.9}#cartas button:disabled{filter:grayscale(.75) brightness(.6)}
 #cores{width:min(520px,94vw)}#amostras{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}#amostras button{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:#46397c;font-size:14.5px;text-align:left}#amostras i{display:flex;width:100%;height:44px;border-radius:8px;overflow:hidden}#amostras b{flex:1}#amostras [aria-pressed=true]{outline:3px solid var(--lume)}
 #verprojeto{position:fixed;left:20px;top:calc(68px + env(safe-area-inset-top));display:flex;align-items:center;gap:7px;min-height:46px;padding:4px 15px;border-radius:14px;background:var(--lume);color:var(--noite);font-size:16px}#verprojeto[hidden]{display:none}
+.vol{display:flex;align-items:center;gap:12px;margin-top:8px;min-height:44px}.vol input{flex:1;min-width:0;accent-color:var(--lume)}
 .confete{position:fixed;top:-20px;width:11px;height:15px;border-radius:3px;pointer-events:none;z-index:9;animation:cai 3s linear forwards}@keyframes cai{to{transform:translateY(110vh) rotate(720deg)}}
 #fps{position:fixed;left:20px;top:calc(122px + env(safe-area-inset-top));background:var(--noite);border-radius:10px;padding:5px 11px;font-size:15px}
 .volta{top:calc(18px + env(safe-area-inset-top))}.ferramentas{top:calc(18px + env(safe-area-inset-top))}
@@ -121,6 +122,8 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
   <button type="button" data-m="vazio">Terreno vazio</button>
   <button type="button" data-m="pronta">Voltar à casa pronta</button>
   <button type="button" data-m="som"></button>
+  <label class="vol">Música<input type="range" id="vol-musica" min="0" max="100"></label>
+  <label class="vol">Efeitos e vozes<input type="range" id="vol-efeitos" min="0" max="100"></label>
   <button type="button" data-m="fps">Mostrar desempenho</button>
   <button type="button" data-m="fechar" class="ok">Fechar</button>
 </dialog>
@@ -132,6 +135,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/paletas.js"></script>
 <script src="comum/mapas.js"></script>
 <script src="comum/fases.js"></script>
+<script src="comum/som.js"></script>
 <script src="comum/cachorro.js"></script>
 <script src="comum/marceneiro.js"></script>
 <script src="comum/carteira.js"></script>
@@ -148,6 +152,10 @@ const CORES = 'jogo-construcao:paleta'; let cores = ''; try { cores = localStora
 const base = Pecas.comPaleta(estilo, FASE ? FASE.paleta : cores);
 try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: [], guarda: `jogo-construcao:fase:${NF + 1}` } : LUGAR ? { ...Pecas.comMapa(base, LUGAR), casa: [], guarda: `jogo-construcao:livre:${LUGAR.id}` } : base); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
 Motor.ligarInterface(J);
+const musicaDaqui = FASE ? FASE.mapa.id : 'campo';
+Som.musica(musicaDaqui);
+for (const d of document.querySelectorAll('dialog')) new MutationObserver(() => { if (d.id !== 'venceu') Som.efeito(d.open ? 'abrir' : 'fechar'); if (d.id === 'fases') Som.musica(d.open ? 'menu' : musicaDaqui); }).observe(d, { attributes: true, attributeFilter: ['open'] });
+new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.contains('aberto') ? 'abrir' : 'fechar')).observe(document.getElementById('veu'), { attributes: true, attributeFilter: ['class'] });
 
 // menu, instalação e medidor
 (function () {
@@ -192,7 +200,7 @@ Motor.ligarInterface(J);
   if (!FASE && !/livre/.test(location.search)) mostrarFases();
   if (FASE) {
     const tela = el('retrato'), todas = FASE.etapas.flatMap(e => e.pecas), dlg = el('projeto'), esperadas = new Map(todas.map(p => [J.chave(p), p]));
-    let girado = 0.62, porDentro = false, guia = false, versao = -1, estado = null, venceu = false;
+    let girado = 0.62, porDentro = false, guia = false, versao = -1, estado = null, venceu = false, prontas = -1;
     document.querySelector('#menu b').textContent = `Fase ${NF + 1}`;
     $('pronta').hidden = true; $('vazio').textContent = 'Limpar o terreno'; el('verprojeto').hidden = false;
     dlg.querySelector('h2').textContent = FASE.nome; el('onde').textContent = `${FASE.mapa.nome}. Construa uma casa igual a esta, em cima do contorno riscado no chão.`;
@@ -212,6 +220,7 @@ Motor.ligarInterface(J);
       estado = Fases.comparar(FASE, J.mapa, J.chave); el('placar').textContent = `${estado.certas} de ${estado.total}`;
       const atual = estado.etapas.find(e => e.faltam.length);
       J.guia(guia && atual ? atual.faltam : [], guia ? estado.erradas : [], guia ? p => { const q = esperadas.get(J.chave(p)); return !!q && Fases.igual(q, p); } : null);
+      const n = estado.etapas.filter(e => !e.faltam.length).length; if (prontas >= 0 && n > prontas && !estado.pronta) { Som.efeito('etapa'); setTimeout(() => Som.voz('orgulho'), 700); } prontas = n;
       if (dlg.open) lista();
       if (estado.pronta && !venceu) {
         venceu = true; J.cancelar(); J.cao.festa(); J.mestre.festa();
@@ -235,9 +244,9 @@ Motor.ligarInterface(J);
   }
   $('vazio').onclick = () => { J.recomecar(true); caixa.close(); };
   $('pronta').onclick = () => { J.recomecar(false); caixa.close(); };
-  const MUDO = 'jogo-construcao:mudo', pinta = () => { $('som').textContent = J.cao.comSom ? 'Latido: ligado' : 'Latido: desligado'; };
-  try { J.cao.comSom = !localStorage.getItem(MUDO); } catch {}
-  $('som').onclick = () => { J.cao.comSom = !J.cao.comSom; pinta(); try { J.cao.comSom ? localStorage.removeItem(MUDO) : localStorage.setItem(MUDO, 1); } catch {} };
+  const pinta = () => { $('som').textContent = Som.mudo() ? 'Som: desligado' : 'Som: ligado'; for (const k of ['musica', 'efeitos']) el('vol-' + k).value = Som.volume()[k] * 100; };
+  $('som').onclick = () => { Som.mudo(!Som.mudo()); pinta(); };
+  for (const k of ['musica', 'efeitos']) el('vol-' + k).oninput = e => Som.volume({ [k]: e.target.value / 100 });
   pinta();
   $('fechar').onclick = () => caixa.close();
   $('fps').onclick = () => {

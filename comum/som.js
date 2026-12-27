@@ -1,6 +1,6 @@
 // Todo o som do jogo, sintetizado na hora: efeitos, voz do marceneiro (só murmúrios), latido e música.
 (function () {
-  const MUDO = 'jogo-construcao:mudo', VOL = 'jogo-construcao:volume', TETO = 0.84;
+  const MUDO = 'jogo-construcao:semsom', VOL = 'jogo-construcao:volume', TETO = 0.84;
   const limitar = (v, a, b) => Math.max(a, Math.min(b, v)), hz = m => 440 * Math.pow(2, (m - 69) / 12);
   let sorte = Math.random; // trocada por uma fixa nas medições
   const entre = (a, b) => a + (b - a) * sorte(), um = l => l[Math.floor(sorte() * l.length)];

@@ -12,18 +12,6 @@
     const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthTest: false, toneMapped: false })); s.visible = false; s.renderOrder = 9; return s;
   }
 
-  // latido feito na hora, sem arquivo de som
-  let audio = null;
-  for (const e of ['pointerdown', 'pointerup']) addEventListener(e, () => { if (!audio && window.AudioContext) audio = new AudioContext(); if (audio?.state === 'suspended') audio.resume(); }); // no celular só o pointerup libera o som
-  function som() {
-    if (!audio || audio.state !== 'running') return;
-    const t = audio.currentTime, o = audio.createOscillator(), f = audio.createBiquadFilter(), g = audio.createGain();
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(420, t); o.frequency.linearRampToValueAtTime(760, t + 0.03); o.frequency.exponentialRampToValueAtTime(260, t + 0.15);
-    f.type = 'bandpass'; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(1500, t + 0.04); f.frequency.linearRampToValueAtTime(600, t + 0.15); f.Q.value = 1.6;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
-    o.connect(f).connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.18);
-  }
-
   // por onde dá para andar: grama livre, dentro da área, sem nada construído
   Pecas.caminhos = function (tem, obstaculos, lista, molhado = () => false) {
     const P = Pecas.PAISAGEM, fixos = new Set((lista || [...obstaculos, ...P.arvores, ...P.moitas, ...P.pedras]).map(([x, z]) => `${Math.floor(x / S)},${Math.floor(z / S)}`));
@@ -87,7 +75,7 @@
       comSom: true,
       colocou(p) { foco = p.clone(); focoAte = agora + 7; ultimaAcao = agora; pulo = agora; if (Math.random() < 0.3) latir(1); },
       festa() { ultimaAcao = agora; amorEm = agora; giraAte = agora + 1.5; rota = []; latir(3); },
-      tirou(p) { foco = p.clone(); focoAte = agora + 5; ultimaAcao = agora; },
+      tirou(p) { if (Math.random() < 0.2) Som.latido('chorinho'); foco = p.clone(); focoAte = agora + 5; ultimaAcao = agora; },
       carinho() { ultimaAcao = agora; amorEm = agora; pulo = agora; rota = []; latir(2); },
       estado: () => ({ pos: raiz.position.toArray().map(v => +v.toFixed(2)), rota: rota.length, livre: livre(...celula(raiz.position)), latidos: latidos.length, deitado: +deit.toFixed(2), sentado: +sent.toFixed(2) }),
       quadro(t, mira) { // mira = onde está a peça que o jogador tem na mão
@@ -121,7 +109,7 @@
         cabeca.rotation.y = suave(cabeca.rotation.y, dorme || andando ? 0 : limitar(vira, -1, 1), 8, dt);
         const lat = latidos.find(l => t >= l && t < l + 0.2), forca = lat ? Math.sin((t - lat) / 0.2 * Math.PI) : 0;
         if (latidos.length && t >= latidos[0] + 0.2) latidos.shift();
-        if (lat && lat !== balaoEm) { balaoEm = lat; if (this.comSom) som(); }
+        if (lat && lat !== balaoEm) { balaoEm = lat; if (this.comSom) Som.latido(t < giraAte ? 'feliz' : 'curto'); }
         const pende = atento && !andando && t > olhaCam ? Math.sin(t * 0.8) > 0.55 ? 0.3 : 0 : 0;
         cabeca.rotation.z = suave(cabeca.rotation.z, pende, 6, dt); // inclina a cabeça, curioso
         cabeca.rotation.x = -tronco.rotation.x - (dorme || andando ? 0 : limitar(sobe, -0.4, 0.6)) - forca * 0.3 + deit * 0.25;

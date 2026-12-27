@@ -153,28 +153,15 @@
     return fotos;
   };
 
-  // ---------- sons feitos na hora ----------
+  // ---------- sons ----------
   function criarSom() {
-    const MUDO = 'jogo-construcao:mudo'; let audio = null, ligado = true;
-    try { ligado = !localStorage.getItem(MUDO); } catch { /* sem armazenamento, fica ligado */ }
-    const acorda = () => { if (!audio && window.AudioContext) audio = new AudioContext(); if (audio?.state === 'suspended') audio.resume(); };
-    // no toque, o navegador só libera áudio quando o dedo sobe
-    for (const ev of ['pointerdown', 'pointerup', 'keydown']) addEventListener(ev, acorda);
-    const nota = (f, dt = 0, dur = 0.22, vol = 0.11, tipo = 'triangle', ate = f) => {
-      if (!ligado || !audio || audio.state !== 'running') return;
-      const t = audio.currentTime + dt, o = audio.createOscillator(), g = audio.createGain();
-      o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(ate, t + dur);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur + 0.02);
-    };
-    const penta = [0, 2, 4, 7, 9], tom = i => 262 * 2 ** ((penta[i % 5] + 12 * Math.floor(i / 5)) / 12);
+    Som.musica('merge');
     return {
-      ligado: () => ligado,
-      troca() { ligado = !ligado; try { ligado ? localStorage.removeItem(MUDO) : localStorage.setItem(MUDO, 1); } catch { /* vale só até fechar */ } return ligado; },
-      bateu: n => nota(190 - n * 12, 0, 0.09, 0.07, 'sine', 90 - n * 4),
-      juntou(n, seguidas) { const i = Math.min(12, n + seguidas); nota(tom(i), 0, 0.2); nota(tom(i + 2), 0.05, 0.3, 0.09); if (n > 5) nota(tom(i) / 4, 0, 0.35, 0.16, 'sine'); },
-      entrega: () => [4, 6, 8, 10].forEach((i, k) => nota(tom(i), k * 0.07, 0.26, 0.09)),
-      compra: () => [2, 5, 7, 10, 12].forEach((i, k) => nota(tom(i), k * 0.08, 0.35, 0.09)),
+      ligado: () => !Som.mudo(), troca: () => !Som.mudo(!Som.mudo()),
+      bateu: () => Som.efeito('encaixar', { material: 'madeira', volume: 0.35 }),
+      juntou: (n, seguidas) => Som.efeito('juntar', { nivel: Math.min(14, n + 1 + seguidas) }),
+      entrega: () => { Som.efeito('moeda', { n: 4 }); Som.voz('animado'); },
+      compra: () => { Som.efeito('comprar'); Som.voz('orgulho'); },
     };
   }
 
