@@ -116,6 +116,25 @@
     extra: a => { const f = Pecas.CENARIO2.vapor(a.cena, Array.from({ length: 16 }, (_, j) => { const [x, z] = polar(j * 22.5, 34 + (j % 3) * 9); return [x + 4, -10, z + 4]; }), 15, '#ffffff', 3, 0.5); return f; },
   };
 
+  M.observatorio = {
+    ombro: 6, fundo: -15, neve: 12, pedraDe: 0.7, estrelas: 1300, via: true, astro: { a: 218, alto: 17, tam: 2.4, cor: '#f0f2ff', halo: 0.45 }, bruma: '#6c5ca4', brumaSol: '#b884b4', neblina: [30, 110, 18], sombra: '#1c1c48',
+    perfil: (x, z, r) => mix(0, -15, pr(15, 34, r)) + onda(x, z, 14, 7) * pr(16, 32, r) + 15 * Math.exp(-((x + 13.5) ** 2 + (z + 31) ** 2) / 90) * pr(15, 20, r), picos: [...fila(9, 190, 94, 44, 38), { a: 204, d: 66, r: 30, h: 26 }, { a: 290, d: 68, r: 30, h: 24 }],
+    cor: { chao: '#5c6494', chao2: '#6c74a4', longe: '#5058a0', rocha: '#5a5894', rocha2: '#46437c', neve: '#c4ccf8' }, toques: ['#7c88b8', '#48507c'],
+    plantas: [{ t: 'pinheiro', n: 170, r: [16, 80], s: [0.9, 1.7], cor: ['#5c74a4', '#4c6494', '#6c80b0'], mata: 0.42, ladeira: 1.1, chao: 1.4 }, PEDRA(44, ['#8a8cb8', '#7476a4']), CAPIM(260, ['#8c98c8', '#7480b4'], [11, 30])],
+    lagos: [{ x: polar(238, 50)[0], z: polar(238, 50)[1], r: 13, y: -14.4 }], agua: { raso: '#8c9ce0', fundo: '#3c4490', brilho: '#f0f2ff', forca: 0.7 }, fica: { 4: 0.5 },
+    nuvens: { n: 8, y: 10, dy: 16, s: 24, cor: '#8c7cc0', base: '#4c4488', op: 0.6 }, vida: { passaros: false, folhas: false, borboletas: false }, extra,
+  };
+
+  // ponta de terra: falésia em toda a volta e o mar lá embaixo; os rochedos do fundo já nascem com a base na altura certa
+  M.penhasco = {
+    pisoProprio: true, R0: 13.9, beira: degrau('penhasco'), ombro: 3, oceano: true, yMar: -10.5, fundo: -13, praia: 0.6, pedraDe: 1.1, bruma: '#ecc0ac', brumaSol: '#ffd09c', neblina: [42, 130, 40], sombra: '#5a5470', perfil: () => -13,
+    picos: [[262, 84, 24, 23], [246, 96, 30, 26], [276, 100, 26, 24], [214, 92, 24, 22], [300, 88, 18, 20], [186, 84, 14, 18], [330, 96, 20, 21], [20, 104, 18, 19]].map(([a, d, r, h]) => ({ a, d, r, h, mesa: true, ilha: true, y0: -13 })),
+    cor: { chao: '#a0bc68', chao2: '#b4c878', longe: '#98b46c', rocha: '#dccab6', rocha2: '#b8a4a4', areia: '#ecdcc4' }, agua: { raso: '#8cdcdc', fundo: '#3c7cac', brilho: '#ffe8cc', forca: 0.6 },
+    plantas: [{ t: 'copa', n: 60, r: [60, 104], s: [1.1, 1.8], cor: ['#8cac64', '#7a9c60'], baixo: 4 }], fica: { 0: 13, 1: 13, 2: 13, 3: 13, 5: 13 },
+    nuvens: { n: 11, y: 8, dy: 30, s: 26, cor: '#fff0e4', base: '#dca8ac' }, extra,
+    vida: { passaros: { cor: '#ffffff', ponta: '#a8a4c0', n: 11, bate: 7 }, folhas: false, borboletas: false },
+  };
+
   // a cidade continua: quarteirões até onde a vista alcança, com praça do lado de quem olha
   const r2 = Math.hypot, PREDIOS = []; for (let i = -9; i <= 9; i++) for (let j = -9; j <= 9; j++) {
     const x = i * 7.4 + (acaso(i, j + 80) - 0.5), z = j * 7.4 + (acaso(j, i + 90) - 0.5), r = Math.hypot(x, z); if (r > 66 || r < 27 || (r < 50 && lado(x, z, 58, 38) > 0.4) || (r < 34 && (z < -14 && Math.abs(x) < 19 || x < -12 && Math.abs(z) < 16))) continue;

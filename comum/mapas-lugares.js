@@ -5,7 +5,7 @@
   let W = null; const parado = () => {}, coletando = () => !!window.Cenario && Cenario.coletando;
   const nuvens = (...a) => W ? [] : C.nuvens(...a), caindo = (...a) => W ? parado : C.caindo(...a);
   const longe = (cena, est, l) => { if (!W) return C.longe(cena, est, l); const f = l.map((q, j) => [q, (W.fica || {})[j]]).filter(q => q[1] !== undefined); return C.longe(cena, est, f.map(q => q[0])).map((g, j) => { g.position.y += W.altura(f[j][0][0], f[j][0][1]) + f[j][1]; return g; }); };
-  function proprio(m, mundo, cena, est, altura) { const mar = C.mar; W = { ...mundo, altura }; C.mar = () => parado; let gs; try { gs = m.ambiente(cena, est) || []; } finally { W = null; C.mar = mar; } const v = new T.Vector2(); return (t, cam) => { m.vivo(t); v.set(cam.position.x - CX, cam.position.z - CZ).normalize(); for (const g of gs) g.visible = g.userData.lado.dot(v) < 0.25; }; }
+  function proprio(m, mundo, cena, est, altura) { const mar = C.mar, estrelas = C.estrelas; C.estrelas = parado; W = { ...mundo, altura }; C.mar = () => parado; let gs; try { gs = m.ambiente(cena, est) || []; } finally { W = null; C.mar = mar; C.estrelas = estrelas; } const v = new T.Vector2(); return (t, cam) => { m.vivo(t); v.set(cam.position.x - CX, cam.position.z - CZ).normalize(); for (const g of gs) g.visible = g.userData.lado.dot(v) < 0.25; }; }
 
   // ---------- terreno em degraus ----------
   const naBeira = (x, z) => Math.hypot(x - CX, z - CZ) > RAIO - 0.32;
