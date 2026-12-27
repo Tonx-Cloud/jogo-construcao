@@ -8,6 +8,7 @@
   const rampa = (u, r = 0.18) => { const v = 1 / (1 - r); return u < r ? v * u * u / (2 * r) : u > 1 - r ? 1 - v * (1 - u) * (1 - u) / (2 * r) : v * (u - r / 2); }; // arranca e freia, com giro constante no meio
   const respira = () => new Promise(r => { const m = new MessageChannel(); m.port1.onmessage = r; m.port2.postMessage(0); });
   const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const areaDe = J => J.area || { i0: -2, i1: 5, k0: -2, k1: 5 }, meioDe = a => [(a.i0 + a.i1 + 1) * S / 2, (a.k0 + a.k1 + 1) * S / 2], tamanhoDe = a => Math.max(1, Math.hypot(a.i1 - a.i0 + 1, a.k1 - a.k0 + 1) / Math.hypot(8, 8)); // o terreno cresce em alguns mapas
   let atual = null;
 
   // ---------- lente conforme o formato da tela: em pé o ângulo de cima a baixo cresce para a casa caber de lado ----------
@@ -19,8 +20,8 @@
 
   // ---------- grade da obra: em cada cubinho de 25 cm, qual peça está ali ----------
   function mapear(J) {
-    const N = 112, NY = 72, C = 0.25, X0 = -10, Y0 = -1, grade = new Uint16Array(N * N * NY), pecas = [null], ids = new Map(), moldes = new Map();
-    const cel = (x, y, z) => { const a = Math.floor((x - X0) / C), b = Math.floor((y - Y0) / C), d = Math.floor((z - X0) / C); return a < 0 || b < 0 || d < 0 || a >= N || d >= N || b >= NY ? -1 : a + N * (d + N * b); };
+    const A = areaDe(J), C = 0.25, X0 = A.i0 * S - 6, Z0 = A.k0 * S - 6, Y0 = -1, N = ((A.i1 - A.i0 + 1) * S + 12) / C, NZ = ((A.k1 - A.k0 + 1) * S + 12) / C, NY = 72, grade = new Uint16Array(N * NZ * NY), pecas = [null], ids = new Map(), moldes = new Map();
+    const cel = (x, y, z) => { const a = Math.floor((x - X0) / C), b = Math.floor((y - Y0) / C), d = Math.floor((z - Z0) / C); return a < 0 || b < 0 || d < 0 || a >= N || d >= NZ || b >= NY ? -1 : a + N * (d + N * b); };
     function molde(geo) { // pontos da superfície da peça, uma vez por formato
       if (moldes.has(geo.uuid)) return moldes.get(geo.uuid);
       const p = geo.attributes.position, ix = geo.index, n = ix ? ix.count : p.count, viu = new Set(), out = [], v = [0, 1, 2].map(() => new T.Vector3());
@@ -83,13 +84,14 @@
 
   // quartos: pisos cobertos ligados entre si sem parede no meio, só os que têm móveis
   function quartos(J) {
-    const tem = c => J.mapa.get(c), chao = (i, k, l) => { const q = tem(`c,${i},${k},${l}`); return q && q.t !== 'degrau'; }, teto = (i, k, l) => tem(`c,${i},${k},${l + 1}`) || tem(`t,${i},${k},${l + 1}`), viu = new Set(), out = [];
-    for (let l = 0; l < 5; l++) for (let i = -2; i <= 5; i++) for (let k = -2; k <= 5; k++) {
+    const A = areaDe(J), um = c => J.mapa.get(c), tem = c => um(c) || um(c + ',a') || um(c + ',b'), inteira = c => um(c) || (um(c + ',a') && um(c + ',b')), chao = (i, k, l) => { const q = tem(`c,${i},${k},${l}`); return q && q.t !== 'degrau'; }, teto = (i, k, l) => tem(`c,${i},${k},${l + 1}`) || tem(`t,${i},${k},${l + 1}`), viu = new Set(), out = [];
+    for (let l = 0; l < 5; l++) for (let i = A.i0; i <= A.i1; i++) for (let k = A.k0; k <= A.k1; k++) {
       if (viu.has([i, k, l] + '') || !chao(i, k, l) || !teto(i, k, l)) continue; const fila = [[i, k]], cel = []; viu.add([i, k, l] + '');
-      while (fila.length) { const [a, b] = fila.pop(); cel.push([a, b]); [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([x, z], r) => { const c = [a + x, b + z, l] + ''; if (viu.has(c) || !chao(a + x, b + z, l) || !teto(a + x, b + z, l) || tem(J.chave({ t: 'parede', i: a, k: b, l, r }))) return; viu.add(c); fila.push([a + x, b + z]); }); }
-      const moveis = cel.map(([a, b]) => tem(`m,${a},${b},${l}`)).filter(Boolean); if (moveis.length) out.push({ l, cel, moveis });
+      while (fila.length) { const [a, b] = fila.pop(); cel.push([a, b]); [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([x, z], r) => { const c = [a + x, b + z, l] + ''; if (viu.has(c) || !chao(a + x, b + z, l) || !teto(a + x, b + z, l) || inteira(J.chave({ t: 'parede', i: a, k: b, l, r }))) return; viu.add(c); fila.push([a + x, b + z]); }); }
+      const moveis = cel.flatMap(([a, b]) => ['', ',a', ',b'].map(x => um(`m,${a},${b},${l}${x}`))).filter(Boolean); if (moveis.length) out.push({ l, cel, moveis });
     }
-    return out.sort((a, b) => a.l - b.l || a.cel[0][0] - b.cel[0][0]);
+    // numa vila inteira entram só os oito mais mobiliados, senão o passeio não acaba
+    return out.sort((a, b) => b.moveis.length - a.moveis.length).slice(0, 8).sort((a, b) => a.l - b.l || a.cel[0][0] - b.cel[0][0]);
   }
 
   // ---------- céu: no jogo ele é o fundo da página, então fusão e gravação precisam pintar o mesmo degradê ----------
@@ -150,10 +152,11 @@
 
     const M = mapear(J), { arvores, desfaz } = separarArvores(J), P = [...J.mapa.values()]; sombra();
     let L = lentes(cam.aspect);
+    const area = areaDe(J), meio = meioDe(area), escala = tamanhoDe(area);
     const caixaDe = ps => { const x = ps.map(p => (p.i + 0.5) * S), z = ps.map(p => (p.k + 0.5) * S), m = v => (Math.min(...v) + Math.max(...v)) / 2; return { mx: m(x), mz: m(z), R: Math.max(4, Math.hypot(Math.max(...x) - Math.min(...x) + 2, Math.max(...z) - Math.min(...z) + 2) / 2) }; };
-    const casa = P.filter(p => p.l >= 0), caixa = P.length ? { ...caixaDe(casa.length ? casa : P), topo: CHAO + H * (1 + Math.max(0, ...P.map(p => p.l))) } : { mx: 4, mz: 4, R: 7, topo: 2 };
+    const casa = P.filter(p => p.l >= 0), caixa = P.length ? { ...caixaDe(casa.length ? casa : P), topo: CHAO + H * (1 + Math.max(0, ...P.map(p => p.l))) } : { mx: meio[0], mz: meio[1], R: 7 * escala, topo: 2 };
     const base = q => { const sa = Math.sin(q.az), ca = Math.cos(q.az), se = Math.sin(q.el), ce = Math.cos(q.el); return { o: [q.x + sa * ce * q.d, q.y + se * q.d, q.z + ca * ce * q.d], f: [-sa * ce, -se, -ca * ce], r: [ca, 0, -sa], u: [-sa * se, ce, -ca * se], t: Math.tan(L.fora * G / 2), asp: L.asp }; };
-    const longe = (R, topo, el) => entre(Math.max(R * (L.asp >= 1 ? 1.12 : 0.92) / Math.sin(L.meiaFora), (R * Math.sin(el) + topo * 0.5 * Math.cos(el)) / Math.tan(L.fora * G / 2) * 1.12), 11, L.asp >= 1 ? 28 : 50);
+    const longe = (R, topo, el) => entre(Math.max(R * (L.asp >= 1 ? 1.12 : 0.92) / Math.sin(L.meiaFora), (R * Math.sin(el) + topo * 0.5 * Math.cos(el)) / Math.tan(L.fora * G / 2) * 1.12), 11, (L.asp >= 1 ? 28 : 50) * escala);
     const atrapalha = (a, b, foco) => { // árvore colada na lente ou entre ela e a casa
       const vx = a.c.x - b.o[0], vy = a.c.y - b.o[1], vz = a.c.z - b.o[2]; if (Math.hypot(vx, vy, vz) < a.r + 1) return true;
       const prof = vx * b.f[0] + vy * b.f[1] + vz * b.f[2]; if (prof < 0 || prof > foco * 0.8) return false;
@@ -287,11 +290,11 @@
   // retrato da construção na paisagem, para a capa da galeria: desenha e devolve a câmera no mesmo instante, sem piscar
   function capa(J, w = 400, h = 260) {
     if (atual) return null; const { cam, rend, cena } = J._, tela = rend.domElement, P = [...J.mapa.values()], casa = P.filter(p => p.l >= 0), lista = casa.length ? casa : P, c = document.createElement('canvas'); c.width = w; c.height = h;
-    const x = lista.map(p => (p.i + 0.5) * S), z = lista.map(p => (p.k + 0.5) * S), m = v => v.length ? (Math.min(...v) + Math.max(...v)) / 2 : 4, R = lista.length ? Math.max(4, Math.hypot(Math.max(...x) - Math.min(...x) + 2, Math.max(...z) - Math.min(...z) + 2) / 2) : 8, topo = CHAO + H * (1 + Math.max(0, ...P.map(p => p.l)));
+    const x = lista.map(p => (p.i + 0.5) * S), z = lista.map(p => (p.k + 0.5) * S), meio = meioDe(areaDe(J)), m = (v, j) => v.length ? (Math.min(...v) + Math.max(...v)) / 2 : meio[j], R = lista.length ? Math.max(4, Math.hypot(Math.max(...x) - Math.min(...x) + 2, Math.max(...z) - Math.min(...z) + 2) / 2) : 8 * tamanhoDe(areaDe(J)), topo = CHAO + H * (1 + Math.max(0, ...P.map(p => p.l)));
     const asp = w / h, q = cam.clone(), ajudas = (J._.ajudas || []).map(g => [g, g.visible]), visiveis = P.map(p => [p.obj, p.obj.visible]), fundo = cena.children.filter(g => g.userData.lado).map(g => [g, g.visible]), sombra = rend.shadowMap.needsUpdate;
     // só o miolo da tela vira capa: a lente fecha no lado que sobra
     const at = tela.width / tela.height, meia = Math.tan(15 * G), v = at >= asp ? meia : meia * asp / at; q.clearViewOffset(); q.fov = Math.atan(v) * 2 / G; q.aspect = at; q.near = 1; q.updateProjectionMatrix();
-    const d = Math.max(R * 1.02 / Math.sin(Math.atan(meia * asp)), topo * 0.75 / meia), el = 22 * G, az = 0.55, y = topo * 0.42; q.position.set(m(x) + Math.sin(az) * Math.cos(el) * d, y + Math.sin(el) * d, m(z) + Math.cos(az) * Math.cos(el) * d); q.lookAt(m(x), y, m(z)); q.updateMatrixWorld();
+    const d = Math.max(R * 1.02 / Math.sin(Math.atan(meia * asp)), topo * 0.75 / meia), el = 22 * G, az = 0.55, y = topo * 0.42; q.position.set(m(x, 0) + Math.sin(az) * Math.cos(el) * d, y + Math.sin(el) * d, m(z, 1) + Math.cos(az) * Math.cos(el) * d); q.lookAt(m(x, 0), y, m(z, 1)); q.updateMatrixWorld();
     const dono = J.mestre.grupo, dv = dono.visible; dono.visible = false; for (const [g] of ajudas) g.visible = false; for (const [g] of visiveis) g.visible = true; for (const [g] of fundo) g.visible = g.userData.lado.x * Math.sin(az) + g.userData.lado.y * Math.cos(az) < 0.25; rend.shadowMap.needsUpdate = true; rend.render(cena, q);
     const k = c.getContext('2d'); pintarCeu(k, w, h); const lar = at >= asp ? tela.height * asp : tela.width, alt = lar / asp; k.drawImage(tela, (tela.width - lar) / 2, (tela.height - alt) / 2, lar, alt, 0, 0, w, h);
     dono.visible = dv; for (const [g, a] of ajudas) g.visible = a; for (const [g, a] of [...visiveis, ...fundo]) g.visible = a; rend.shadowMap.needsUpdate = true; rend.render(cena, cam); rend.shadowMap.needsUpdate = sombra;

@@ -2,7 +2,7 @@
 (function () {
   const T = THREE, { S, Obra } = Pecas;
   const C = { pelo: '#e09a52', pelo2: '#b86f3c', claro: '#ffe6bf', orelha: '#a85f38', escuro: '#3a2233', lingua: '#ff8f9e', coleira: '#d9576c', medalha: '#ffcf6b' };
-  const MIN = -3, MAX = 6, limitar = (v, a, b) => Math.max(a, Math.min(b, v)), curto = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const limitar = (v, a, b) => Math.max(a, Math.min(b, v)), curto = a => Math.atan2(Math.sin(a), Math.cos(a));
 
   function desenho(texto, cor, fundo) { // balão "Au!" e coração
     const c = document.createElement('canvas'); c.width = 192; c.height = 128; const x = c.getContext('2d');
@@ -13,9 +13,9 @@
   }
 
   // por onde dá para andar: grama livre, dentro da área, sem nada construído
-  Pecas.caminhos = function (tem, obstaculos, lista, molhado = () => false) {
+  Pecas.caminhos = function (tem, obstaculos, lista, molhado = () => false, area = { i0: -2, i1: 5, k0: -2, k1: 5 }) {
     const P = Pecas.PAISAGEM, fixos = new Set((lista || [...obstaculos, ...P.arvores, ...P.moitas, ...P.pedras]).map(([x, z]) => `${Math.floor(x / S)},${Math.floor(z / S)}`));
-    const livre = (i, k) => i >= MIN && i <= MAX && k >= MIN && k <= MAX && !fixos.has(`${i},${k}`) && !tem(`c,${i},${k},0`) && !tem(`m,${i},${k},-1`) && !molhado(i, k);
+    const livre = (i, k) => i >= area.i0 - 1 && i <= area.i1 + 1 && k >= area.k0 - 1 && k <= area.k1 + 1 && !fixos.has(`${i},${k}`) && !tem(`c,${i},${k},0`) && !tem(`c,${i},${k},0,a`) && !tem(`c,${i},${k},0,b`) && !tem(`m,${i},${k},-1`) && !tem(`v,${i},${k},-1`) && !molhado(i, k);
     const celula = v => [Math.floor(v.x / S), Math.floor(v.z / S)];
     function alcance(pos) { // todas as casas aonde se chega a partir daqui
       const [i0, k0] = celula(pos), veio = new Map([[`${i0},${k0}`, null]]), fila = [[i0, k0, 0]], out = [];
@@ -26,7 +26,8 @@
       return { out, veio };
     }
     function rota(veio, destino) { const r = []; for (let c = destino; c; c = veio.get(`${c[0]},${c[1]}`)) r.unshift(new T.Vector3((c[0] + 0.5) * S, 0, (c[1] + 0.5) * S)); r.shift(); return r; }
-    return { livre, celula, alcance, rota };
+    // meio = para onde olham sem nada na mão; folga = passos a partir dos quais vale apertar o passo (só no terreno grande)
+    return { livre, celula, alcance, rota, meio: [area.i0 + area.i1 + 1, area.k0 + area.k1 + 1], folga: area.i1 - area.i0 > 7 || area.k1 - area.k0 > 7 ? 4 : Infinity };
   };
 
   Pecas.cachorro = function (cena, { est, material, cam, caminhos, dono, parado }) {
@@ -52,7 +53,7 @@
     // ---------- por onde dá para andar ----------
     const { livre, celula } = caminhos, alcance = () => caminhos.alcance(raiz.position);
     let rota = [], correndo = false, foco = null, focoAte = 0, proximaIda = 0, proximaGraca = 6, ultimaAcao = 0, latidos = [], pulo = -9, giraAte = 0, amorEm = -9, balaoEm = -9, olhaCam = 0, agora = 0, sent = 1, deit = 0, passo = 0;
-    raiz.position.set(3, 0, 9); raiz.rotation.y = 2.6;
+    { const [x, z] = (est.inicio || [])[1] || [3, 9]; raiz.position.set(x, 0, z); } raiz.rotation.y = 2.6;
     function ir(alvo, correr, longe) { // procura um lugar com boa vista: nem em cima da obra nem longe demais
       const { out, veio } = alcance(); let melhor = null, nota = 1e9;
       const vc = new T.Vector3().subVectors(cam.position, alvo).setY(0).normalize();
@@ -95,14 +96,14 @@
         if (rota.length) {
           dir.subVectors(rota[0], raiz.position).setY(0); const falta = dir.length();
           if (falta < 0.12) rota.shift();
-          else { const v = correndo ? 3.4 : 1.5, q = curto(Math.atan2(dir.x, dir.z) - raiz.rotation.y); raiz.rotation.y += limitar(q, -9 * dt, 9 * dt); if (Math.abs(q) < 1.2) raiz.position.addScaledVector(dir.normalize(), Math.min(falta, v * dt)); andando = correndo ? 1 : 0.6; }
+          else { const v = correndo ? 3.4 + Math.min(4, Math.max(0, rota.length - caminhos.folga) * 0.8) : 1.5, q = curto(Math.atan2(dir.x, dir.z) - raiz.rotation.y); raiz.rotation.y += limitar(q, -9 * dt, 9 * dt); if (Math.abs(q) < 1.2) raiz.position.addScaledVector(dir.normalize(), Math.min(falta, v * dt)); andando = correndo ? 1 : 0.6; }
         }
         passo += dt * (correndo ? 17 : 10) * (andando ? 1 : 0);
         const girando = t < giraAte && !andando, dorme = !andando && !girando && t - ultimaAcao > 50;
         if (girando) { raiz.rotation.y += 9 * dt; passo += dt * 15; }
         sent = suave(sent, andando || girando || dorme ? 0 : 1, 7, dt); deit = suave(deit, dorme ? 1 : 0, 3, dt);
         // para onde olha
-        if (t < olhaCam) olho.copy(cam.position); else if (atento) olho.copy(foco); else olho.set(4, 1.5, 4);
+        if (t < olhaCam) olho.copy(cam.position); else if (atento) olho.copy(foco); else olho.set(caminhos.meio[0], 1.5, caminhos.meio[1]);
         dir.subVectors(olho, raiz.position); let vira = curto(Math.atan2(dir.x, dir.z) - raiz.rotation.y);
         if (!andando && !girando && !dorme && Math.abs(vira) > 0.7) raiz.rotation.y += limitar(vira, -4 * dt, 4 * dt);
         const sobe = Math.atan2(dir.y - 0.8, Math.hypot(dir.x, dir.z));

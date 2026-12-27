@@ -46,11 +46,12 @@ body[data-modo=tirar] .girar{display:none}
 #roda>svg{position:absolute;inset:0;width:100%;height:100%;stroke:none;overflow:visible}
 #roda path{fill:var(--noite);stroke:#6b5fa3;stroke-width:.5;cursor:pointer}
 #roda path.cat{fill:#46397c}
+#roda path.pag{fill:#2f7f86}
 #roda path:hover{fill:#5b4c96}
 #roda path.sim,#roda path.cat.sim{fill:var(--lume)}
 .rot{position:absolute;transform:translate(-50%,-50%);pointer-events:none;text-align:center;font-size:16px;line-height:1.05}
 .rot.sim{color:var(--noite);font-weight:700}
-.rot img{width:56px;height:56px;display:block;margin:auto}.rot:has(img){width:21%;font-size:14px}
+.rot img{width:56px;height:56px;display:block;margin:auto}.rot:has(img){width:21%;font-size:14px}.rot.cheia:has(img){width:15%;font-size:13px}.rot.cheia img{width:42px;height:42px}
 #centro{position:absolute;inset:33.4%;background:#2a2350;border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:21px;line-height:1.15;font-weight:700;padding:8px}
 #centro small{font-size:13px;font-weight:400}button#centro{border:2px solid var(--lume)}div#centro{pointer-events:none}
 #altura{position:fixed;right:calc(8px + env(safe-area-inset-right));top:50%;transform:translateY(-60%);width:44px;height:min(34vh,260px);touch-action:none;display:none}
@@ -79,7 +80,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
  .volta{left:12px;top:calc(12px + env(safe-area-inset-top));font-size:21px}
  #fps,#verprojeto{left:12px}
  .ferramentas{right:12px;top:calc(12px + env(safe-area-inset-top))}.ferramentas span{position:absolute;opacity:0;pointer-events:none}.ferramentas button{padding:4px 11px}
- .rot{font-size:12px}.rot img{width:38px;height:38px}.rot:has(img){font-size:12px;width:20%}#centro{font-size:17px}#centro small{font-size:11px}
+ .rot{font-size:12px}.rot img{width:38px;height:38px}.rot:has(img){font-size:12px;width:20%}.rot.cheia:has(img){font-size:10.5px;width:14%}.rot.cheia img{width:30px;height:30px}#centro{font-size:17px}#centro small{font-size:11px}
  .aviso{font-size:15px}
  body:not([data-modo=ver]) #abrir span{position:absolute;opacity:0;pointer-events:none}
  body:not([data-modo=ver]) #abrir{padding:4px 15px;min-height:52px}
@@ -135,9 +136,12 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/pecas.js"></script>
 <script src="comum/mais-pecas.js"></script>
 <script src="comum/pecas-novas.js"></script>
+<script src="comum/pecas-metade.js"></script>
+<script src="comum/pecas-cidade.js"></script>
 <script src="comum/materiais.js"></script>
 <script src="comum/paletas.js"></script>
 <script src="comum/mapas.js"></script>
+<script src="comum/mapas-cidade.js"></script>
 <script src="comum/fases.js"></script>
 <script src="comum/som.js"></script>
 <script src="comum/cachorro.js"></script>
@@ -238,7 +242,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
       if (estado.pronta && !venceu) {
         venceu = true; J.cancelar(); J.cao.festa(); J.mestre.festa();
         if (!feitas.includes(NF + 1)) { feitas.push(NF + 1); try { localStorage.setItem(FEITAS, JSON.stringify(feitas)); } catch {} }
-        const ult = NF === Fases.FASES.length - 1; el('venceu').querySelector('p').textContent = ult ? 'Você terminou os cinco mapas. Que obra!' : `A fase ${NF + 2} abriu: ${Fases.FASES[NF + 1].mapa.nome}, ${Fases.FASES[NF + 1].nome.toLowerCase()}.`;
+        const ult = NF === Fases.FASES.length - 1; el('venceu').querySelector('p').innerHTML = `${FASE.lugar ? `<b>${FASE.lugar}</b><br>${FASE.curiosidade || ''}<br><br>` : ''}${ult ? 'Você terminou a viagem inteira. Que obra!' : `A fase ${NF + 2} abriu: ${Fases.FASES[NF + 1].nome}.`}`;
         el('proxima').textContent = ult ? 'Ver as fases' : 'Próxima fase';
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let j = 0; j < 46; j++) { const d = document.createElement('i'); d.className = 'confete'; d.style.cssText = `left:${Math.random() * 100}vw;background:${['#ffc46b', '#ff8f9e', '#8fd6e0', '#a9e5b8', '#fff0dc'][j % 5]};animation-delay:${Math.random() * 1.4}s`; document.body.append(d); setTimeout(() => d.remove(), 4600); }
         setTimeout(() => el('venceu').showModal(), 1700);
@@ -278,6 +282,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
 (function () {
   const veu = document.getElementById('veu'), roda = document.getElementById('roda'), abrir = document.getElementById('abrir');
   let cat = 0;
+  const daVez = () => !!J.CATEGORIAS[cat].cidade; // a roda tem duas páginas: casa e cidade
   const pt = (r, a) => [50 + Math.sin(a) * r, 50 - Math.cos(a) * r];
   function fatia(r0, r1, a0, a1) {
     const g = 0.45, d0 = g / r0, d1 = g / r1, G = a1 - a0 > Math.PI ? 1 : 0, f = p => p.map(n => n.toFixed(2)).join(' ');
@@ -285,15 +290,17 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
   }
   function desenhar() {
     const cs = J.CATEGORIAS, ps = cs[cat].pecas, esc = J.estado().escolhida; let svg = '', rot = '';
-    cs.forEach((c, i) => {
-      const u = 2 * Math.PI / cs.length, a = i * u, [x, y] = pt(24.5, a);
-      svg += `<path class="cat ${i === cat ? 'sim' : ''}" tabindex="0" role="button" aria-label="${c.nome}" data-c="${i}" d="${fatia(17.5, 31, a - u / 2, a + u / 2)}"/>`;
-      rot += `<div class="rot ${i === cat ? 'sim' : ''}" style="left:${x}%;top:${y}%">${c.nome}</div>`;
+    const pagina = cs.map((c, i) => [c.nome, i]).filter(([, i]) => !!cs[i].cidade === daVez()); pagina.push([daVez() ? 'Casa' : 'Cidade', daVez() ? 0 : cs.findIndex(c => c.cidade)]);
+    pagina.forEach(([nome, i], n) => {
+      const u = 2 * Math.PI / pagina.length, a = n * u, troca = n === pagina.length - 1, [x, y] = pt(24.5, a);
+      svg += `<path class="cat ${troca ? 'pag' : i === cat ? 'sim' : ''}" tabindex="0" role="button" aria-label="${troca ? `Ver peças de ${nome.toLowerCase()}` : nome}" data-c="${i}" d="${fatia(17.5, 31, a - u / 2, a + u / 2)}"/>`;
+      rot += `<div class="rot ${i === cat ? 'sim' : ''}" style="left:${x}%;top:${y}%">${nome}${troca ? ' ›' : ''}</div>`;
     });
     ps.forEach((t, i) => {
       const u = 2 * Math.PI / ps.length, a = i * u, [x, y] = pt(40.5, a);
       svg += `<path class="${t === esc ? 'sim' : ''}" tabindex="0" role="button" aria-label="${J.PECAS[t]}" data-t="${t}" d="${fatia(32, 50, a - u / 2, a + u / 2)}"/>`;
-      rot += `<div class="rot" style="left:${x}%;top:${y}%"><img alt="" src="${J.miniatura(t)}">${J.PECAS[t]}</div>`;
+      const curto = cs[cat].nome === 'Metade' ? J.PECAS[t].replace(/^Mei[ao] (.)/, (_, l) => l.toUpperCase()) : J.PECAS[t]; // a categoria já diz que é metade
+      rot += `<div class="rot${ps.length > 12 ? ' cheia' : ''}" style="left:${x}%;top:${y}%"><img alt="" src="${J.miniatura(t)}">${curto}</div>`;
     });
     roda.innerHTML = `<svg viewBox="0 0 100 100">${svg}</svg>${rot}${ps.some(t => Pecas.ESTRUTURA.includes(t)) ? `<button type="button" id="centro" data-m="1"><small>Acabamento</small>${Pecas.ACABAMENTOS[J.estado().acabamento].nome}<small>toque pra trocar</small></button>` : `<div id="centro">${cs[cat].nome}</div>`}`;
   }
