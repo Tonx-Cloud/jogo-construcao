@@ -193,8 +193,9 @@ outgoingLight += vec3(1.,.55,.5)*bo*.22*(diffuseColor.rgb+.25);
 };
 let J;
 const NF = parseInt(new URLSearchParams(location.search).get('fase')) - 1, FASE = Fases.FASES[NF];
-if (FASE) document.body.style.background = `linear-gradient(${FASE.mapa.ceu})`;
-try { J = Motor.criar(FASE ? { ...Pecas.comMapa(estilo, FASE.mapa), casa: [], guarda: `jogo-construcao:fase:${NF + 1}` } : estilo); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
+const LUGAR = !FASE && Pecas.MAPAS.find(m => m.id === new URLSearchParams(location.search).get('mapa')), MAPA = FASE ? FASE.mapa : LUGAR; // ?livre&mapa=praia
+if (MAPA) document.body.style.background = `linear-gradient(${MAPA.ceu})`;
+try { J = Motor.criar(FASE ? { ...Pecas.comMapa(estilo, FASE.mapa), casa: [], guarda: `jogo-construcao:fase:${NF + 1}` } : LUGAR ? { ...Pecas.comMapa(estilo, LUGAR), casa: [], guarda: `jogo-construcao:livre:${LUGAR.id}` } : estilo); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
 Motor.ligarInterface(J);
 
 // menu, instalação e medidor

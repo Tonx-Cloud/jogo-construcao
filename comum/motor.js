@@ -347,6 +347,7 @@
         procurar(sugerir); mostrar(); avisar();
       },
       cancelar() { escolhida = null; prev = null; tirando = false; marcar(null); mostrar(); avisar(); },
+      apontar(p) { if (escolhida !== p.t) return; giro = p.r; prev = avaliar({ ...p }); mostrar(); avisar(); return prev.motivo; },
       girar() { if (!escolhida) return; giro = (giro + 1) % 4; procurar(!temPonteiro); mostrar(); avisar(); },
       colocar() {
         if (tirando) return api.tirarMarcada();
