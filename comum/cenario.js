@@ -401,6 +401,14 @@ void main() { vec3 d = normalize(vD); float h = max(d.y, 0.), s = pow(max(0., do
   const Cenario = window.Cenario = {
     MUNDOS: {}, trocas: 0, get nivel() { return nivel; }, L, LONGE, ruido, soma, acaso, pr, mix, polar, MOLDES, Molde,
     mundo: m => (m && (m.mundo || Cenario.MUNDOS[m.id])) || null,
+    // capa de paisagem no menu: a foto, se existe em mapas/ (lista mantida por testes/cenario_lista_capas.py), ou um desenho com as cores do lugar
+    CAPAS: 'cais cidade'.split(' '),
+    capa(m) {
+      const ceu = `linear-gradient(${m.ceu})`; if (Cenario.CAPAS.includes(m.id)) return `url(mapas/${m.id}.jpg),${ceu}`;
+      const W = Cenario.mundo(m) || {}, c = W.cor || {}, perto = c.chao || (m.hemi && m.hemi[1]) || '#7fae6a', meio = '#' + cor(c.longe || perto).lerp(cor('#4a3f78'), 0.22).getHexString(), fundo = '#' + cor(c.rocha || c.longe || perto).lerp(cor(W.bruma || '#c8c4e4'), 0.55).getHexString(), agua = m.mar && W.agua && W.agua.fundo;
+      const morro = (x, y, l, a, k) => `radial-gradient(${l}% ${a}% at ${x}% ${y}%,${k} 99%,transparent 100%)`;
+      return [agua && `linear-gradient(transparent 82%,${agua} 82.5%)`, morro(50, 128, 125, 62, perto), morro(14, 108, 48, 56, meio), morro(88, 112, 56, 58, meio), morro(38, 104, 30, 68, fundo), morro(72, 106, 36, 62, fundo), ceu].filter(Boolean).join(',');
+    },
     // mapas.js pergunta antes de desenhar cada árvore: true = já foi guardada aqui, com vento
     junta(tipo, x, z, s, cores, y) { if (!coleta) return false; coleta.push([tipo, x, z, s, cores, y]); return true; },
     get coletando() { return !!coleta; },

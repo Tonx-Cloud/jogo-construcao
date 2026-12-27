@@ -78,7 +78,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
   function ligar({ J, obra, fase }) { // fase = número da fase aberta, ou 0
     const el = id => document.getElementById(id), abre = d => { if (!d.open) d.showModal(); }, fotoId = fase ? 'fase-' + fase : obra.id, nomeAtual = () => fase ? Fases.FASES[fase - 1].nome : obra.nome;
     const feitas = () => { const f = json(FEITAS); return Array.isArray(f) ? f.filter(n => Fases.FASES[n - 1]).sort((a, b) => a - b) : []; };
-    const paisagem = id => { const n = Fases.FASES.findIndex(f => f.mapa.id === id) + 1, m = mapaDe(id); return `url(mapas/${m ? n || m.id : 0}.jpg),linear-gradient(${m ? m.ceu : '#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%'})`; };
+    const paisagem = id => { const n = Fases.FASES.findIndex(f => f.mapa.id === id) + 1, m = mapaDe(id); if (m && !n) return Cenario.capa(m); return `url(mapas/${m ? n : 0}.jpg),linear-gradient(${m ? m.ceu : '#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%'})`; };
     const titulo = () => { if (!fase) document.querySelector('#menu b').textContent = obra.guardada ? obra.nome : 'Fim de tarde'; }; titulo();
 
     // ---------- aviso de armazenamento ----------
