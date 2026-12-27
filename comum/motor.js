@@ -595,36 +595,50 @@
     };
 
     // ---------- miniaturas ----------
+    let refazFotos;
     (function () {
+      // o aparelho pode tomar a placa no meio do desenho e só avisar depois: a leitura volta vazia. Foto vazia não é guardada: fica na fila e é refeita nos quadros seguintes
+      const fila = new Map(), gl = rend.getContext(), VAZIA = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#'; let tentou = 0;
+      const leu = (rt, w, h, b) => { b.fill(0); rend.readRenderTargetPixels(rt, 0, 0, w, h, b); return !gl.isContextLost() && b.some(v => v); };
+      const espera = (chave, foto) => { fila.set(chave, foto); tentou = 0; };
+      refazFotos = () => { // uma por quadro; se a placa segue sem desenhar, para e espera ela voltar
+        if (!fila.size || tentou > 60 || gl.isContextLost()) return;
+        const [chave, foto] = fila.entries().next().value; if (foto()) { fila.delete(chave); tentou = 0; } else tentou++;
+      };
+      tela.addEventListener('webglcontextrestored', () => { tentou = 0; });
       const lado = 176, c2 = new T.PerspectiveCamera(24, 1, 0.1, 50), mini = new T.Scene();
       est.luzMini ? est.luzMini(mini) : (mini.add(new T.HemisphereLight('#fff', '#b9b4c8', 2)), (() => { const d = new T.DirectionalLight('#fff', 2.4); d.position.set(3, 5, 4); mini.add(d); })());
       rend.setClearColor(0, 0); const prontas = {};
       const alfa = document.createElement('canvas'); alfa.width = alfa.height = lado; const x = alfa.getContext('2d', { willReadFrequently: true });
       const alvoRT = new T.WebGLRenderTarget(lado, lado, { samples: 4, colorSpace: T.SRGBColorSpace }), buf = new Uint8Array(lado * lado * 4);
       api.miniatura = (t, qual) => { // desenhada só quando a roda pede, para o jogo abrir rápido
-        const m = qual ?? acabDe(t); if (prontas[t + m]) return prontas[t + m];
+        const m = qual ?? acabDe(t), chave = t + m, foto = prontas[chave] || fotografa(t, m); if (foto) return prontas[chave] = foto;
+        espera(chave, () => { const nova = fotografa(t, m); if (!nova) return false; prontas[chave] = nova; for (const i of document.images) if (i.src === VAZIA + chave) i.src = nova; return true; });
+        return VAZIA + chave;
+      };
+      function fotografa(t, m) {
         const sombra = rend.shadowMap.needsUpdate; rend.shadowMap.needsUpdate = false;
         const g = montar(geosDe(t, m)); g.children.filter(o => o.isSprite).forEach(o => g.remove(o)); g.traverse(o => { o.receiveShadow = false; }); mini.add(g);
         const e = new T.Box3().setFromObject(g).getBoundingSphere(new T.Sphere());
         c2.position.copy(e.center).add(new T.Vector3(0.75, 0.6, 1).normalize().multiplyScalar(e.radius / Math.sin(12 * Math.PI / 180) * 0.93)); c2.lookAt(e.center);
         rend.setRenderTarget(alvoRT); rend.clear(); rend.render(mini, c2);
-        rend.readRenderTargetPixels(alvoRT, 0, 0, lado, lado, buf);
+        const boa = leu(alvoRT, lado, lado, buf); mini.remove(g); rend.setRenderTarget(null); rend.shadowMap.needsUpdate = sombra; if (!boa) return '';
         const im = x.createImageData(lado, lado);
         for (let y = 0; y < lado; y++) im.data.set(buf.subarray((lado - 1 - y) * lado * 4, (lado - y) * lado * 4), y * lado * 4);
-        x.putImageData(im, 0, 0); mini.remove(g); rend.setRenderTarget(null); rend.shadowMap.needsUpdate = sombra;
-        return prontas[t + m] = alfa.toDataURL();
-      };
+        x.putImageData(im, 0, 0); return alfa.toDataURL();
+      }
       // desenho do projeto pronto, para girar na tela do projeto
       const LW = 560, LH = 420, c3 = new T.PerspectiveCamera(26, LW / LH, 1, 200); let rt3, buf3, grupo3 = {};
-      api.retrato = (tela2, pecas, giroR, dentro, chaveR) => {
+      api.retrato = (tela2, ...o) => { fila.delete(tela2); if (!retrata(tela2, ...o)) espera(tela2, () => retrata(tela2, ...o)); };
+      function retrata(tela2, pecas, giroR, dentro, chaveR) {
         rt3 = rt3 || new T.WebGLRenderTarget(LW, LH, { samples: 4, colorSpace: T.SRGBColorSpace }); buf3 = buf3 || new Uint8Array(LW * LH * 4);
         const g = grupo3[chaveR + dentro] || (grupo3[chaveR + dentro] = (() => { const h = new T.Group(); for (const p of pecas) { if (dentro && ehTelhado(p.t)) continue; const q = montar(geosDe(p.t, p.m, p.rv ? feitio(p) : p.x)); q.children.filter(o => o.isSprite).forEach(o => q.remove(o)); q.traverse(o => { o.receiveShadow = false; }); q.position.copy(lugar(p)); q.rotation.y = p.r * Math.PI / 2; h.add(q); } return h; })());
         const e = new T.Box3().setFromObject(g).getBoundingSphere(new T.Sphere()), alto = dentro ? 0.95 : 0.5, sombra = rend.shadowMap.needsUpdate; rend.shadowMap.needsUpdate = false;
         c3.position.set(Math.sin(giroR) * Math.cos(alto), Math.sin(alto), Math.cos(giroR) * Math.cos(alto)).multiplyScalar(e.radius / Math.sin(13 * Math.PI / 180) * 0.92).add(e.center); c3.lookAt(e.center);
-        mini.add(g); rend.setRenderTarget(rt3); rend.clear(); rend.render(mini, c3); rend.readRenderTargetPixels(rt3, 0, 0, LW, LH, buf3); rend.setRenderTarget(null); mini.remove(g); rend.shadowMap.needsUpdate = sombra;
+        mini.add(g); rend.setRenderTarget(rt3); rend.clear(); rend.render(mini, c3); const boa = leu(rt3, LW, LH, buf3); rend.setRenderTarget(null); mini.remove(g); rend.shadowMap.needsUpdate = sombra; if (!boa) return false;
         if (tela2.width !== LW) { tela2.width = LW; tela2.height = LH; }
-        const x2 = tela2.getContext('2d'), im = x2.createImageData(LW, LH); for (let y = 0; y < LH; y++) im.data.set(buf3.subarray((LH - 1 - y) * LW * 4, (LH - y) * LW * 4), y * LW * 4); x2.putImageData(im, 0, 0);
-      };
+        const x2 = tela2.getContext('2d', { willReadFrequently: true }), im = x2.createImageData(LW, LH); for (let y = 0; y < LH; y++) im.data.set(buf3.subarray((LH - 1 - y) * LW * 4, (LH - y) * LW * 4), y * LW * 4); x2.putImageData(im, 0, 0); return true;
+      }
     })();
 
     // ---------- câmera ----------
@@ -763,7 +777,7 @@
       if (anima) anima(semMovimento ? 0 : agora / 1000, cam);
       mestre.quadro(agora / 1000, naMao(), marcada ? alvo(marcada) : null);
       cao.quadro(agora / 1000, escolhida && prev ? alvo(prev) : null);
-      controles.update();
+      controles.update(); refazFotos();
       // girando em volta da casa a câmera pode entrar num morro: ela passa por cima, só neste quadro
       const y = cam.position.y, piso = est.longe && window.Cenario && !api.filmando ? Cenario.altura(cam.position.x, cam.position.z) + 1.8 : -1e3;
       if (y < piso) { cam.position.y = piso; cam.lookAt(controles.target); } rend.render(cena, cam); if (y < piso) { cam.position.y = y; cam.lookAt(controles.target); }
