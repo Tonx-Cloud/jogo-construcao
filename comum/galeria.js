@@ -83,7 +83,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
     const el = id => document.getElementById(id), abre = d => { if (!d.open) d.showModal(); }, daVez = () => fase ? jeito() : livre, fotoId = () => daVez() ? daVez().id : 'fase-' + fase, nomeAtual = () => daVez() ? daVez().nome : Fases.FASES[fase - 1].nome;
     const feitas = () => { const f = json(FEITAS); return Array.isArray(f) ? f.filter(n => Fases.FASES[n - 1]).sort((a, b) => a - b) : []; };
     const paisagem = id => { const n = Fases.FASES.findIndex(f => f.mapa.id === id) + 1, m = mapaDe(id); if (m && !n) return Cenario.capa(m); return `url(mapas/${m ? n : 0}.jpg),linear-gradient(${m ? m.ceu : '#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%'})`; };
-    const titulo = () => { if (!fase) document.querySelector('#menu b').textContent = livre.guardada ? livre.nome : 'Fim de tarde'; }; titulo();
+    const titulo = () => { if (!fase) document.querySelector('#nomeobra').textContent = livre.guardada ? livre.nome : 'Fim de tarde'; }; titulo();
 
     // ---------- aviso de armazenamento ----------
     const pinta = r => { el('semsalvar').hidden = !r; el('semsalvar').textContent = MOTIVO[r] || ''; for (const d of ['obras', 'nova']) { const p = el(d).querySelector('.ruim'); p.hidden = !r; p.textContent = MOTIVO[r] || ''; } if (!r) titulo(); };

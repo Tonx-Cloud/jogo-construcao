@@ -37,7 +37,7 @@
       desenhar();
     });
     corpo.addEventListener('scroll', figuras, true);
-    corpo.addEventListener('wheel', e => { const p = e.shiftKey && e.target.closest('.ps'); if (p && !e.deltaX) { p.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    corpo.addEventListener('wheel', e => { const p = e.shiftKey && e.target.closest('.ps'); if (p && !e.deltaX) { p.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false }); // Shift com a roda desliza a prateleira
     addEventListener('keydown', e => {
       if (e.key === 'Escape') fechar();
       if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
