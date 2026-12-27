@@ -71,7 +71,7 @@
       ['Quarto de cima', [['cama', 1, 1, 1, 0], ['bau', 1, 2, 1, 1], ['tapete', 2, 2, 1, 0]]],
       ['Escada e sacada', [['pilar', 4, 1, 0, 0, 3], ['pilar', 4, 2, 0, 0, 3], ['piso', 3, 1, 1, 0, 3], ['escada', 3, 2, 0, 0, 3], ['cerca', 3, 1, 1, 1, 3], ['cerca', 3, 1, 1, 2, 3]]],
       ['Telhado', duasAguas(1, 1, 2, 2, 3)],
-      ['Calçada', [['calcada', 1, 4, G, 0, 3], ['calcadacurva', 1, 5, G, 3, 3], ['calcada', 2, 5, G, 1, 3], ['calcadacurva', 3, 5, G, 2, 3], ['calcada', 3, 4, G, 0, 3]]],
+      ['Calçada', [['calcada', 1, 4, G, 0, 3], ['calcadacurva', 1, 5, G, 3, 3], ['calcada', 2, 5, G, 1, 3], ['calcadacurva', 3, 5, G, 0, 3], ['calcada', 3, 4, G, 0, 3]]],
       ['Quintal', [['poco', 5, 3, G, 0], ['barril', 4, 2, G, 0], ['caixote', 4, 1, G, 0], ['tocha', 2, 4, G, 0], ['placa', 0, 4, G, 0], ['horta', -1, 1, G, 0]]],
     ] },
     { nome: 'Casa das cerejeiras', etapas: [
@@ -299,7 +299,7 @@
       ['Teto do quarto', [...chao(ret(0, -1, 4, 1), 11, 'piso', 2)]],
       ['Muretas', [...beira(ANEL, 1, 9, ['0,-1,2', '1,-1,2', '2,-1,2', '3,-1,2', '0,-1,3', '3,-1,1', '1,-1,0', '2,-1,0', '0,1,1', '0,1,3']), ['cerca', 0, 2, 1, 2, 9], ['parede', 0, 1, 1, 3, 9], ['cobogo', 0, 1, 1, 1, 9]]],
       ['Descanso', [['mesa', 0, 2, 1, 0], ['planta', 3, 2, 1, 0]]],
-      ['Na rua', [['calcada', 1, 4, G, 0, 9], ['calcada', 2, 4, G, 1, 9], ['calcada', 0, 4, G, 1, 9], ...jardim(['lanternap', 0, 3], ['lanternap', 2, 3], ['arbusto', 4, 1])]],
+      ['Na rua', [['calcada', 1, 4, G, 1, 9], ['calcada', 2, 4, G, 1, 9], ['calcada', 0, 4, G, 1, 9], ...jardim(['lanternap', 0, 3], ['lanternap', 2, 3], ['arbusto', 4, 1])]],
     ] },
     { nome: 'Palácio no canal', lugar: 'Veneza, Itália', curiosidade: 'Os palácios de Veneza se apoiam em estacas de madeira cravadas na lama, e a porta principal dava para a água, para os barcos.', mapa: 'veneza', etapas: [
       ['Fundação', [...chao([...ret(0, 0, 4, 2), [5, 0], [5, 1]], 10), ...chao([[1, 2], [2, 2]], 10, 'palafita'), ['degrau', 1, -1, 0, 2, 10]]],
