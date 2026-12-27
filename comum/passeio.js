@@ -12,7 +12,7 @@
 
   // ---------- lente conforme o formato da tela: em pé o ângulo de cima a baixo cresce para a casa caber de lado ----------
   function lentes(asp) {
-    const fora = asp >= 1.3 ? 36 : asp >= 1 ? 42 : 50, meiaV = Math.atan(Math.tan(24 * G) / asp) / G, dentro = asp >= 1.3 ? 60 : entre(meiaV * 2, 60, 84);
+    const fora = asp >= 1.3 ? 36 : asp >= 1 ? 42 : 50, meiaV = Math.atan(Math.tan(24 * G) / asp) / G, dentro = asp >= 1.3 ? 60 : entre(meiaV * 2, 60, 78);
     const h = f => Math.atan(Math.tan(f * G / 2) * asp);
     return { asp, fora, dentro, meiaFora: h(fora), meiaDentro: h(dentro), giro: asp >= 1.3 ? 7 * G : 15 * G };
   }
@@ -140,7 +140,7 @@
     J.cancelar(); document.querySelectorAll('dialog[open]').forEach(d => d.close());
 
     // tudo que muda durante o passeio fica anotado aqui
-    const proprio = Object.getOwnPropertyDescriptor(controles, 'update'), desenhava = J.aoDesenhar, ligado = controles.enabled, vistas0 = [...J.mapa.values()].map(p => [p.obj, p.obj.visible]), ajudas = (J._.ajudas || []).map(g => [g, g.visible]);
+    const proprio = Object.getOwnPropertyDescriptor(controles, 'update'), desenhava = J.aoDesenhar, ligado = controles.enabled, vistas0 = [...J.mapa.values()].map(p => [p.obj, p.obj.visible]), ajudas = (J._.ajudas || []).map(g => [g, g.visible]), pontos = cena.children.filter(g => g.isPoints).map(g => [g, g.visible]);
     let foto; const guarda = () => { foto = { pos: cam.position.clone(), q: cam.quaternion.clone(), alvo: controles.target.clone(), fov: cam.fov, near: cam.near, view: cam.view && { ...cam.view } }; };
     const devolve = () => { cam.position.copy(foto.pos); cam.quaternion.copy(foto.q); controles.target.copy(foto.alvo); cam.fov = foto.fov; cam.near = foto.near; if (foto.view && foto.view.enabled) { const v = foto.view; cam.setViewOffset(v.fullWidth, v.fullHeight, v.offsetX, v.offsetY, v.width, v.height); } else cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
     guarda();
@@ -201,9 +201,11 @@
       }
       return vistas;
     }
+    // some só do lado de dentro: a parede de trás da lente, o pé da chaminé pendurado no forro e vaga-lume ou neve colados na lente
+    const chamines = P.filter(p => p.t === 'chamine').map(p => p.obj), internos = v => [...v.some.map(id => M.pecas[id].obj), ...chamines, ...pontos.map(([g]) => g)];
     function porDentro(q, v, primeira) {
       const fx = Math.sin(v.R), fz = Math.cos(v.R); let av = 0.9; while (av > 0.1 && v.esta && M.cheio([v.o[0] + fx * av, v.o[1], v.o[2] + fz * av], 0.3)) av -= 0.2;
-      return { nome: primeira ? 'Por dentro' : '', seg: parado ? 4 : q.cel.length > 2 ? 6.5 : 5, entra() { for (const id of v.some) M.pecas[id].obj.visible = false; }, sai() { for (const id of v.some) M.pecas[id].obj.visible = true; },
+      return { nome: primeira ? 'Por dentro' : '', seg: parado ? 4 : q.cel.length > 2 ? 6.5 : 5, entra() { for (const o of internos(v)) o.visible = false; }, sai() { for (const o of internos(v)) o.visible = true; },
         f(u) { const s = rampa(u, 0.35), R = v.R + L.giro * (2 * s - 1), x = v.o[0] + fx * av * s, z = v.o[2] + fz * av * s; return { o: [x, v.o[1], z], a: [x + Math.sin(R), v.o[1] - 0.27, z + Math.cos(R)] }; } };
     }
     function deCima(n, cs, nome) {
@@ -264,7 +266,7 @@
     function termina(inteiro, erro) {
       if (fechou) return; fechou = true; if (cenas[n]) cenas[n].sai(); clearTimeout(quadroUI.t);
       if (proprio) Object.defineProperty(controles, 'update', proprio); else delete controles.update; J.aoDesenhar = desenhava; controles.enabled = ligado;
-      desfaz(); for (const [g, v] of vistas0) g.visible = v; for (const [g, v] of ajudas) g.visible = v; devolve(); sombra();
+      desfaz(); for (const [g, v] of [...vistas0, ...pontos]) g.visible = v; for (const [g, v] of ajudas) g.visible = v; devolve(); sombra();
       removeEventListener('resize', antesDeMedir, true); removeEventListener('resize', depoisDeMedir); removeEventListener('keydown', tecla, true);
       quadroUI.remove(); document.body.classList.remove('em-passeio'); atual = null;
       const fim = r => erro ? falha(erro) : ok({ inteiro: !!inteiro, ...resumo, cenas: cenas.length, video: r }); if (rec) rec.fim(inteiro).then(fim, falha); else fim(null);
@@ -276,7 +278,7 @@
       if (o.painel === false) return; e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); termina(false); } else if (e.key === 'ArrowRight' || (e.key === ' ' && e.target.tagName !== 'BUTTON')) { e.preventDefault(); proxima(); } else mostrar(4);
     };
     addEventListener('keydown', tecla, true);
-    quadroUI.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) quadroUI.classList.contains('mostra') && e.detail ? quadroUI.classList.remove('mostra') : mostrar(4); else if (b.dataset.p === 'sair') termina(false); else { mostrar(4); proxima(); } });
+    quadroUI.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) quadroUI.classList.contains('mostra') && e.pointerType !== 'mouse' ? quadroUI.classList.remove('mostra') : mostrar(4); else if (b.dataset.p === 'sair') termina(false); else { mostrar(4); proxima(); } });
     quadroUI.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mostrar(2.5); });
     controles.enabled = false; controles.update = () => dormindo ? orig.call(controles) : filma(); const orig = proprio ? proprio.value : Object.getPrototypeOf(controles).update; J.aoDesenhar = aoRender; mostrar(4);
     atual = { promessa, sair: () => termina(false), pular: proxima, estado: () => estado, resumo };
