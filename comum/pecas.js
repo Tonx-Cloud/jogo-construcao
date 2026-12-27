@@ -53,11 +53,11 @@
     r.setIndex(new T.BufferAttribute(m < 65536 ? Uint16Array.from(ix) : ix, 1)); return r;
   }
   // telha é um sólido e a barriga dela furava o forro, aparecendo por dentro da casa: o que passa do meio do forro sobe, e o que fica escondido nele sai
-  function apara(o, desde, forro, a, b) {
+  function apara(o, desde, forro, a, b, cume) { // cume: a telha para na cumeeira, senão a ponta fura o forro da água vizinha
     for (let j = desde; j < o.partes.length; j++) {
       const g = o.partes[j], p = g.attributes.position.array, fica = [], alto = (x, z) => forro(Math.max(a, Math.min(b, x)), Math.max(a, Math.min(b, z)));
       for (let i = 0; i < p.length; i += 9) {
-        let some = 0; for (let v = i; v < i + 9; v += 3) { const y = alto(p[v], p[v + 2]); if (p[v + 1] < y + 0.125) some++; if (p[v + 1] < y + 0.07) p[v + 1] = y + 0.07; }
+        let some = 0; for (let v = i; v < i + 9; v += 3) { if (cume && p[v + 2] < a) p[v + 2] = a; const y = alto(p[v], p[v + 2]); if (p[v + 1] < y + 0.125) some++; if (p[v + 1] < y + 0.07) p[v + 1] = y + 0.07; }
         const x = (p[i] + p[i + 3] + p[i + 6]) / 3, z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
         if (some < 3 || x < a || x > b || z < a || z > b) fica.push(i);
       }
@@ -277,7 +277,7 @@
           e.telha(o, larg, comp, cor, { x: -1 + (k + 0.5) * larg, y: curva(e, s) + 0.17, z: 1 - 2 * s, rx: ang - 0.09 }, f);
         }
       }
-      if (!e.transparente) apara(o, n, (x, z) => curva(e, (1 - z) / 2), -1, 1 - 2 * PONTA);
+      if (!e.transparente) apara(o, n, (x, z) => curva(e, (1 - z) / 2), -1, 1 - 2 * PONTA, true);
       o.cil(0.17, 0.17, 2, c.cumeeira, { y: R + 0.2, z: -1, rz: Math.PI / 2, lados: 14 });
     },
     chamine(o) {

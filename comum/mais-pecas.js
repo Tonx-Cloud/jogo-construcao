@@ -55,7 +55,7 @@
   FORMAS.piramide = o => {
     const e = o.est, f = s => curva(e, s);
     manta(o, (x, z) => f(1 - Math.max(Math.abs(x), Math.abs(z))), -1.2, 1.2, e.c.beiral2);
-    const n = o.partes.length; for (let g = 0; g < 4; g++) o.dentro({ ry: g * G }, () => agua(o, 1, z => [-z, z]));
+    const n = o.partes.length; for (let g = 0; g < 4; g++) o.dentro({ ry: g * G }, () => { const n0 = o.partes.length; agua(o, 1, z => [-z, z]); if (!e.transparente) for (const { attributes: { position: p } } of o.partes.slice(n0)) for (let i = 0; i < p.count; i++) p.setZ(i, Math.max(p.getZ(i), Math.abs(p.getX(i)))); }); // a telha para na quina: a ponta furava o forro da água vizinha
     if (!e.transparente) Pecas.apara(o, n, (x, z) => f(1 - Math.max(Math.abs(x), Math.abs(z))), -1.2, 1.2);
     for (let g = 0; g < 4; g++) o.dentro({ ry: g * G }, () => { tubo(o, [-0.2, 0, 0.33, 0.66, 1].map(s => [1 - s, f(s) + 0.18, 1 - s]), 0.11, e.c.cumeeira); });
     o.bola(0.2, e.c.cumeeira, { y: R + 0.25, lados: 14 }).bola(0.12, e.c.metal, { y: R + 0.5, lados: 12 });
