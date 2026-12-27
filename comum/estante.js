@@ -25,8 +25,9 @@
       pe.innerHTML = `${mats && !rapido ? '<button type="button" class="bl" data-v="p">Voltar às peças</button>' : !mats && material ? `<button type="button" class="bl" data-v="m">Material: ${material.toLowerCase()}</button>` : ''}${mats ? '' : bs.map(b => `<button type="button" class="bl" data-a="${b.n}">${b.nome}</button>`).join('')}<button type="button" class="bl fecha" data-f="1" aria-label="Fechar as peças"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>`;
       corpo.scrollTop = 0; figuras();
     }
-    const fechar = () => { veu.classList.remove('aberto'); rapido = false; vendo = ''; };
-    const mostrar = v => { vendo = v; rapido = !!v; if (!v) L.irParaVez(); veu.classList.add('aberto'); desenhar(); };
+    const afasta = () => { if (!veu.classList.contains('aberto')) return window.Cartela ? Cartela.medir() : J.folga(0, 0); const r = veu.firstElementChild, lado = r.offsetWidth < innerWidth - 2; J.folga(lado ? 0 : r.offsetHeight, lado ? r.offsetWidth : 0); };
+    const fechar = () => { if (!veu.classList.contains('aberto')) return; veu.classList.remove('aberto'); rapido = false; vendo = ''; afasta(); };
+    const mostrar = v => { vendo = v; rapido = !!v; if (!v) L.irParaVez(); veu.classList.add('aberto'); desenhar(); afasta(); };
     abrir.onclick = el('pecas').onclick = () => mostrar(''); el('material').onclick = () => mostrar(L.estrutura(J.estado().escolhida) ? 'm' : 'e');
     veu.addEventListener('click', e => {
       const b = e.target.closest('button'), d = b && b.dataset; if (!b) { if (!e.target.closest('.estante')) fechar(); return; }
@@ -53,7 +54,7 @@
     }
     coluna.onclick = e => { const b = e.target.closest('button'); if (!b) return; const { t, m } = b.dataset; if (MODO && MODO.fila().length) MODO.pegar(t, +m); else L.escolher(t, +m); };
     el('sugestao').onclick = () => MODO.sugerir();
-    addEventListener('resize', proximas); J.ouvir(proximas);
+    addEventListener('resize', () => { proximas(); afasta(); }); J.ouvir(proximas);
     window.Estante.vai = p => { vendo = ''; L.irParaPagina(p); veu.classList.add('aberto'); desenhar(); }; // para os testes chegarem numa aba
   }
   window.Estante = { ligar, PAGINAS: ListaPecas.PAGINAS, paginaDe: ListaPecas.paginaDe, acoes: ListaPecas.acoes, curto: ListaPecas.curto };

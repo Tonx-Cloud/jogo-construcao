@@ -71,12 +71,12 @@
       for (const b of latas) b.setAttribute('aria-pressed', b.dataset.id === s.cor);
       q('.original').disabled = !s.cor;
     });
-    return el;
+    return { el, medir };
   }
 
   const Cartela = window.Cartela = {
     criar, desenhar,
-    ligar(J) { const C = criar(J), el = desenhar(C, J); Object.assign(Cartela, C, { altura: () => el.hidden ? 0 : el.offsetHeight }); return Cartela; },
+    ligar(J) { const C = criar(J), { el, medir } = desenhar(C, J); Object.assign(Cartela, C, { medir, altura: () => el.hidden ? 0 : el.offsetHeight }); return Cartela; },
     // as latinhas que vão dentro do botão "Cor"
     potes: (cores = Cartela.estado().cores) => cores.map(c => `<i class="cartela-pote" style="background:${c || SEM_COR}"></i>`).join(''),
   };

@@ -17,9 +17,10 @@ vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); mvPosition.
     const lotes = {}, fichas = new Map();
     let brilhos = null, volta = 0;
 
+    // sombra com material só do lote: dividido com as malhas soltas, o three remonta os dois programas quando a sombra é refeita, um engasgo logo depois de abrir
     function lote(k) {
       if (lotes[k]) return lotes[k];
-      const cabeV = k === 'corpo' ? 18e4 : 2e4, m = new T.BatchedMesh(256, cabeV, cabeV * 4, mats.novo(k)); m.frustumCulled = false; m.castShadow = m.receiveShadow = k === 'corpo'; m.matrixAutoUpdate = false; m.raycast = () => {}; if (k === 'vidro') m.renderOrder = 30; // depois da água e do céu, que o cenário pinta por último
+      const cabeV = k === 'corpo' ? 18e4 : 2e4, m = new T.BatchedMesh(256, cabeV, cabeV * 4, mats.novo(k)); m.frustumCulled = false; m.castShadow = m.receiveShadow = k === 'corpo'; m.matrixAutoUpdate = false; m.raycast = () => {}; if (k === 'corpo') m.customDepthMaterial = new T.MeshDepthMaterial(); if (k === 'vidro') m.renderOrder = 30; // depois da água e do céu, que o cenário pinta por último
       pasta.add(m); return lotes[k] = { m, geos: new Map(), v: 0, i: 0, n: 0, cabeV, cabeI: cabeV * 4, cabeN: 256 };
     }
     function geometria(L, geo) {
