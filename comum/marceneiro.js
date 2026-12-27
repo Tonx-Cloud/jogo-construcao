@@ -11,7 +11,7 @@
       const o = new Obra({ ...est, contorno: null }); fn(o); const g = new T.Group(); g.position.set(...pos);
       const m = o.geos(); if (m.corpo) g.add(new T.Mesh(m.corpo, material)); if (m.luz) g.add(new T.Mesh(m.luz, matLuz)); pai.add(g); return g;
     };
-    const raiz = new T.Group(), corpo = new T.Group(); raiz.add(corpo); raiz.scale.setScalar(1.2); cena.add(raiz);
+    const raiz = new T.Group(), corpo = new T.Group(); raiz.add(corpo); raiz.scale.setScalar(1.32); cena.add(raiz);
     const tronco = parte(corpo, [0, 0.34, 0], o => {
       o.torno([[0, 0], [0.24, 0.02], [0.29, 0.16], [0.26, 0.34], [0.17, 0.5], [0, 0.54]], C.camisa, { base: C.camisa2, lados: 24 });
       o.torno([[0, -0.02], [0.25, 0], [0.305, 0.15], [0.29, 0.24], [0, 0.24]], C.macacao, { base: C.macacao2, lados: 24 });
@@ -36,17 +36,17 @@
     // braço estendido no -y; a palma empurra nessa direção e os dedos apontam para cima
     const bracos = [-1, 1].map(s => {
       const b = parte(tronco, [s * 0.215, 0.42, 0.02], o => o.bola(0.09, C.camisa, { lados: 12 }).cil(0.085, 0.07, 0.24, C.camisa, { y: -0.12, base: C.camisa2, lados: 12 }).cil(0.072, 0.072, 0.045, C.camisa2, { y: -0.24, lados: 12 }).cil(0.05, 0.045, 0.1, C.pele, { y: -0.29, lados: 10 }));
-      b.userData.mao = parte(b, [0, -0.36, 0], o => { o.bola(0.082, C.pele, { sy: 0.55, lados: 12 }); for (let j = 0; j < 4; j++) o.bola(0.032, C.pele, { x: -0.054 + j * 0.036, z: 0.085 - Math.abs(j - 1.5) * 0.008, sz: 1.7, lados: 8 }); o.bola(0.032, C.pele, { x: -s * 0.085, z: 0.02, sx: 1.5, lados: 8 }); });
+      b.userData.mao = parte(b, [0, -0.36, 0], o => { o.bola(0.082, C.pele, { sy: 0.55, lados: 12 }); for (let j = 0; j < 4; j++) o.bola(0.032, C.pele, { x: -0.054 + j * 0.036, z: 0.085 - Math.abs(j - 1.5) * 0.008, sz: 1.7, lados: 8 }); o.bola(0.032, C.pele, { x: -s * 0.085, z: 0.02, sx: 1.5, lados: 8 }); }); b.scale.setScalar(1.18); b.userData.mao.scale.setScalar(1.45);
       return b;
     });
     const aro = parte(bracos[1].userData.mao, [0, -0.09, 0], o => { o.por(new T.TorusGeometry(0.17, 0.011, 6, 26), '#ffe3a0', { rx: Math.PI / 2, luz: true }); for (let j = 0; j < 3; j++) o.bola(0.03, '#ffd36b', { x: Math.cos(j * 2.094) * 0.17, z: Math.sin(j * 2.094) * 0.17, luz: true, lados: 8 }); });
     const sombra = new T.Mesh(new T.CircleGeometry(0.4, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#241c48', transparent: true, opacity: 0.35, depthWrite: false })); sombra.position.y = 0.02; raiz.add(sombra);
 
     // fio de luz da mão até a peça
-    const N = 16, fioG = new T.BufferGeometry(); fioG.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 3), 3));
+    const N = 20, fioG = new T.BufferGeometry(); fioG.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 3), 3));
     const tela = document.createElement('canvas'); tela.width = tela.height = 48; { const x = tela.getContext('2d'), g = x.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, '#fffbe8'); g.addColorStop(0.3, '#ffdf8a'); g.addColorStop(1, 'rgba(255,190,80,0)'); x.fillStyle = g; x.fillRect(0, 0, 48, 48); }
     const texLuz = new T.CanvasTexture(tela); texLuz.colorSpace = T.SRGBColorSpace;
-    const fio = new T.Points(fioG, new T.PointsMaterial({ map: texLuz, size: 0.3, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 })); fio.frustumCulled = false; fio.renderOrder = 6; cena.add(fio);
+    const fio = new T.Points(fioG, new T.PointsMaterial({ map: texLuz, size: 0.46, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 })); fio.frustumCulled = false; fio.renderOrder = 6; cena.add(fio);
 
     // a peça de verdade, flutuando
     const peca = new T.Group(), inclina = new T.Group(); peca.add(inclina); peca.visible = false; cena.add(peca);
@@ -54,18 +54,20 @@
 
     let agora = 0, rota = [], proximaIda = 0, passo = 0, forca = 0, empurra = -9, puxa = -9, acenaAte = 2.6, festaAte = -9, pisca = 0, pulso = 0, proximaGraca = 9, foco = null, focoAte = 0;
     raiz.position.set(1, 0, 9); raiz.rotation.y = 2.8;
-    const v = new T.Vector3(), d = new T.Vector3(), q = new T.Quaternion(), mao = new T.Vector3(), meio = new T.Vector3(), olho = new T.Vector3(), antes = new T.Vector3(), centro = new T.Vector3();
+    const v = new T.Vector3(), d = new T.Vector3(), q = new T.Quaternion(), mao = new T.Vector3(), meio = new T.Vector3(), olho = new T.Vector3(), antes = new T.Vector3(), tela3 = new T.Vector3(), centro = new T.Vector3();
 
+    // quanto o lugar foge da parte visível da tela (0 = bem à vista; os botões cobrem a faixa de baixo)
+    const foraDaTela = (x, z) => { tela3.set(x, 0.9, z).project(cam); return Math.max(0, Math.abs(tela3.x) - 0.8) + Math.max(0, -0.55 - tela3.y) + Math.max(0, tela3.y - 0.8) + (tela3.z > 1 ? 5 : 0); };
     function ir(alvo) { // perto da peça, de lado para a câmera, sem tapar a vista
       const { out, veio } = caminhos.alcance(raiz.position); let melhor = null, nota = 1e9;
       const vx = cam.position.x - alvo.x, vz = cam.position.z - alvo.z, vm = Math.hypot(vx, vz) || 1;
       for (const [i, k, passos] of out) {
         const x = (i + 0.5) * S, z = (k + 0.5) * S, dx = x - alvo.x, dz = z - alvo.z, dist = Math.hypot(dx, dz) || 0.01, frente = (dx * vx + dz * vz) / dist / vm;
-        const n = Math.abs(dist - 3.6) * 1.2 + passos * 0.1 + Math.abs(frente - 0.35) * 2;
+        const n = Math.abs(dist - 3.6) * 1.2 + passos * 0.1 + Math.abs(frente - 0.12) * 2.2 + Math.min(3, foraDaTela(x, z)) * 9;
         if (n < nota) { nota = n; melhor = [i, k]; }
       }
       if (!melhor) return;
-      rota = caminhos.rota(veio, melhor); proximaIda = agora + 1.2;
+      rota = caminhos.rota(veio, melhor); proximaIda = agora + 1.6;
     }
     function apontar(b, alvo, peso, k, dt, lado) { // peso 0 = braço solto ao lado do corpo
       b.getWorldPosition(v); d.subVectors(alvo, v).normalize().applyAxisAngle(CIMA, -raiz.rotation.y); d.y = limitar(d.y, -0.55, 0.92); d.z = Math.max(d.z, 0.05);
@@ -107,7 +109,7 @@
         if (!parado && t > festaAte) {
           const longe = foco && olhaPeca ? Math.hypot(foco.x - raiz.position.x, foco.z - raiz.position.z) : 3.6;
           if (!aqui && !rota.length) ir(foco || raiz.position);
-          else if (olhaPeca && t > proximaIda && (longe < 2 || longe > 5.4) && !(rota.length && longe > 5.4 && t < proximaIda + 1.2)) ir(foco);
+          else if (olhaPeca && t > proximaIda && (longe < 2 || longe > 5.4 || (!rota.length && foraDaTela(raiz.position.x, raiz.position.z) > 0.12)) && !(rota.length && longe > 5.4 && t < proximaIda + 1.2)) ir(foco);
         }
         let andando = 0;
         if (rota.length) {
@@ -138,7 +140,7 @@
         // a mão gira primeiro e a peça vem atrás
         pulso = suave(pulso, alvo ? limitar(curto(giraAlvo - gira) * 1.15, -1.7, 1.7) : 0, 16, dt);
         dir.userData.mao.rotation.y = pulso; esq.userData.mao.rotation.y = pulso * 0.6;
-        aro.visible = forca > 0.05; aro.scale.setScalar(0.4 + forca * 0.6 + emp * 0.7); aro.rotation.y = t * 2.4 + pulso * 2;
+        aro.visible = forca > 0.05; aro.scale.setScalar(0.4 + forca * 0.75 + emp * 0.7); aro.rotation.y = t * 2.4 + pulso * 2;
         // ---------- corpo ----------
         const salto = festa ? Math.abs(Math.sin(t * 7)) * 0.16 : 0;
         corpo.position.y = salto + Math.abs(Math.sin(passo)) * 0.045 * andando;
