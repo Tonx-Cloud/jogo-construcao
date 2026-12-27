@@ -242,9 +242,9 @@
     const sol = new T.DirectionalLight(est.sol.cor, est.sol.forca);
     sol.position.copy(CENTRO).add(new T.Vector3(...est.sol.de).multiplyScalar(ESCALA));
     sol.target.position.copy(CENTRO); sol.castShadow = true;
-    sol.shadow.mapSize.setScalar((toque ? 1024 : 2048) * (ESCALA > 1.3 ? 2 : 1));
+    const grande = ESCALA > 1.3; sol.shadow.mapSize.setScalar(toque && !grande ? 1024 : 2048);
     Object.assign(sol.shadow.camera, { left: -13 * ESCALA, right: 13 * ESCALA, top: 13 * ESCALA, bottom: -13 * ESCALA, near: 1, far: 60 * ESCALA });
-    sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.05; sol.shadow.radius = 3;
+    sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.05; sol.shadow.radius = grande && !toque ? 1.5 : 3;
     cena.add(sol, sol.target);
     // a sombra só é refeita quando a construção muda: poupa bastante no celular
     rend.shadowMap.autoUpdate = false;
@@ -323,7 +323,7 @@
     // ---------- casa guardada no aparelho ----------
     const GUARDA = est.guarda || 'jogo-construcao:casa:1';
     const lista = () => [...mapa.values()].map(p => [p.t, p.i, p.k, p.l, p.r, p.m || 0]);
-    function guardar() { try { localStorage.setItem(GUARDA, JSON.stringify(lista())); return true; } catch { return false; } } // aba anônima ou sem espaço
+    function guardar() { if (est.salvar) return est.salvar(lista()); try { localStorage.setItem(GUARDA, JSON.stringify(lista())); return true; } catch { return false; } } // aba anônima ou sem espaço
     function guardada() {
       try {
         const c = JSON.parse(localStorage.getItem(GUARDA));
@@ -334,7 +334,7 @@
       for (const p of [...mapa.values()]) excluir(p);
       for (const [t, i, k, l, r, m = 0] of nova) incluir({ t, i, k, l, r, m });
     }
-    trocarCasa(guardada() || est.casa || CASA);
+    trocarCasa((!est.salvar && guardada()) || est.casa || CASA);
     const semApoio = soltasSem(null).map(p => p.t);
 
     // ---------- fantasma ----------
@@ -427,7 +427,7 @@
     api_planta = casas => { // contorno da casa riscado no terreno
       const tem2 = new Set(casas.map(c => c.join())), gs = [];
       for (const [i, k] of casas) DIR.forEach(([a, b]) => { if (tem2.has([i + a, k + b].join())) return; const g = new T.PlaneGeometry(a ? 0.13 : S + 0.13, a ? S + 0.13 : 0.13); g.rotateX(-Math.PI / 2); g.translate((i + 0.5 + a / 2) * S, 0.035 + nivelDo(i, k) * H, (k + 0.5 + b / 2) * S); gs.push(g); });
-      cena.add(new T.Mesh(T.mergeGeometries(gs), new T.MeshBasicMaterial({ color: '#fff0dc', transparent: true, opacity: 0.85, depthWrite: false })));
+      const risco = new T.Mesh(T.mergeGeometries(gs), new T.MeshBasicMaterial({ color: '#fff0dc', transparent: true, opacity: 0.85, depthWrite: false })); cena.add(risco); api._.ajudas.push(risco);
     };
 
     const matMarca = new T.MeshBasicMaterial({ color: VERM, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
@@ -486,6 +486,7 @@
       motivo: p => foraDaArea(p) || faltaApoio(p, tem) || ocupado(p, tem),
       nivel: nivelDo, area: { ...AREA }, centro: CENTRO.clone(),
       acabar(m) { acabamento = m; Som.efeito('toque'); if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
+      salvar: guardar,
       recomecar(vazio) {
         historico.push({ trocou: lista() }); trocarCasa(vazio ? [] : CASA); guardar();
         api.cancelar();
@@ -497,7 +498,8 @@
       },
       // usado só para conferir o desempenho e as regras durante os testes
       medir() { return { chamadas: rend.info.render.calls, triangulos: rend.info.render.triangles, pecas: mapa.size, semApoio, pr: rend.getPixelRatio() }; },
-      _: { cam, rend, cena, mapa, naTela, get controles() { return controles; }, desenhar: () => rend.render(cena, cam) },
+      // ajudas = o que é só de construir e some no passeio e na capa: pontinhos, fantasma, guia e marca
+      _: { cam, rend, cena, mapa, naTela, ajudas: [malha, fantasma, guia, marca], get controles() { return controles; }, desenhar: () => rend.render(cena, cam) },
     };
 
     // ---------- miniaturas ----------
@@ -540,6 +542,7 @@
     let margens = { cima: 0, baixo: 0, esq: 0, dir: 0 };
     let ultimaDist = 0;
     function medidas() {
+      if (api.aoMedir) api.aoMedir(true); // o passeio devolve a câmera do jogo antes da conta e a retoma depois
       const w = innerWidth, h = innerHeight; margens = { cima: 0, baixo: 0, esq: 0, dir: 0, ...(est.margens ? est.margens(w, h) : {}) };
       rend.setPixelRatio(Math.min(devicePixelRatio, window.Cenario ? Cenario.nitidez() : 2)); rend.setSize(w, h);
       cam.aspect = w / h;
@@ -550,7 +553,7 @@
       const prop = ultimaDist ? dir.length() / ultimaDist : ESCALA > 1 ? 1.55 : 1; ultimaDist = d;
       cam.position.copy(controles.target).add(dir.normalize().multiplyScalar(d * prop));
       controles.minDistance = d * 0.4; controles.maxDistance = d * 1.6 * ESCALA; controles.update();
-      mudouSombra();
+      mudouSombra(); if (api.aoMedir) api.aoMedir(false);
     }
     function centroLivre() {
       const w = innerWidth, h = innerHeight;

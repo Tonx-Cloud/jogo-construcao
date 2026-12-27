@@ -61,6 +61,8 @@ vec3 pe = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz;
 float vt = sin(uT * 1.25 + pe.x * .31 + pe.z * .23) + .45 * sin(uT * 3.1 + pe.x * .9 + position.x * 2.3 + position.y * 1.7);
 transformed.xz += vec2(.9, .45) * vt * pv.x * uVento;
 transformed *= smoothstep(.3, .85, (teto(pe.xz - vec2(4.)) - pe.y) / (pv.z * length(instanceMatrix[1].xyz))) * smoothstep(1., 2.4, distance(uCam, pe + vec3(0., pv.z * .4, 0.)));
+float alta = step(1.1, pv.z * length(instanceMatrix[1].xyz)) * uRecuo * smoothstep(12., 18., distance(uCam.xz, vec2(4.)));
+transformed *= mix(1., smoothstep(8., 13., distance(uCam.xz, pe.xz)), alta); // árvore grudada na câmera, no celular em pé
 #endif`)
         .replace('#include <project_vertex>', `#include <project_vertex>
 vec4 wn = vec4(transformed, 1.);
@@ -290,7 +292,7 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
     const malhaAgua = (p, c, i) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(i); gsA.push(g); };
     if ((mar && !m.lagoa) || W.oceano) {
       const p = [], c = [], i = [], An = 72, rs = [0]; for (let r = 3; r < LONGE * 1.03; r = Math.max(r + 1.8, r * 1.11)) rs.push(r); rs.push(LONGE * 1.05);
-      rs.forEach((r, n) => { for (let j = 0; j < An; j++) { const a = j / An * TAU, x = Math.cos(a) * r, z = Math.sin(a) * r; p.push(x + CX, yMar, z + CZ); let d = 1; if (W.oceano) d = pr(0.1, 2.2, yMar - rapida(x, z)); else for (let k = 0; k < 8; k++) { const f = r < R0 + 2 ? 1.6 : 2 + r * 0.05, u = x + Math.cos(k * 0.785) * f, w = z + Math.sin(k * 0.785) * f, e = Math.hypot(u, w); if (rapida(u, w) > yMar - 0.1 && e < LONGE) d -= 0.16; } tmp.copy(raso).lerp(fundoA, Math.max(0, d)).toArray(c, c.length); } });
+      rs.forEach((r, n) => { for (let j = 0; j < An; j++) { const a = j / An * TAU, x = Math.cos(a) * r, z = Math.sin(a) * r; p.push(x + CX, yMar, z + CZ); let d = 1; if (W.oceano) d = pr(0.1, 2.2, yMar - rapida(x, z)); else for (let k = 0; k < 8; k++) { const f = r < R0 + 2 ? 1.6 : 2 + r * 0.05, u = x + Math.cos(k * 0.785) * f, w = z + Math.sin(k * 0.785) * f, e = Math.hypot(u, w); if (rapida(u, w) > yMar - 0.1 && e < LONGE) d -= 0.16; } if (!W.oceano) d = mix(1, d, pr(9, 15, r)); /* perto do meio as faces são compridas e a cor viraria raio */ tmp.copy(raso).lerp(fundoA, Math.max(0, d)).toArray(c, c.length); } });
       for (let n = 0; n < rs.length - 1; n++) for (let j = 0; j < An; j++) { const a = n * An + j, b = n * An + (j + 1) % An; i.push(a, b, b + An, a, b + An, a + An); } malhaAgua(p, c, i);
     }
     if (mar && m.lagoa) for (const [i, k] of m.agua || []) { const x = i * 2, z = k * 2, y = yMar; malhaAgua([x, y, z, x + 2.02, y, z, x + 2.02, y, z + 2.02, x, y, z + 2.02], [0, 1, 2, 3].flatMap(() => tmp.copy(raso).lerp(fundoA, 0.4).toArray()), [0, 2, 1, 0, 3, 2]); }

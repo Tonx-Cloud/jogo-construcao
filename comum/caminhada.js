@@ -1,0 +1,123 @@
+// Caminhada por dentro da construção: entra pela porta, passa pelos cômodos mobiliados e sobe a escada. Só depende de J (mapa, chave, est) e do THREE da mesma janela.
+// Mesmo cálculo da live, mais o que o jogo tem de novo: terreno grande (J.area), chão em andares (J.nivel) e meias peças, que aqui sempre barram o caminho.
+// Caminhada.planeja(J, THREE) -> null se não dá para entrar, ou { dur, pose(t), paradas: [{ t, l, moveis }], salas, semAcesso, vistos }
+//   pose(t em segundos) -> { o: [x,y,z], a: [x,y,z] para olhar, portas: [[peça, opacidade]] }. Quem chama aplica a pose na câmera (fov ~62) e a opacidade nas portas.
+const Caminhada = (() => {
+  const DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]], OLHO = 1.45, G = Math.PI / 180, S = 2, H = 2.2, F = 0.4, MAXGIRO = 36;
+  const curto = a => Math.atan2(Math.sin(a), Math.cos(a)), entre = (v, a, b) => Math.max(a, Math.min(b, v)), macio = x => { x = entre(x, 0, 1); return x * x * (3 - 2 * x); };
+  const meio = (i, k) => [(i + 0.5) * S, (k + 0.5) * S], nome = n => n.i + ',' + n.k + ',' + n.l;
+  function mundo(J, T) {
+    const tem = c => J.mapa.get(c), algum = c => tem(c) || tem(c + ',a') || tem(c + ',b'), borda = (i, k, l, r) => algum(J.chave({ t: 'parede', i, k, l, r })), A = J.area || { i0: -2, i1: 5, k0: -2, k1: 5 }, niv = (i, k) => J.nivel ? J.nivel(i, k) : 0, noTerreno = (i, k) => i >= A.i0 && i <= A.i1 && k >= A.k0 && k <= A.k1,
+      plano = (i, k) => noTerreno(i, k) || !window.Cenario || [[0, 0], [-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]].every(([x, z]) => Math.abs(Cenario.altura((i + 0.5) * S + x, (k + 0.5) * S + z)) < 0.25), // fora da cerca o cenário tem morro e água
+      agua = new Set((J.est.agua || []).map(c => c.join())), fixos = new Set((J.est.fixos || []).filter(f => f.length < 3 || f[2]).map(f => Math.floor(f[0] / S) + ',' + Math.floor(f[1] / S)));
+    const chao = (i, k, l) => { const q = tem(`c,${i},${k},${l}`); return q && !/tri$/.test(q.t) ? q : null; }, escada = (i, k, l) => { const q = tem(`m,${i},${k},${l}`); return q && q.t === 'escada' ? q : null; };
+    const vaos = new Map(), porTipo = new Map(), rc = new T.Raycaster();
+    function vao(p) { // 2 = vão aberto, 1 = porta (abre quando se chega perto), 0 = fechado
+      if (!p || p.t === 'portao') return 2; if (p.t === 'parede' || p.t === 'janela' || /^cerca/.test(p.t)) return 0; if (vaos.has(p)) return vaos.get(p); let v = /^porta/.test(p.t) ? 1 : 2;
+      if (porTipo.has(p.t)) v = porTipo.get(p.t); else if (v === 2) { const n = DIR[p.r], [cx, cz] = [p.obj.position.x, p.obj.position.z]; p.obj.updateMatrixWorld(true); for (const a of [-0.27, 0, 0.27]) for (const y of [0.45, 1, 1.55]) { rc.set(new T.Vector3(cx + n[1] * a - n[0], F + p.l * H + y, cz + n[0] * a - n[1]), new T.Vector3(n[0], 0, n[1])); rc.near = 0; rc.far = 2; if (rc.intersectObjects(p.obj.children.filter(m => m.isMesh), false).length) v = 0; } }
+      porTipo.set(p.t, v); vaos.set(p, v); return v;
+    }
+    const grama = (i, k) => i >= A.i0 - 3 && i <= A.i1 + 3 && k >= A.k0 - 3 && k <= A.k1 + 3 && !algum(`c,${i},${k},${niv(i, k)}`) && !algum(`m,${i},${k},${niv(i, k) - 1}`) && !tem(`v,${i},${k},${niv(i, k) - 1}`) && !fixos.has(i + ',' + k) && plano(i, k);
+    const pisa = (i, k, l) => { if (l < 0) return grama(i, k); return !!chao(i, k, l) && !algum(`m,${i},${k},${l}`) && !tem(`n,${i},${k},${l}`) && !tem(`d,${i},${k},${l}`); };
+    const caixas = new Map(); // móvel pequeno no meio do caminho: dá para passar ao lado dele
+    function aperto(i, k, l) { const p = l >= 0 && chao(i, k, l) && !tem(`n,${i},${k},${l}`) && !tem(`d,${i},${k},${l}`) && tem(`m,${i},${k},${l}`); if (!p || /escada/.test(p.t)) return null; if (!caixas.has(p)) { p.obj.updateMatrixWorld(true); const b = new T.Box3(); for (const m of p.obj.children) if (m.isMesh) b.expandByObject(m); const [x, z] = meio(i, k); caixas.set(p, [b.min.x - x, b.max.x - x, b.min.z - z, b.max.z - z]); } return caixas.get(p); }
+    function desvio(cx, g, h, n, de) { // entra andando para g, sai andando para h: pontos (em volta do centro) que contornam o móvel, ou null
+      const [a, b] = DIR[g], [e, f] = DIR[h], r = 0.18, bate = (p, q) => { for (let n = 0; n <= 12; n++) { const x = p[0] + (q[0] - p[0]) * n / 12, z = p[1] + (q[1] - p[1]) * n / 12; if (x > cx[0] - r && x < cx[1] + r && z > cx[2] - r && z < cx[3] + r) return true; } return false; };
+      const ops = g === h ? [1, -1].map(s => [[-a * 0.6 + b * s * 0.68, -b * 0.6 + a * s * 0.68], [a * 0.6 + b * s * 0.68, b * 0.6 + a * s * 0.68]]) : h === (g + 2) % 4 ? [] : [[[(e - a) * 0.6, (f - b) * 0.6]], [[(e - a) * 0.72, (f - b) * 0.72]]];
+      for (const o of ops) { const l = [[-a, -b], ...o, [e, f]]; if (!l.slice(1).some((q, j) => bate(l[j], q))) return o; }
+      if (g === h && de && !borda(n.i, n.k, n.l, g) && !borda(n.i, n.k, n.l, (g + 2) % 4)) for (const s of [1, 3]) { const w = (g + s) % 4, u = DIR[w]; if (borda(n.i, n.k, n.l, w) || !chao(n.i + u[0], n.k + u[1], n.l)) continue; const L = [u[0] * 0.88, u[1] * 0.88]; if (!bate([L[0] - a, L[1] - b], [L[0] + a, L[1] + b])) { const o = []; o.lado = L; return o; } } // móvel largo (sofá, mesa): passa rente, pelo lado aberto
+      return null;
+    }
+    const altura = n => n.l < 0 ? niv(n.i, n.k) * H : (tem(`c,${n.i},${n.k},${n.l}`)?.t === 'degrau' ? 0.2 : F) + n.l * H, piso = n => n.l < 0 ? niv(n.i, n.k) : n.l;
+    function vizinhos(n) {
+      const out = []; for (let g = 0; g < 4; g++) { const i = n.i + DIR[g][0], k = n.k + DIR[g][1], L = piso(n), b = borda(n.i, n.k, L, g), v = vao(b); if (!v) continue;
+        const molha = agua.has(i + ',' + k) && !tem(`k,${i},${k},-1`) ? 20 : 0;
+        if (n.l < 0) { if (niv(i, k) === L && pisa(i, k, -1)) out.push([{ i, k, l: -1 }, 1 + molha, g]); }
+        if (pisa(i, k, L)) { const deg = chao(i, k, L)?.t === 'degrau' || chao(n.i, n.k, L)?.t === 'degrau'; out.push([{ i, k, l: L }, n.l < 0 && !deg ? 5 : v === 1 ? 1.3 : 1, g, v === 1 ? b : null]); }
+        else if (aperto(i, k, L) && (n.l >= 0 || L === niv(i, k))) out.push([{ i, k, l: L }, n.l < 0 ? 8 : 4, g, v === 1 ? b : null]);
+        else if (n.l >= 0 && n.l === niv(i, k) && pisa(i, k, -1)) out.push([{ i, k, l: -1 }, 3 + molha, g, v === 1 ? b : null]);
+        const e = escada(i, k, L); if (e && e.r === (g + 2) % 4) { const t = { i: i + DIR[g][0], k: k + DIR[g][1], l: L + 1 }, b2 = borda(i, k, L + 1, g); if (pisa(t.i, t.k, t.l) && vao(b2)) out.push([t, 3.5, g, vao(b2) === 1 ? b2 : null, 1]); } // pela base, sobe
+        if (n.l > 0) { const d = escada(i, k, n.l - 1); if (d && d.r === g && !tem(`c,${i},${k},${n.l}`)) { const t = { i: i + DIR[g][0], k: k + DIR[g][1], l: n.l - 1 }, b2 = borda(i, k, n.l - 1, g); if (vao(b2) && (pisa(t.i, t.k, t.l) || (t.l === niv(t.i, t.k) && pisa(t.i, t.k, -1)))) out.push([pisa(t.i, t.k, t.l) ? t : { ...t, l: -1 }, 3.5, g, vao(b2) === 1 ? b2 : null, -1]); } } }
+      return out;
+    }
+    function caminhos(origens) { // Dijkstra
+      const c = new Map(), fila = origens.map(n => ({ n, d: 0 })); for (const f of fila) c.set(nome(f.n), { d: 0, n: f.n, de: null });
+      while (fila.length) { let m = 0; for (let j = 1; j < fila.length; j++) if (fila[j].d < fila[m].d) m = j; const [f] = fila.splice(m, 1), eu = c.get(nome(f.n)); if (eu.d < f.d) continue;
+        const cx = !pisa(f.n.i, f.n.k, f.n.l) && aperto(f.n.i, f.n.k, f.n.l); for (const [v, custo, g, porta, sobe] of vizinhos(f.n)) { let via = null; if (cx) { if (eu.g === undefined || !(via = desvio(cx, eu.g, g, f.n, !eu.sobe && !sobe))) continue; } const d = f.d + custo, q = c.get(nome(v)); if (!q || d < q.d - 1e-9) { c.set(nome(v), { d, n: v, de: eu, g, porta, sobe, via }); fila.push({ n: v, d }); } } }
+      return c;
+    }
+    const volta = q => { const r = []; for (; q; q = q.de) r.unshift(q); return r; };
+    function ve(a, b, l) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 0.1); let i = Math.floor(a[0] / S), k = Math.floor(a[1] / S); for (let j = 1; j <= n; j++) { const x = Math.floor((a[0] + (b[0] - a[0]) * j / n) / S), z = Math.floor((a[1] + (b[1] - a[1]) * j / n) / S); if (x !== i && z !== k) { const p = borda(i, k, l, x > i ? 1 : 3); if (p && vao(p) !== 2 && !/cerca/.test(p.t)) return false; i = x; const q = borda(i, k, l, z > k ? 0 : 2); if (q && vao(q) !== 2 && !/cerca/.test(q.t)) return false; k = z; } else if (x !== i || z !== k) { const p = borda(i, k, l, x > i ? 1 : x < i ? 3 : z > k ? 0 : 2); if (p && vao(p) !== 2 && !/cerca/.test(p.t)) return false; i = x; k = z; } } return true; }
+    function salas() { // pisos cobertos, ligados sem parede no meio, com pelo menos um móvel
+      const teto = (i, k, l) => { for (let n = l + 1; n < l + 4; n++) if (algum(`c,${i},${k},${n}`) || algum(`t,${i},${k},${n}`)) return true; return false; }, viu = new Set(), out = [], pisos = [...J.mapa.values()].filter(p => p.l >= 0 && /^c,[^ab]+$/.test(J.chave(p)) && p.t !== 'degrau');
+      for (const p of pisos) { const { l } = p; if (viu.has([p.i, p.k, l] + '') || !teto(p.i, p.k, l)) continue; const fila = [[p.i, p.k]], cel = []; viu.add([p.i, p.k, l] + '');
+        while (fila.length) { const [a, b] = fila.pop(); cel.push([a, b]); DIR.forEach(([x, z], r) => { const c = [a + x, b + z, l] + ''; if (viu.has(c) || !tem(`c,${a + x},${b + z},${l}`) || !teto(a + x, b + z, l) || borda(a, b, l, r)) return; viu.add(c); fila.push([a + x, b + z]); }); }
+        const moveis = cel.flatMap(([a, b]) => ['', ',a', ',b'].map(x => tem(`m,${a},${b},${l}${x}`))).filter(q => q && !/escada/.test(q.t)); if (moveis.length) out.push({ l, cel, moveis }); }
+      return out;
+    }
+    return { A, niv, piso, tem, vao, borda, pisa, altura, vizinhos, caminhos, volta, ve, salas, grama };
+  }
+  function planeja(J, T, { minimo = 20, maximo = 45 } = {}) {
+    const M = mundo(J, T), salas = M.salas(); if (!salas.length) return null;
+    const chaoFora = []; for (let i = M.A.i0 - 3; i <= M.A.i1 + 3; i++) for (let k = M.A.k0 - 3; k <= M.A.k1 + 3; k++) if (M.pisa(i, k, -1)) chaoFora.push({ i, k, l: -1 }); if (!chaoFora.length) return null;
+    const deFora = M.caminhos(chaoFora), semAcesso = []; let paradas = [];
+    for (const sala of salas) { // de onde se vê cada móvel: escolhe o menor número de pontos
+      const naSala = new Set(sala.cel.map(c => c.join())); let nos = sala.cel.map(([i, k]) => ({ i, k, l: sala.l })).filter(n => M.pisa(n.i, n.k, n.l) && deFora.has(nome(n))), soleira = false;
+      if (!nos.length) { soleira = true; for (const [i, k] of sala.cel) for (let g = 0; g < 4; g++) for (const nl of M.niv(i + DIR[g][0], k + DIR[g][1]) === sala.l ? [sala.l, -1] : [sala.l]) { const n = { i: i + DIR[g][0], k: k + DIR[g][1], l: nl }, b = M.borda(i, k, sala.l, g); if (!naSala.has(n.i + ',' + n.k) && M.vao(b) && M.pisa(n.i, n.k, n.l) && deFora.has(nome(n))) nos.push({ ...n, porta: M.vao(b) === 1 ? b : null, para: [(g + 2) % 4] }); } }
+      const falta = new Set(sala.moveis); let achou = 0;
+      while (falta.size && nos.length) { let melhor = null, nt = 0; for (const n of nos) { const c = meio(n.i, n.k), vis = [...falta].filter(p => { const q = meio(p.i, p.k), d = Math.hypot(q[0] - c[0], q[1] - c[1]); return d < 7.5 && (soleira ? true : M.ve(c, q, sala.l)); }), nota = vis.reduce((s, p) => { const q = meio(p.i, p.k), d = Math.hypot(q[0] - c[0], q[1] - c[1]); return s + 1 - Math.abs(d - 3.6) * 0.06; }, 0); if (nota > nt) { nt = nota; melhor = { n, vis }; } }
+        if (!melhor) break; melhor.vis.forEach(p => falta.delete(p)); achou++; paradas.push({ n: melhor.n, vis: melhor.vis, sala }); }
+      if (!achou) semAcesso.push(sala); sala.faltou = falta.size;
+    }
+    if (!paradas.length) return null;
+    // ordem: a parada mais perto, terminando um andar antes de subir
+    function rota(ps) {
+      const resto = [...ps], ordem = []; let de = deFora, l = 0, nos = null, passos = [];
+      while (resto.length) { let m = null, nt = 1e9; for (const p of resto) { const q = de.get(nome(p.n)); if (!q) continue; const c = q.d + (p.n.l !== l && resto.some(o => o.n.l === l) ? 100 : 0) + Math.abs(p.n.l - l) * 10; if (c < nt) { nt = c; m = p; } } if (!m) { for (const p of resto) if (!semAcesso.includes(p.sala)) semAcesso.push(p.sala); break; }
+        const c = M.volta(de.get(nome(m.n))); passos.push(...(passos.length ? c.slice(1) : c)); passos[passos.length - 1] = { ...passos[passos.length - 1], parada: m }; ordem.push(m); resto.splice(resto.indexOf(m), 1); l = m.n.l; de = M.caminhos([m.n]); }
+      return { passos, ordem };
+    }
+    const salasOk = () => new Set(paradas.map(p => p.sala)); let R, V = 1.45, plano;
+    for (;;) { R = rota(paradas); plano = filme(R, V); if (plano.dur <= maximo) break; if (V < 1.85) { V += 0.2; continue; }
+      const conta = s => paradas.filter(p => p.sala === s).length, fraca = paradas.filter(p => conta(p.sala) > 1).sort((a, b) => a.vis.length - b.vis.length)[0]; if (fraca) { paradas = paradas.filter(p => p !== fraca); continue; } break; } // obra enorme passa do máximo em vez de correr
+    if (plano.dur < minimo) plano = filme(R, Math.max(0.95, V * plano.dur / minimo));
+    const vistos = new Set(R.ordem.flatMap(p => p.vis)); return { ...plano, salas: salas.length, semAcesso, vistos: vistos.size / salas.reduce((s, q) => s + q.moveis.length, 0) };
+
+    function filme({ passos, ordem }, vel) {
+      // ---- pontos do trajeto: cruza cada divisa pelo meio e de frente ----
+      const P = [], marcas = [], portas = [], poe = (x, z, y) => P.push([x, y, z]); const p0 = passos[0], g0 = passos[1] ? passos[1].g : 0, [d0, e0] = DIR[g0]; let recua = 0;
+      const y0 = M.altura(p0.n), n0 = M.piso(p0.n); while (recua < 2 && M.niv(p0.n.i - d0 * (recua + 1), p0.n.k - e0 * (recua + 1)) === n0 && M.grama(p0.n.i - d0 * (recua + 1), p0.n.k - e0 * (recua + 1))) recua++; { const [x, z] = meio(p0.n.i, p0.n.k); poe(x - d0 * recua * S, z - e0 * recua * S, y0); if (recua) poe(x, z, y0); }
+      for (let j = 0; j < passos.length; j++) { const p = passos[j], ant = passos[j - 1];
+        if (ant) { const [a, b] = DIR[p.g], [x, z] = meio(ant.n.i, ant.n.k), ya = M.altura(ant.n), yb = M.altura(p.n), mx = x + a, mz = z + b, livre = !p.porta && !p.sobe && !M.borda(ant.n.i, ant.n.k, M.piso(ant.n), p.g), r = 0.45, r1 = p.via ? 0.08 : r, r2 = M.pisa(p.n.i, p.n.k, p.n.l) ? r : 0.08; const la = p.via?.lado, lb = passos[j + 1]?.via?.lado, lx = (la || lb || [0, 0])[0], lz = (la || lb || [0, 0])[1]; if (p.via) for (const [u, w] of p.via) poe(x + u, z + w, ya); if ((livre || la || lb) && ya === yb) { poe(mx + lx, mz + lz, ya); } else poe(mx - a * r1, mz - b * r1, ya);
+          if (p.porta) portas.push([p.porta, P.length]);
+          if (p.sobe) { const tx = mx + a * 2, tz = mz + b * 2; poe(mx, mz, ya); poe(tx, tz, yb); poe(tx + a * r, tz + b * r, yb); } else if (!(livre || la || lb) || ya !== yb) poe(mx + a * r2, mz + b * r2, yb); }
+        if (p.parada) { const [x, z] = meio(p.n.i, p.n.k); const s = p.parada.n; if (s.para) { const [a, b] = DIR[s.para[0]]; poe(x + a * 0.25, z + b * 0.25, M.altura(p.n)); if (s.porta) portas.push([s.porta, -1]); } else { const u = P[P.length - 1]; if (!u || Math.hypot(u[0] - x, u[2] - z) > 0.2) poe(x, z, M.altura(p.n)); } marcas.push([p.parada, P.length - 1]); } }
+      // ---- curva: passos de 5 cm e média móvel, sem quina ----
+      const Q = [], idx = []; for (let j = 0; j < P.length; j++) { idx.push(Q.length); if (j === P.length - 1) { Q.push(P[j]); break; } const a = P[j], b = P[j + 1], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.05)); for (let q = 0; q < n; q++) Q.push(a.map((v, e) => v + (b[e] - v) * q / n)); }
+      let C = Q; for (let r = 0; r < 3; r++) { const w = 7, A = C; C = A.map((_, j) => { const m = Math.min(w, j, A.length - 1 - j), s = [0, 0, 0]; for (let q = -m; q <= m; q++) for (let e = 0; e < 3; e++) s[e] += A[j + q][e]; return s.map(v => v / (2 * m + 1)); }); }
+      const n = C.length, arco = [0]; for (let j = 1; j < n; j++) arco.push(arco[j - 1] + Math.hypot(C[j][0] - C[j - 1][0], C[j][1] - C[j - 1][1], C[j][2] - C[j - 1][2]));
+      const par = marcas.map(([p, j]) => ({ p, s: arco[Math.min(n - 1, idx[j])], j: Math.min(n - 1, idx[j]) }));
+      // ---- olhar: um pouco à frente no caminho, virando para os móveis perto de cada parada ----
+      const rumo = [], incl = []; let q = 0; for (let j = 0; j < n; j++) { while (q < n - 1 && arco[q] - arco[j] < 1.5) q++; const d = arco[q] - arco[j]; let a = d > 0.5 ? Math.atan2(C[q][0] - C[j][0], C[q][2] - C[j][2]) : rumo[j - 1] ?? 0; let inc = d > 0.5 ? (C[q][1] - C[j][1]) / d * 0.45 : 0;
+        for (const m of par) { const e = (arco[j] - m.s) / 1.5, w = macio(1 - Math.abs(e)); if (w <= 0) continue; const o = C[j]; let sx = 0, sz = 0, lo = 0, hi = 0; for (const v of m.p.vis) { const [x, z] = meio(v.i, v.k), D = Math.hypot(x - o[0], z - o[2]) || 1; sx += (x - o[0]) / D; sz += (z - o[2]) / D; } const cen = Math.hypot(sx, sz) > 0.15 ? Math.atan2(sx, sz) : a; for (const v of m.p.vis) { const [x, z] = meio(v.i, v.k), f = curto(Math.atan2(x - o[0], z - o[2]) - cen); lo = Math.min(lo, f); hi = Math.max(hi, f); }
+          const abre = entre((hi - lo) / 2 - 30 * G, 0, 50 * G); a += curto(cen + (hi + lo) / 2 + abre * entre(e * 1.6, -1, 1) - a) * w; inc *= 1 - w; }
+        rumo.push(j ? rumo[j - 1] + curto(a - rumo[j - 1]) : a); incl.push(inc); }
+      // ---- tempo: devagar nas paradas, na saída e na chegada; e mais devagar onde o giro passaria do limite ----
+      let freio = new Float64Array(n).fill(1), qs;
+      for (let volta = 0; volta < 4; volta++) {
+        const tt = [0]; for (let j = 1; j < n; j++) { let v = 1; for (const m of par) v = Math.min(v, 0.2 + 0.8 * macio(Math.abs(arco[j] - m.s) / 1.1)); v = Math.min(v, 0.15 + 0.85 * macio(arco[j] / 1.2), 0.15 + 0.85 * macio((arco[n - 1] - arco[j]) / 1.2)); tt.push(tt[j - 1] + (arco[j] - arco[j - 1]) / (vel * v) * freio[j]); }
+        const dur = tt[n - 1], N = Math.max(2, Math.ceil(dur * 30)); qs = []; let j = 0; for (let f = 0; f <= N; f++) { const t = dur * f / N; while (j < n - 2 && tt[j + 1] < t) j++; const k = entre((t - tt[j]) / (tt[j + 1] - tt[j] || 1), 0, 1), m = (a, b) => a + (b - a) * k; qs.push({ x: m(C[j][0], C[j + 1][0]), y: m(C[j][1], C[j + 1][1]), z: m(C[j][2], C[j + 1][2]), r: m(rumo[j], rumo[j + 1]), i: m(incl[j], incl[j + 1]), s: m(arco[j], arco[j + 1]), j }); }
+        for (const e of ['r', 'i', 'y']) for (let r = 0; r < 3; r++) { const w = e === 'y' ? 5 : 13, A = qs.map(v => v[e]); let ac = [0]; for (const v of A) ac.push(ac[ac.length - 1] + v); qs.forEach((v, f) => { const m = Math.min(w, f, qs.length - 1 - f); v[e] = (ac[f + m + 1] - ac[f - m]) / (2 * m + 1); }); }
+        qs.dur = dur; qs.tt = tt; let pior = 0; const novo = Float64Array.from(freio); for (let f = 1; f < qs.length; f++) { const g = Math.abs(qs[f].r - qs[f - 1].r) / G * (N / dur); pior = Math.max(pior, g); if (g > 70) for (let e = Math.max(0, qs[f].j - 14); e < Math.min(n, qs[f].j + 14); e++) novo[e] = Math.min(2.6, Math.max(novo[e], freio[e] * Math.min(1.5, g / 70))); } if (pior <= 74) break; freio = novo;
+      }
+      { // teto de giro garantido: a média de duas passadas limitadas (ida e volta) antecipa a curva e nunca passa do limite
+        const passo = MAXGIRO * G * qs.dur / (qs.length - 1), lim = (A) => { const o = [A[0]]; for (let f = 1; f < A.length; f++) o.push(o[f - 1] + entre(A[f] - o[f - 1], -passo, passo)); return o; }, A = qs.map(v => v.r), a = lim(A), b = lim([...A].reverse()).reverse(); let s = a.map((v, f) => (v + b[f]) / 2);
+        for (let r = 0; r < 2; r++) { const w = 10, B = s; s = B.map((_, f) => { const m = Math.min(w, f, B.length - 1 - f); let k = 0; for (let e = -m; e <= m; e++) k += B[f + e]; return k / (2 * m + 1); }); } qs.giro = 0; qs.forEach((v, f) => { v.r = s[f]; if (f) qs.giro = Math.max(qs.giro, Math.abs(s[f] - s[f - 1]) / G * (qs.length - 1) / qs.dur); }); }
+      const abre = portas.map(([p, j]) => [p, j < 0 ? null : arco[Math.min(n - 1, idx[j])], p.obj.position]), N = qs.length - 1;
+      return { dur: qs.dur, giroMax: qs.giro, metros: arco[n - 1], vel, paradas: par.map(m => ({ t: qs.tt[m.j], l: m.p.n.l, moveis: m.p.vis.length })), pontos: qs,
+        pose(t) { const u = entre(t / qs.dur, 0, 1) * N, f = Math.min(N - 1, u | 0), k = u - f, a = qs[f], b = qs[f + 1], m = e => a[e] + (b[e] - a[e]) * k, v = (b.s - a.s) * N / qs.dur, x = m('x'), z = m('z'), y = m('y') + OLHO + Math.sin(m('s') * 2 * Math.PI / 0.75) * 0.009 * Math.min(1, v), r = m('r'), i = m('i') - 0.13, s = m('s');
+          return { o: [x, y, z], a: [x + Math.sin(r), y + i, z + Math.cos(r)], portas: abre.map(([p, , c]) => { const d = Math.hypot(c.x - x, c.z - z); return [p, Math.abs(c.y + 1.4 - y) > 1.6 ? 1 : macio((d - 1.1) / 0.9)]; }) }; } };
+    }
+  }
+  return { planeja };
+})();
