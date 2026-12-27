@@ -2,7 +2,7 @@
 // Cada obra é uma chave que se explica sozinha (nome, paisagem, cores, datas e peças): não há índice para estragar nem dessincronizar.
 // As chaves antigas (casa:1 e livre:<mapa>) aparecem na lista como estão; a primeira mudança grava a cópia nova e a antiga continua intacta.
 (function () {
-  const RAIZ = 'jc-teste:', OBRA = RAIZ + 'obra:', CAPA = RAIZ + 'capa:', ABERTA = RAIZ + 'obra-aberta', PALETA = RAIZ + 'paleta', FEITAS = RAIZ + 'fases';
+  const RAIZ = 'jc-teste:', OBRA = RAIZ + 'obra:', CAPA = RAIZ + 'capa:', TINTA = RAIZ + 'tinta:', ABERTA = RAIZ + 'obra-aberta', PALETA = RAIZ + 'paleta', FEITAS = RAIZ + 'fases';
   const vitrine = window.parent !== window; // dentro da live não mexe na obra aberta nem tira retrato
   const pega = k => { try { return localStorage.getItem(k); } catch { return null; } }, json = k => { try { return JSON.parse(pega(k)); } catch { return null; } };
   const apagaChave = k => { try { localStorage.removeItem(k); } catch {} };
@@ -21,9 +21,12 @@
   }
   const avisa = r => { problema = r; ouvintes.forEach(f => f(r)); return !r; };
 
+  // cor dos móveis: chave só dela (docs/pintura-moveis.md). de = data de criação da obra, 0 nas fases
+  function lerTintas(id, de) { const d = json(TINTA + id), t = {}; if (!d || typeof d.t !== 'object' || !d.t || (d.de || 0) !== (de || 0)) return t; for (const [k, c] of Object.entries(d.t)) if (c && Pecas.Tintas.valida(c)) t[k] = c; return t; }
+  function gravarTintas(id, t, de) { if (!Object.keys(t).length) { apagaChave(TINTA + id); return true; } const s = JSON.stringify({ v: 1, de: de || 0, t }); return pega(TINTA + id) === s || avisa(gravar(TINTA + id, s)); }
   function montar(id, d) { // separa o que esta versão do jogo não conhece, para não perder na próxima gravação
     const ps = Array.isArray(d.pecas) ? d.pecas : [];
-    return { id, nome: String(d.nome || 'Construção').slice(0, 40), mapa: mapaDe(d.mapa) ? d.mapa : '', mapaPedido: d.mapa || '', cores: d.cores || '', criada: d.criada || 0, mudou: d.mudou || 0, pecas: ps.filter(boa), estranhas: ps.filter(p => !boa(p)), pisos: pisosBons(d.pisos), guardada: true };
+    return { id, nome: String(d.nome || 'Construção').slice(0, 40), mapa: mapaDe(d.mapa) ? d.mapa : '', mapaPedido: d.mapa || '', cores: d.cores || '', criada: d.criada || 0, mudou: d.mudou || 0, pecas: ps.filter(boa), estranhas: ps.filter(p => !boa(p)), pisos: pisosBons(d.pisos), tintas: lerTintas(id, d.criada), guardada: true };
   }
   function ler(id) {
     const d = json(OBRA + id); if (d && Array.isArray(d.pecas)) return montar(id, d);
@@ -34,13 +37,13 @@
     const ids = new Set(); for (const k of chaves()) { if (k.startsWith(OBRA)) ids.add(k.slice(OBRA.length)); else if (k === RAIZ + 'casa:1') ids.add('casa'); else if (k.startsWith(RAIZ + 'livre:') && json(k)?.length) ids.add('livre-' + k.slice(RAIZ.length + 6)); }
     return [...ids].map(ler).filter(Boolean).sort((a, b) => b.mudou - a.mudou || (a.nome < b.nome ? -1 : 1));
   }
-  function salvar(o, pecas, pisos) {
-    if (o.apagada) return true; if (pecas) o.pecas = pecas; if (pisos) o.pisos = pisos; const agora = Date.now(); o.criada = o.criada || agora; o.mudou = agora;
-    const ok = avisa(gravar(OBRA + o.id, JSON.stringify({ v: 1, nome: o.nome, mapa: o.mapa || o.mapaPedido, cores: o.cores, criada: o.criada, mudou: o.mudou, pecas: [...o.pecas, ...o.estranhas], ...(Object.keys(o.pisos || {}).length ? { pisos: o.pisos } : {}) }))); if (ok) o.guardada = true; return ok;
+  function salvar(o, pecas, pisos, tintas) {
+    if (o.apagada) return true; if (pecas) o.pecas = pecas; if (pisos) o.pisos = pisos; if (tintas) o.tintas = tintas; const agora = Date.now(); o.criada = o.criada || agora; o.mudou = agora;
+    const ok = avisa(gravar(OBRA + o.id, JSON.stringify({ v: 1, nome: o.nome, mapa: o.mapa || o.mapaPedido, cores: o.cores, criada: o.criada, mudou: o.mudou, pecas: [...o.pecas, ...o.estranhas], ...(Object.keys(o.pisos || {}).length ? { pisos: o.pisos } : {}) }))); if (ok) o.guardada = true; return ok && gravarTintas(o.id, o.tintas || {}, o.criada);
   }
-  const nova = (id, nome, mapa, pecas = []) => ({ id, nome, mapa, mapaPedido: mapa, cores: '', criada: 0, mudou: 0, pecas, estranhas: [], pisos: {}, guardada: false });
+  const nova = (id, nome, mapa, pecas = []) => ({ id, nome, mapa, mapaPedido: mapa, cores: '', criada: 0, mudou: 0, pecas, estranhas: [], pisos: {}, tintas: {}, guardada: false });
   const idNovo = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-  function apagar(o) { o.apagada = true; apagaChave(OBRA + o.id); apagaChave(CAPA + o.id); if (o.id === 'casa') apagaChave(RAIZ + 'casa:1'); if (o.id.startsWith('livre-')) apagaChave(RAIZ + 'livre:' + o.id.slice(6)); if (pega(ABERTA) === o.id) apagaChave(ABERTA); }
+  function apagar(o) { o.apagada = true; apagaChave(OBRA + o.id); apagaChave(CAPA + o.id); apagaChave(TINTA + o.id); if (o.id === 'casa') apagaChave(RAIZ + 'casa:1'); if (o.id.startsWith('livre-')) apagaChave(RAIZ + 'livre:' + o.id.slice(6)); if (pega(ABERTA) === o.id) apagaChave(ABERTA); }
 
   // qual obra este endereço abre: ?livre&obra=<id>, ?livre&mapa=<mapa> ou a última em que se mexeu
   function daPagina(q) {
@@ -138,7 +141,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
           abrir: () => aberta ? el('obras').close() : ir(`?livre&obra=${o.id}`), video: o.pecas.length ? () => aberta ? assistir(false) : ir(`?livre&obra=${o.id}&video`) : null,
           opcoes: {
             async renomear() { const n = await perguntar({ titulo: 'Renomear', campo: o.nome, sim: 'Salvar nome' }); if (typeof n !== 'string') return; viva.nome = n; salvar(viva, aberta ? pecasDe() : undefined); titulo(); listar(); },
-            duplicar() { const c = { ...viva, id: idNovo(), nome: `${o.nome.slice(0, 32)} (cópia)`, criada: 0, pecas: aberta ? pecasDe() : viva.pecas, pisos: aberta ? J.pisos() : viva.pisos }; if (salvar(c) && foto) { try { localStorage.setItem(CAPA + c.id, foto); } catch {} } listar(); },
+            duplicar() { const c = { ...viva, id: idNovo(), nome: `${o.nome.slice(0, 32)} (cópia)`, criada: 0, pecas: aberta ? pecasDe() : viva.pecas, pisos: aberta ? J.pisos() : viva.pisos, tintas: aberta ? J.tintas() : viva.tintas }; if (salvar(c) && foto) { try { localStorage.setItem(CAPA + c.id, foto); } catch {} } listar(); },
             async apagar() { if (!await perguntar({ titulo: `Apagar ${o.nome}?`, texto: `${quantas(o.pecas.length)}. Depois de apagar não dá pra recuperar.`, sim: 'Apagar', perigo: true })) return; const devia = problema; /* o que ficou de fora entra agora que abriu espaço */ apagar(viva); avisa(''); if (aberta) { location.search = fase ? `?fase=${fase}&modo=projeto` : '?livre'; return; } if (devia) J.salvar(); listar(); },
           } });
       }));
@@ -169,5 +172,5 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
     return { mostrar, assistir, fotografar };
   }
 
-  window.Galeria = { daPagina, preparar, ligar, lista, ler, nova, idNovo, boa, pisosBons, salvar, apagar };
+  window.Galeria = { lerTintas, gravarTintas, daPagina, preparar, ligar, lista, ler, nova, idNovo, boa, pisosBons, salvar, apagar };
 })();

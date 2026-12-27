@@ -2,7 +2,7 @@
 (function () {
   function ligar({ J, FASE, MODO }) {
     const el = id => document.getElementById(id), veu = el('veu'), corpo = el('prateleiras'), abas = el('paginas'), pe = el('rodapeca'), coluna = el('proximas'), abrir = el('abrir');
-    const L = ListaPecas.criar({ J, FASE, MODO }); let vendo = '', rapido = false; // vendo: '' = peças, 'm' = materiais
+    const L = ListaPecas.criar({ J, FASE, MODO }); let vendo = '', rapido = false; // vendo: '' = peças, 'm' = materiais, 'e' = estilos do móvel que está na mão
     const peca = p => `<button type="button" class="pp${p.vez ? ' vez' : ''}${p.sim ? ' sim' : ''}" data-t="${p.t}"${p.m === undefined ? '' : ` data-m="${p.m}"`}${p.falta ? ' disabled' : ''} aria-label="${p.nome}${p.vez ? ', peça da vez' : ''}"><img alt="" data-fig="${p.t}"><span>${p.falta ? 'na loja' : p.curto || p.nome}</span></button>`;
     // a figura custa um desenho em 3D: só as que estão à vista, poucas por quadro
     let andando = false;
@@ -19,22 +19,22 @@
       });
     }
     function desenhar() {
-      const mats = vendo === 'm', material = L.material(), bs = L.botoes();
+      const mats = !!vendo, material = L.material(), bs = L.botoes();
       abas.innerHTML = L.paginas().map(p => `<button type="button" role="tab" data-p="${p.n}" aria-selected="${p.sim}">${p.nome}</button>`).join('');
-      corpo.innerHTML = mats ? `<section class="prat solta"><h3>Material</h3><div class="ps">${L.materiais().map(peca).join('')}</div></section>` : L.prateleiras().map(q => `<section class="prat"><h3>${q.nome}</h3><div class="ps">${q.pecas.map(peca).join('')}</div></section>`).join('');
-      pe.innerHTML = `${mats && !rapido ? '<button type="button" class="bl" data-v="p">Voltar às peças</button>' : !mats && material ? `<button type="button" class="bl" data-v="m">Material: ${material.toLowerCase()}</button>` : ''}${mats ? '' : bs.map(b => `<button type="button" class="bl" data-a="${b.n}">${b.nome}</button>`).join('')}<button type="button" class="bl fecha" data-f="1" aria-label="Fechar as peças"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>`;
+      corpo.innerHTML = mats ? `<section class="prat solta"><h3>${vendo === 'e' ? 'Estilo' : 'Material'}</h3><div class="ps">${(vendo === 'e' ? L.modelos() : L.materiais()).map(peca).join('')}</div></section>` : L.prateleiras().map(q => `<section class="prat"><h3>${q.nome}</h3><div class="ps">${q.pecas.map(peca).join('')}</div></section>`).join('');
+      pe.innerHTML = `${mats && !rapido ? '<button type="button" class="bl" data-v="p">Voltar às peças</button>' : !mats && material ? `<button type="button" class="bl" data-v="m">Material: ${material.toLowerCase()}</button>` : !mats && L.estilo() ? `<button type="button" class="bl" data-v="e">Estilo: ${L.estilo().toLowerCase()}</button>` : ''}${mats ? '' : bs.map(b => `<button type="button" class="bl" data-a="${b.n}">${b.nome}</button>`).join('')}<button type="button" class="bl fecha" data-f="1" aria-label="Fechar as peças"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>`;
       corpo.scrollTop = 0; figuras();
     }
-    const afasta = () => { if (!veu.classList.contains('aberto')) return J.folga(0, 0); const r = veu.firstElementChild, lado = r.offsetWidth < innerWidth - 2; J.folga(lado ? 0 : r.offsetHeight, lado ? r.offsetWidth : 0); };
+    const afasta = () => { if (!veu.classList.contains('aberto')) return window.Cartela ? Cartela.medir() : J.folga(0, 0); const r = veu.firstElementChild, lado = r.offsetWidth < innerWidth - 2; J.folga(lado ? 0 : r.offsetHeight, lado ? r.offsetWidth : 0); };
     const fechar = () => { if (!veu.classList.contains('aberto')) return; veu.classList.remove('aberto'); rapido = false; vendo = ''; afasta(); };
     const mostrar = v => { vendo = v; rapido = !!v; if (!v) L.irParaVez(); veu.classList.add('aberto'); desenhar(); afasta(); };
-    abrir.onclick = el('pecas').onclick = () => mostrar(''); el('material').onclick = () => mostrar('m');
+    abrir.onclick = el('pecas').onclick = () => mostrar(''); el('material').onclick = () => mostrar(L.estrutura(J.estado().escolhida) ? 'm' : 'e');
     veu.addEventListener('click', e => {
       const b = e.target.closest('button'), d = b && b.dataset; if (!b) { if (!e.target.closest('.estante')) fechar(); return; }
       if (d.f) return fechar();
-      if (d.m !== undefined && d.t) { L.acabar(+d.m); if (rapido) return fechar(); vendo = ''; return desenhar(); }
+      if (d.m !== undefined && d.t) { vendo === 'e' ? L.variar(+d.m) : L.acabar(+d.m); if (rapido) return fechar(); vendo = ''; return desenhar(); }
       if (d.t) { L.escolher(d.t); return fechar(); }
-      if (d.p) { vendo = ''; L.irParaPagina(+d.p); } else if (d.v) vendo = d.v === 'm' ? 'm' : ''; else if (d.a) { fechar(); return L.acionar(+d.a); }
+      if (d.p) { vendo = ''; L.irParaPagina(+d.p); } else if (d.v) vendo = d.v === 'p' ? '' : d.v; else if (d.a) { fechar(); return L.acionar(+d.a); }
       desenhar();
     });
     corpo.addEventListener('scroll', figuras, true);
@@ -62,10 +62,10 @@
       }
     }
     function proximas() {
-      const fila = MODO ? MODO.fila() : [], e = J.estado(), pronta = !!MODO && MODO.pronta(), mao = e.escolhida && e.escolhida + (L.estrutura(e.escolhida) ? e.acabamento : 0), ps = pronta ? [] : (fila.length ? fila : L.ultimas()).slice(0, cabem());
+      const fila = MODO ? MODO.fila() : [], e = J.estado(), pronta = !!MODO && MODO.pronta(), mao = e.escolhida && e.escolhida + L.jeito(e), ps = pronta ? [] : (fila.length ? fila : L.ultimas()).slice(0, cabem());
       // obra completa: não há próxima peça, então no lugar da coluna fica só a entrada da estante
       const h = pronta ? (e.escolhida || e.tirando ? '' : '<button type="button" class="bl todas" data-abrir="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18M3 20h18M5 11V5h5v6M14 11V7.5h5V11M6 20v-5h4v5M14 20l2.5-5 2.5 5"/></svg><span>Peças</span></button>') : ps.map(p => `<button type="button" class="${p.t + p.m === mao ? 'sim' : ''}${p.da === false ? ' espera' : ''}" data-t="${p.t}" data-m="${p.m}" aria-label="${J.PECAS[p.t]}${p.n ? `, ${p.n === 1 ? 'falta 1' : `faltam ${p.n}`}` : ''}" title="${J.PECAS[p.t]}"><img alt="" src="${L.figura(p.t, p.m)}">${p.n ? `<em>${p.n}</em>` : ''}</button>`).join('');
-      document.body.classList.toggle('completa', pronta); coluna.hidden = !h; el('material').hidden = !!fila.length || !(e.escolhida && L.estrutura(e.escolhida)); /* com projeto o material já vem certo; a ponta fica para a Sugestão */ el('sugestao').hidden = !fila.length; if (h !== antes) { antes = h; trocar(h, fila); }
+      document.body.classList.toggle('completa', pronta); coluna.hidden = !h; const obra = e.escolhida && L.estrutura(e.escolhida); el('material').hidden = !!fila.length || !(obra || e.escolhida && L.estilos(e.escolhida).length > 1); /* com projeto a ponta fica para a Sugestão; material e estilo continuam no pé da estante */ el('material').lastElementChild.textContent = obra ? 'Material' : 'Estilo'; el('sugestao').hidden = !fila.length; if (h !== antes) { antes = h; trocar(h, fila); }
     }
     coluna.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.abrir) return mostrar(''); const { t, m } = b.dataset; if (MODO && MODO.fila().length) MODO.pegar(t, +m); else L.escolher(t, +m); };
     el('sugestao').onclick = () => MODO.sugerir();

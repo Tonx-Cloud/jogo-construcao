@@ -227,7 +227,7 @@
   // ---------- redondos ----------
   const quarto = (o, pts, cor, p = {}, n = 6) => o.por(new T.LatheGeometry(pts.map(q => new T.Vector2(...q)), n, 0, G), cor, { x: -1, z: -1, ...p }); // um quarto de volta em torno do canto (-x, -z)
   function beiradaQuadrada(o, r) { // laje que completa o quadrado em volta do círculo
-    const c = o.est.c, M = new Malha(o), n = 10, h = 0.17, B = 2.14; const em = (a, d, y) => [-1 + Math.sin(a) * d, y, -1 + Math.cos(a) * d];
+    const c = { ...o.est.c, beiral: o.est.c.laje || o.est.c.beiral }, M = new Malha(o), n = 10, h = 0.17, B = 2.14; const em = (a, d, y) => [-1 + Math.sin(a) * d, y, -1 + Math.cos(a) * d];
     for (let i = 0; i < n; i++) { const a = i / n * G, b = (i + 1) / n * G, ra = B / Math.max(Math.sin(a), Math.cos(a)), rb = B / Math.max(Math.sin(b), Math.cos(b)); M.face(c.beiral, [em(a, r, h), em(a, ra, h), em(b, rb, h), em(b, r, h)]); M.face(c.beiral, [em(a, ra, -0.02), em(b, rb, -0.02), em(b, rb, h), em(a, ra, h)]); M.face(c.beiral2, [em(b, r, 0.02), em(b, rb, -0.02), em(a, ra, -0.02), em(a, r, 0.02)]); }
     M.fim(); o.bola(0.17, c.cumeeira, { x: 0.86, y: 0.3, z: 0.86, lados: 8 }).por(new T.BoxGeometry(0.3, 0.1, 0.3), c.beiral, { x: 0.86, y: 0.2, z: 0.86 });
   }

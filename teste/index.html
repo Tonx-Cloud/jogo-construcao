@@ -18,6 +18,7 @@
 <style>
 body{font-family:"Averia Serif Libre",serif;font-weight:400;color:var(--lua);background:linear-gradient(#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%)}
 :focus-visible{outline:3px solid #8ff0e4;outline-offset:2px}
+body.com-cartela :is(.linha,.aviso,#proximas){display:none}body[data-modo=pintar] :is(.girar,.bola,#sugestao,#material){display:none}#cor i{display:flex;height:22px;align-items:center}#cor .cartela-pote{height:20px}.asa:has(:is(#sugestao,#material):not([hidden])) #cor{display:none}body[data-modo=pintar] .asa{flex:none}@media(max-width:599px){.linha:has(:is(#pecadavez,#adiante):not([hidden])) #pintar{display:none}}
 #tipos{display:grid;gap:8px}#tipos[hidden]{display:none}#tipos button{display:flex;align-items:center;gap:10px;min-height:56px;padding:4px 12px;border-radius:12px;background:#46397c;text-align:left}#tipos img{width:48px;height:48px;object-fit:contain}#tipos small{display:block;opacity:.8}#tipos h3{margin:10px 0 0;font-size:16px}#tipos button:disabled{opacity:.55}
 dialog button[hidden]{display:none}
 #projeto{width:min(520px,94vw)}#fases{width:min(560px,94vw)}
@@ -51,9 +52,10 @@ dialog button[hidden]{display:none}
       <button type="button" class="bl bt girar" data-acao="girar" data-icone="girar"><span>Girar</span></button>
       <button type="button" class="bl bt longe" id="sugestao" data-icone="sugestao" hidden><span>Sugestão</span></button>
       <button type="button" class="bl bt longe" id="material" data-icone="material" hidden><span>Material</span></button>
+      <button type="button" class="bl bt longe" id="cor" hidden><i></i><span>Cor</span></button>
     </div>
   </div>
-  <div class="linha so-parado"><button type="button" class="bl bt longe" id="modo" data-icone="modo" aria-haspopup="dialog" hidden><span></span></button><i id="vez" hidden></i><button type="button" id="adiante" class="bl grande" hidden>Próxima fase</button><button type="button" class="bl bt longe" id="abrir" data-icone="estante"><span>Peças</span></button></div>
+  <div class="linha so-parado"><button type="button" class="bl bt longe" id="modo" data-icone="modo" aria-haspopup="dialog" hidden><span></span></button><i id="vez" hidden></i><button type="button" id="adiante" class="bl grande" hidden>Próxima fase</button><button type="button" class="bl bt longe" id="pintar" data-acao="pintar" data-icone="pintar" hidden><span>Pintar</span></button><button type="button" class="bl bt longe" id="abrir" data-icone="estante"><span>Peças</span></button></div>
 </div>
 <output id="fps" hidden></output>
 <dialog id="projeto"><h2></h2><p id="onde"></p>
@@ -92,6 +94,12 @@ dialog button[hidden]{display:none}
 <script src="comum/pecas-metade.js"></script>
 <script src="comum/pecas-telhados.js"></script>
 <script src="comum/pecas-cidade.js"></script>
+<script src="comum/moveis-comercio.js"></script>
+<script src="comum/moveis-loja.js"></script>
+<script src="comum/moveis-apoio.js"></script>
+<script src="comum/moveis-quarto.js"></script>
+<script src="comum/moveis-orientais.js"></script>
+<script src="comum/moveis-lugares.js"></script>
 <script src="comum/pecas-alcapao.js"></script>
 <script src="comum/materiais.js"></script>
 <script src="comum/revestimentos.js"></script>
@@ -111,6 +119,7 @@ dialog button[hidden]{display:none}
 <script src="comum/marceneiro.js"></script>
 <script src="comum/carteira.js"></script>
 <script src="comum/estilo.js"></script>
+<script src="comum/tintas.js"></script>
 <script src="comum/lotes.js"></script>
 <script src="comum/abre.js"></script>
 <script src="comum/motor.js"></script>
@@ -121,6 +130,7 @@ dialog button[hidden]{display:none}
 <script src="comum/modo-fase.js"></script>
 <script src="comum/lista-pecas.js"></script>
 <script src="comum/estante.js"></script>
+<script src="comum/cartela.js"></script>
 <script>
 const T = THREE;
 const estilo = ESTILO;
@@ -132,7 +142,7 @@ const cores = OBRA ? OBRA.cores : '';
 Galeria.preparar(); ModoFase.telas(); Janelas.arrumar();
 const MODO = FASE ? ModoFase.preparar(NF + 1, FASE) : null;
 const base = Pecas.comPaleta(estilo, FASE ? FASE.paleta : cores);
-try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: MODO.pecas, pisos: MODO.pisos, salvar: MODO.salvar } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, pisos: OBRA.pisos, salvar: (ps, pisos) => Galeria.salvar(OBRA, ps, pisos) }); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
+try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: MODO.pecas, pisos: MODO.pisos, tintas: MODO.tintas, salvar: MODO.salvar } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, pisos: OBRA.pisos, tintas: OBRA.tintas || {}, salvar: (ps, pisos, tintas) => Galeria.salvar(OBRA, ps, pisos, tintas) }); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
 Motor.ligarInterface(J);
 const GAL = Galeria.ligar({ J, obra: OBRA, fase: FASE ? NF + 1 : 0, jeito: () => MODO && MODO.obra() });
 const musicaDaqui = MAPA ? MAPA.id : 'campo';
@@ -145,7 +155,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
   const caixa = document.getElementById('caixa'), fps = document.getElementById('fps'), $ = m => caixa.querySelector(`[data-m=${m}]`);
   document.getElementById('ajuda').textContent = J.toque
     ? 'Arraste com um dedo pra girar a vista, subir e descer. Com dois dedos: pinça aproxima, torcer gira, arrastar desloca. Com uma peça na mão, toque no lugar onde ela vai: ela encaixa no ponto mais perto. Depois aperte Confirmar.'
-    : 'Arraste pra girar a câmera, subir e descer, ou use as setas pra cima e pra baixo. A rodinha aproxima. Clique no lugar pra pôr a peça. Tecla E abre as peças, S volta pra sugestão, R gira, X tira, Esc larga, Ctrl+Z desfaz.';
+    : 'Arraste pra girar a câmera, subir e descer, ou use as setas pra cima e pra baixo. A rodinha aproxima. Clique no lugar pra pôr a peça. Tecla E abre as peças, S volta pra sugestão, R gira, C pinta um móvel, X tira, Esc larga, Ctrl+Z desfaz.';
   document.getElementById('menu').onclick = () => caixa.showModal();
   // a opinião vai nos comentários do vídeo: não pede cadastro novo nem guarda dado de ninguém
   const opinar = () => window.open('https://www.youtube.com/watch?v=vAZwLPx-X-k', '_blank', 'noopener');
@@ -190,13 +200,15 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     $('pronta').hidden = true;
     dlg.querySelector('h2').textContent = FASE.nome; el('onde').textContent = `${FASE.mapa.nome}. Construa uma casa igual a esta, em cima do contorno riscado no chão.`;
     J.planta(todas.filter(p => J.chave(p)[0] === 'c' && p.l === 0).map(p => [p.i, p.k]));
+    // na fase, o móvel já sai no estilo que o projeto pede; quem quiser outro ainda troca no botão Estilo
+    const pegar = J.escolher; J.escolher = t => { if ((Pecas.VARIANTES || {})[t] && !MODO.jeito()) { const da = todas.filter(p => p.t === t), falta = da.find(p => { const q = J.mapa.get(J.chave(p)); return !q || !Fases.igual(q, p); }) || da[0]; J.variar(falta ? falta.m : 0); } return pegar(t); };
     const desenhar = () => J.retrato(tela, todas, girado, porDentro, 'p');
     function lista() {
       const atual = estado.etapas.findIndex(e => e.faltam.length);
       el('sobra').hidden = !estado.erradas.length; el('sobra').textContent = estado.erradas.length === 1 ? 'Tem 1 peça diferente do projeto. Ligue a guia pra ver em vermelho e tire.' : `Tem ${estado.erradas.length} peças diferentes do projeto. Ligue a guia pra ver em vermelho e tire.`;
       el('etapas').innerHTML = estado.etapas.map((e, n) => {
         const cont = new Map(); if (n === atual) for (const p of e.faltam) { const c = p.t + ',' + p.m; cont.set(c, (cont.get(c) || 0) + 1); }
-        const ps = [...cont].map(([c, q]) => { const [t, m] = c.split(','); return `<button type="button" data-t="${t}" data-m="${m}"><img alt="" src="${J.miniatura(t, +m)}"><span>${J.PECAS[t]}<small>${q === 1 ? 'falta 1' : `faltam ${q}`}${Pecas.ESTRUTURA.includes(t) ? ', ' + Pecas.ACABAMENTOS[m].nome.toLowerCase() : ''}</small></span></button>`; }).join('');
+        const ps = [...cont].map(([c, q]) => { const [t, m] = c.split(','); return `<button type="button" data-t="${t}" data-m="${m}"><img alt="" src="${J.miniatura(t, +m)}"><span>${J.PECAS[t]}<small>${q === 1 ? 'falta 1' : `faltam ${q}`}${Pecas.ESTRUTURA.includes(t) ? ', ' + Pecas.ACABAMENTOS[m].nome.toLowerCase() : (Pecas.VARIANTES || {})[t] ? ', ' + Pecas.VARIANTES[t][m].nome.toLowerCase() : ''}</small></span></button>`; }).join('');
         return `<li><div class="t ${!e.faltam.length ? 'feita' : n === atual ? '' : 'depois'}"><span>${e.nome}</span><span>${!e.faltam.length ? 'pronta' : `${e.total - e.faltam.length} de ${e.total}`}</span></div>${ps ? `<div class="ps">${ps}</div>` : ''}</li>`;
       }).join('');
     }
@@ -227,7 +239,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     let px = null; tela.onpointerdown = e => { px = e.clientX; tela.setPointerCapture(e.pointerId); }; tela.onpointermove = e => { if (px === null) return; girado -= (e.clientX - px) * 0.012; px = e.clientX; desenhar(); }; tela.onpointerup = tela.onpointercancel = () => { px = null; };
     el('dentro').onclick = () => { porDentro = !porDentro; el('dentro').setAttribute('aria-pressed', porDentro); desenhar(); };
     el('guiar').onclick = () => MODO.dicas(!guia);
-    el('etapas').onclick = e => { const b = e.target.closest('button'); if (!b) return; dlg.close(); if (Pecas.ESTRUTURA.includes(b.dataset.t)) J.acabar(+b.dataset.m); J.escolher(b.dataset.t); };
+    el('etapas').onclick = e => { const b = e.target.closest('button'); if (!b) return; dlg.close(); if (Pecas.ESTRUTURA.includes(b.dataset.t)) J.acabar(+b.dataset.m); else if ((Pecas.VARIANTES || {})[b.dataset.t]) { J.variar(+b.dataset.m); return pegar(b.dataset.t); } J.escolher(b.dataset.t); };
     el('proxima').onclick = () => { if (NF === Fases.FASES.length - 1) { el('venceu').close(); mostrarFases(); } else abrirFase(NF + 2); };
     if (NF === Fases.FASES.length - 1) el('adiante').textContent = $('seguinte').textContent = 'Ver as fases';
     el('adiante').onclick = el('proxima').onclick; $('seguinte').onclick = () => { caixa.close(); el('proxima').onclick(); }; el('ficar').onclick = () => el('venceu').close();
@@ -236,7 +248,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
   // ---------- apagar por tipo ----------
   { const dlg = el('apagar'), qtd = (n, um, varios) => n === 1 ? `1 ${um}` : `${n} ${varios}`; let alvo = null, escolha = null;
     const grupos = () => { const g = new Map(); for (const p of J.mapa.values()) { const c = p.t + ',' + (p.m || 0); g.set(c, [...(g.get(c) || []), p]); } return [...g].sort((a, b) => b[1].length - a[1].length); };
-    const nome = c => { const [t, m] = c.split(','); return J.PECAS[t] + (Pecas.ESTRUTURA.includes(t) ? ', ' + Pecas.ACABAMENTOS[m].nome.toLowerCase() : ''); };
+    const nome = c => { const [t, m] = c.split(','); const v = (Pecas.VARIANTES || {})[t]; return J.PECAS[t] + (Pecas.ESTRUTURA.includes(t) ? ', ' + Pecas.ACABAMENTOS[m].nome.toLowerCase() : v ? ', ' + (v[m] || v[0]).nome.toLowerCase() : ''); };
     const listar = () => {
       alvo = null; const g = grupos(), n = J.mapa.size; el('tipos').hidden = false;
       el('apagardiz').textContent = n ? 'Toque num tipo pra trocar ou apagar todas as peças dele de uma vez. Dá pra voltar atrás em Desfazer.' : 'O terreno já está vazio.';
@@ -247,8 +259,8 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     const perguntar = (ps, titulo, trocar) => {
       const junto = J.caemCom(ps); alvo = [...ps, ...junto]; el('tipos').hidden = !trocar;
       if (trocar) { // na fase o projeto é fixo, então lá só dá para apagar
-        const { t } = ps[0], m = ps[0].m || 0, mats = Pecas.ESTRUTURA.includes(t) ? Pecas.ACABAMENTOS.map((a, n) => n).filter(n => n !== m) : [], outras = J.trocasDe(ps); escolha = ps;
-        el('tipos').innerHTML = (mats.length ? `<h3>Trocar o material</h3>${mats.map(n => cartao(t, n, Pecas.ACABAMENTOS[n].nome, FASE || Carteira.tem(n) ? 'trocar todas' : 'ainda não é seu, está na loja', `data-mat="${n}"`, !FASE && !Carteira.tem(n))).join('')}` : '') + (outras.length ? `<h3>Trocar por outra peça</h3>${outras.map(n => cartao(n, Pecas.ESTRUTURA.includes(n) ? m : 0, J.PECAS[n], 'trocar todas que couberem', `data-peca="${n}"`)).join('')}` : '');
+        const { t } = ps[0], m = ps[0].m || 0, mats = Pecas.ESTRUTURA.includes(t) ? Pecas.ACABAMENTOS.map((a, n) => n).filter(n => n !== m) : [], outras = J.trocasDe(ps), estilos = ((Pecas.VARIANTES || {})[t] || []).map((v, n) => [v.nome, n]).filter(([, n]) => n !== m); escolha = ps;
+        el('tipos').innerHTML = (estilos.length ? `<h3>Trocar o estilo</h3>${estilos.map(([v, n]) => cartao(t, n, v, 'trocar todas', `data-mat="${n}"`)).join('')}` : '') + (mats.length ? `<h3>Trocar o material</h3>${mats.map(n => cartao(t, n, Pecas.ACABAMENTOS[n].nome, FASE || Carteira.tem(n) ? 'trocar todas' : 'ainda não é seu, está na loja', `data-mat="${n}"`, !FASE && !Carteira.tem(n))).join('')}` : '') + (outras.length ? `<h3>Trocar por outra peça</h3>${outras.map(n => cartao(n, Pecas.ESTRUTURA.includes(n) ? m : 0, J.PECAS[n], 'trocar todas que couberem', `data-peca="${n}"`)).join('')}` : '');
       }
       el('apagardiz').textContent = titulo + (junto.length ? ` ${junto.length === 1 ? 'Se apagar, vai junto 1 peça que está apoiada nelas.' : `Se apagar, vão junto ${junto.length} peças que estão apoiadas nelas.`}` : '');
       el('apagarsim').hidden = false; el('apagarsim').textContent = `Apagar ${qtd(alvo.length, 'peça', 'peças')}`; el('apagarnao').hidden = false;
@@ -277,6 +289,12 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 })();
 
+// pintar: "Cor" com o móvel na mão, "Pintar" com a tela parada e no pé da aba Mobiliar
+Cartela.ligar(J);
+{ const cor = document.getElementById('cor'), pintar = document.getElementById('pintar'), temMovel = () => [...J.mapa.values()].some(p => J.pintavel(p.t));
+  cor.onclick = () => Cartela.alternar(); Cartela.ouvir(s => { cor.hidden = !s.pode || s.pintando; cor.firstElementChild.innerHTML = Cartela.potes(s.cores); }); J.ouvir(() => { pintar.hidden = !temMovel(); });
+  const naMao = () => { const t = J.estado().escolhida; return !!t && J.pintavel(t); };
+  Estante.acoes.push({ nome: aba => aba !== 'Mobiliar' ? '' : naMao() ? 'Cor do móvel' : temMovel() ? 'Pintar um móvel' : '', faz: () => { if (naMao()) Cartela.alternar(); else if (!J.estado().pintando) J.modoPintar(); } }); }
 Estante.ligar({ J, FASE, MODO });
 </script>
 </body>
