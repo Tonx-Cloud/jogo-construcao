@@ -27,7 +27,8 @@
   }
   function trapezios(pts, furo, ya, yb) {
     const a = cheios(pts, furo, ya + 0.004), b = cheios(pts, furo, yb - 0.004), m = cheios(pts, furo, (ya + yb) / 2);
-    if (a.length === m.length && b.length === m.length) return a.map((s, i) => [s[0], s[1], b[i][0], b[i][1]]);
+    const reta = () => m.every((s, i) => [0, 1].every(l => Math.abs((a[i][l] + b[i][l]) / 2 - s[l]) < 0.04)); // numa quina do furo a linha não é reta
+    if (a.length === m.length && b.length === m.length && reta()) return a.map((s, i) => [s[0], s[1], b[i][0], b[i][1]]);
     if (!b.length && a.length === 1 && m.length === 1) return [[a[0][0], a[0][1], a[0][0] + 2 * (m[0][0] - a[0][0]), a[0][1] + 2 * (m[0][1] - a[0][1])]]; // ponta de triângulo
     return naFaixa(pts, furo, ya, yb).map(([x, y]) => [x, y, x, y]);
   }
@@ -89,7 +90,7 @@
   const serie = (n, h) => Array.from({ length: n + 1 }, (_, i) => i * h);
   const REV = {
     tijolo(R, pts, furo, cor) { const n = Math.ceil(topo(pts) / 0.1834 - 0.05); fiadaDe(R, pts, furo, serie(n, H / 12), 0.4, f => f % 2 ? 0.2 : 0, (q, f, j) => R.pad(q, tons(cor, f, j, 0.13), 0.026, 0.025)); },
-    pedra(R, pts, furo, cor, ate = 9) {
+    pedra(R, pts, furo, cor, _, ate = 9) {
       const ys = [0]; for (let k = 0; ys[ys.length - 1] < Math.min(topo(pts), ate) - 0.02; k++) ys.push(Math.min(ys[k] + [0.29, 0.23, 0.27][k % 3], Math.min(topo(pts), ate)));
       for (let f = 0; f + 1 < ys.length; f++) { const w = [0.44, 0.36, 0.52][f % 3]; fiadaDe(R, pts, furo, [ys[f], ys[f + 1]], w, () => [0.05, 0.21, 0.13][f % 3], (q, _, j) => R.pad(q, tons(cor, f + 3, j, 0.17), 0.03, 0.055), 0.016); }
     },
@@ -193,7 +194,8 @@
 
   // ---------- os acabamentos ----------
   const A = Pecas.ACABAMENTOS;
-  A[1].est = { alvenaria: true, curvo: 'pedra' };
+  // Pedra: o mesmo revestimento barato em toda parede, também em volta de porta e janela
+  Object.assign(A[1], { est: { alvenaria: true, curvo: 'pedra' }, enfeiteParede: undefined, painel: reveste('pedra', c => c.parede2) });
   Object.assign(A[3], { // Ferro ganha chapa rebitada em toda parede e telha ondulada
     enfeiteParede(o) { const d = o.est.esp + 0.09; barra(o, -0.86, 1.1, 0.86, 1.1, 0.1, d, o.est.c.viga); },
     painel: reveste('ferro', c => c.parede2),
@@ -208,6 +210,7 @@
     { nome: 'Vidro', // 5: caixilho claro e fino, chapa transparente de verdade
       c: { parede: '#a4dfea', parede2: '#7fc3dc', empena: '#a4dfea', vidraca: '#9adbe8', rodape: '#cfdbe4', viga: '#eef3f5', viga2: '#bccad8', pedra: '#c3cfda', pedra2: '#97a6bb', pedra3: '#7f8da6', piso: '#dbe8ea', piso2: '#c6d8de', moldura: '#f6f8f6', moldura2: '#dfe7ea', beiral: '#eef3f5', beiral2: '#9adbe8', cumeeira: '#dfe7ea', cerca: '#eef3f5', cerca2: '#bccad8' },
       est: { pedras: false, esp: 0.12, poste: 0.17, fiadas: 3, colunas: 2, arco: [0.2, 5], arcoPorta: [0.2, 5], vidroClaro: true, transparente: 'vidraca',
+        torre(o, r) { const c = o.est.c; o.por(new T.CylinderGeometry(r - 0.02, r - 0.02, H - 0.1, 28, 1, true), c.vidraca, { y: H / 2, vidro: true }); for (let j = 0; j < 12; j++) { const a = (j + 0.5) / 12 * 2 * Math.PI; caixinha(o, 0.06, H, 0.06, c.viga, { x: Math.sin(a) * r, z: Math.cos(a) * r, ry: a, y: H / 2 }); } for (const y of [0.76, 1.48]) o.torno([[r - 0.04, 0], [r + 0.03, 0], [r + 0.03, 0.05], [r - 0.04, 0.05], [r - 0.04, 0]], c.viga, { y, lados: 28, vinco: 0.6 }); },
         telha(o, w, h, cor, p, f) { const v = o.est.c.viga; caixinha(o, 0.05, 0.07, h * 0.86, v, { ...p, x: p.x - w / 2, y: p.y - 0.03 }); if (p.x + w / 2 > 0.97) caixinha(o, 0.05, 0.07, h * 0.86, v, { ...p, x: p.x + w / 2, y: p.y - 0.03 }); caixinha(o, w, 0.06, 0.05, v, { ...p, y: p.y - 0.035 }); } },
       painel(o, pts, furo, cor, chapa) {
         const e = o.est, c = e.c, h = topo(pts), z = 0.032; chapa(0.05, cor, { vidro: true, bisel: 0.005 });
@@ -230,7 +233,7 @@
       enfeiteParede(o) { const c = o.est.c, d = o.est.esp + 0.07; for (const s of [-1, 1]) { barra(o, s * 0.84, 0.95, s * 0.12, 2.02, 0.12, d, c.viga); barra(o, s * 0.46, 1.5, s * 0.46, 2.04, 0.1, d + 0.01, c.viga); } barra(o, 0, 0.9, 0, 2.05, 0.13, d + 0.02, c.viga); },
       painel(o, pts, furo, cor, chapa) {
         const e = o.est, c = e.c, h = topo(pts), R = new Relevo(); chapa(e.esp, cor);
-        if (h > 1.8) { REV.pedra(R, pts, furo, c.pedra, 0.8); for (const [a, b] of naFaixa(pts, furo, 0.8, 0.9)) barra(o, a, 0.86, b, 0.86, 0.13, e.esp + 0.08, c.viga); }
+        if (h > 1.8) { REV.pedra(R, pts, furo, c.pedra, c, 0.8); for (const [a, b] of naFaixa(pts, furo, 0.8, 0.9)) barra(o, a, 0.86, b, 0.86, 0.13, e.esp + 0.08, c.viga); }
         else if (h < 1.1) REV.pedra(R, pts, furo, c.pedra); // muro baixo é só pedra
         else for (const x of [-0.6, -0.1, 0.4]) for (const [a, b] of cruza(cheios(virado(pts), null, x - 0.05), cheios(virado(pts), null, x + 0.05))) barra(o, x, a, x, b, 0.11, e.esp + 0.06, c.viga);
         R.colar(o, e.esp / 2 - 0.002);
@@ -242,6 +245,7 @@
     { nome: 'Bambu', // 7
       c: { parede: '#e0cd74', parede2: '#a58c48', empena: '#e0cd74', rodape: '#7f9a4c', viga: '#9fb45c', viga2: '#71884a', pedra: '#a39bb8', piso: '#dfc67e', piso2: '#cdb068', moldura: '#8a6440', moldura2: '#9c7549', telhas: ['#c7a558', '#b7944c', '#d3b36a', '#a98445'], cumeeira: '#8c6a3c', beiral: '#8fa655', beiral2: '#7b5a3a', cerca: '#9fb45c', cerca2: '#dcc06a', amarra: '#7b4f3a' },
       est: { posteRedondo: true, vigas: false, poste: 0.27, janelaRedonda: true, floreira: false, arcoPorta: [0.5, 2.4], colunas: 8, fiadas: 4,
+        torre(o, r) { const c = o.est.c, n = 26; o.torno([[r - 0.16, 0], [r - 0.04, 0], [r - 0.04, H], [r - 0.16, H], [r - 0.16, 0]], tom(c.parede, -0.42), { lados: 24, vinco: 0.6 }); for (let j = 0; j < n; j++) { const a = j / n * 2 * Math.PI, k = tons(c.parede, j, 5, 0.16); o.por(colmo(0.112, H, j, 6), k, { x: Math.sin(a) * (r - 0.04), z: Math.cos(a) * (r - 0.04), base: tom(k, -0.22) }); } for (const y of [0.42, 1.9]) o.torno([[r + 0.02, 0], [r + 0.1, 0.03], [r + 0.1, 0.09], [r + 0.02, 0.12]], c.viga, { y, lados: 26 }); },
         telha(o, w, h, cor, p) { const r = w * 0.52, g = new T.LatheGeometry([[r * 0.9, -h / 2], [r * 0.96, h * 0.2], [r * 1.1, h * 0.27], [r * 0.96, h * 0.34], [r, h / 2]].map(q => new T.Vector2(...q)), 7); g.rotateX(G); o.por(g, cor, { ...p, sy: 0.55 }); } },
       painel(o, pts, furo, cor, chapa) {
         const e = o.est, c = e.c, h = topo(pts), a = virado(pts), b = virado(furo); chapa(0.08, tom(cor, -0.42));
@@ -257,7 +261,9 @@
 
     { nome: 'Toras', // 8: casa de toras, com as pontas cruzadas nos cantos
       c: { parede: '#ad6d44', parede2: '#7a4534', empena: '#ad6d44', rodape: '#6b3d31', viga: '#8f563b', viga2: '#6b3d31', calafate: '#ecd2a8', corte: '#edc995', piso: '#bd8053', piso2: '#aa6d47', moldura: '#6b3d31', moldura2: '#85503a', beiral: '#7a4836', beiral2: '#5a3530', cerca: '#ad6d44', cerca2: '#edc995' },
-      est: { posteRedondo: true, vigas: false, poste: 0.24, arco: [0.16, 6], arcoPorta: [0.16, 6], colunas: 5, fiadas: 6, tabuas: 5, telha: telhaChata(RETA, 0.92, 0.065, 0.2) },
+      est: { posteRedondo: true, vigas: false, poste: 0.24, arco: [0.16, 6], arcoPorta: [0.16, 6], colunas: 5, fiadas: 6, tabuas: 5,
+        torre(o, r) { const c = o.est.c, p = H / 7; o.torno([[r - 0.12, 0], [r - 0.03, 0], [r - 0.03, H], [r - 0.12, H], [r - 0.12, 0]], c.calafate, { lados: 26, vinco: 0.6 }); for (let f = 0; f < 7; f++) { const k = tons(c.parede, f, 4, 0.13); o.torno(Array.from({ length: 7 }, (_, i) => { const a = -G + i / 6 * Math.PI; return [r - 0.05 + Math.cos(a) * 0.13, p / 2 + Math.sin(a) * p * 0.52]; }), k, { y: f * p, base: tom(k, -0.34), lados: 26 }); } },
+        telha: telhaChata(RETA, 0.92, 0.065, 0.2) },
       painel(o, pts, furo, cor, chapa) {
         const e = o.est, c = e.c, h = topo(pts), n = Math.max(1, Math.round(h / (H / 7))), p = h > 1.8 || h < 1.1 ? h / n : H / 7, r = p * 0.535; chapa(0.17, c.calafate);
         for (let f = 0; f < n; f++) { const y = (f + 0.5) * p; for (const [a, b] of naFaixa(pts, furo, y - p * 0.36, y + p * 0.36)) {
