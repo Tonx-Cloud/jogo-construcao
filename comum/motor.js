@@ -462,6 +462,9 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       }
     }
 
+    // muda só a cor ou o estilo da peça na mão: lugar e giro ficam, porque podem ter vindo de uma dica
+    function noLugar() { if (prev && prev.t === escolhida) prev = avaliar({ ...prev, m: acabDe(escolhida), c: corDe(escolhida) }); else procurar(!temPonteiro || toque); }
+
     // ---------- projeto da fase: planta no chão, guia e retrato ----------
     let guiando = null;
     const guia = new T.Group(); cena.add(guia);
@@ -549,7 +552,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       tingir(parte, id) {
         const p = pintando ? marcada : null, t = p ? p.t : escolhida; if (!t || !pintavel(t)) return;
         const { separa, junta } = Pecas.Tintas, antes = p ? p.c || '' : corDe(t), partes = separa(antes); partes[parte] = id; for (let j = 0; j < partes.length; j++) partes[j] = partes[j] || ''; const c = junta(partes); if (c === antes) return;
-        Som.efeito('toque'); if (!p) { naLata[t] = c; procurar(!temPonteiro || toque); mostrar(); return avisar(); }
+        Som.efeito('toque'); if (!p) { naLata[t] = c; noLugar(); mostrar(); return avisar(); }
         repintar(p, c); historico.push({ pintou: nomeTinta(p), onde: chave(p), antes }); avisar(guardar() ? {} : { erro: 'Pintado, mas este navegador não deixou salvar.' });
       },
       modoTirar() { const v = !tirando; sairRevestir(); escolhida = null; prev = null; pintando = false; tirando = v; marcar(null); mostrar(); avisar(); },
@@ -571,7 +574,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       passa: (i, k, l, r) => fechado(tem, i, k, l, r) !== 3, // dá para atravessar essa borda? meia aberta conta
       motivo: p => foraDaArea(p) || faltaApoio(p, tem) || ocupado(p, tem),
       nivel: nivelDo, area: { ...AREA }, centro: CENTRO.clone(),
-      variar(n) { cor = n; Som.efeito('toque'); if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
+      variar(n) { cor = n; Som.efeito('toque'); if (escolhida) noLugar(); mostrar(); avisar(); },
       acabar(m) { acabamento = m; Som.efeito('toque'); if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
       salvar: guardar,
       // apagar um grupo leva junto o que ficaria sem apoio; o que já estava solto não entra na conta
