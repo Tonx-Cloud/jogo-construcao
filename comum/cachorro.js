@@ -14,7 +14,7 @@
 
   // latido feito na hora, sem arquivo de som
   let audio = null;
-  addEventListener('pointerdown', () => { if (!audio && window.AudioContext) audio = new AudioContext(); if (audio?.state === 'suspended') audio.resume(); });
+  for (const e of ['pointerdown', 'pointerup']) addEventListener(e, () => { if (!audio && window.AudioContext) audio = new AudioContext(); if (audio?.state === 'suspended') audio.resume(); }); // no celular só o pointerup libera o som
   function som() {
     if (!audio || audio.state !== 'running') return;
     const t = audio.currentTime, o = audio.createOscillator(), f = audio.createBiquadFilter(), g = audio.createGain();
