@@ -134,8 +134,10 @@
     const V = [0, 0.001, 1.24, 1.98]; frente('portaonda', [V])(o); moldura(o, V, -ATRAS - 0.02, FORA + 0.05, 0.1, BRANCO); 
     for (const s of [-1, 1]) o.folha({ em: [s * 0.62, 0, 0.06], abre: -s, graus: 90 }, () => {
       placa(o, Pecas.metadeDe(arco(...V), s), -0.06, 0, PORTA, { base: PORTA2 });
-      for (const [x, l] of [[0.01, 0.02], [0.2, 0.02], [0.4, 0.02]]) { const h = 1.34 + Math.sqrt(0.62 ** 2 - x * x); o.por(new T.BoxGeometry(l, h, 0.02), PORTA2, { x: s * x, y: h / 2, z: 0.01 }); }
-      o.bola(0.045, o.est.c.metal, { x: s * 0.1, y: 0.95, z: 0.05, lados: 8 }); for (const y of [0.4, 1.35]) o.por(new T.BoxGeometry(0.36, 0.05, 0.02), PAU, { x: s * 0.42, y, z: 0.015 });
+      for (const [x, l] of [[0.01, 0.02], [0.2, 0.02], [0.4, 0.02]]) { const h = 1.34 + Math.sqrt(0.62 ** 2 - x * x); o.por(new T.BoxGeometry(l, h, 0.09), PORTA2, { x: s * x, y: h / 2, z: -0.025 }); }
+      for (const z of [0.05, -0.11]) o.bola(0.045, o.est.c.metal, { x: s * 0.1, y: 0.95, z, lados: 8 }); for (const y of [0.4, 1.35]) o.por(new T.BoxGeometry(0.36, 0.05, 0.02), PAU, { x: s * 0.42, y, z: 0.015 });
+      // a travessa de dentro para antes da dobradiça: aberta para dentro, o resto entraria na moldura
+      o.por(new T.BoxGeometry(0.46, 0.12, 0.04), PAU, { x: s * 0.25, y: 0.62, z: -0.08 });
     });
     o.bloco(1.3, 0.06, 0.2, SOLEIRA, { y: 0.01, z: FORA, r: 0.02 });
   }
