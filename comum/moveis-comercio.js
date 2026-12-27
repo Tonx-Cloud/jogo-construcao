@@ -32,6 +32,8 @@
   const brilho = (o, x, y, z, t) => { if (o.est.acesa) o.brilhos.push([x, y, z, t]); };
   const sorte = n => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
 
+  Pecas.FERRAMENTAS = { mistura, escuro, pinta, cx, bl, cil, torno, argola, recorte, redondo, em, vara, placa, tampo, brilho, cadeira }; // moveis-apoio.js usa as mesmas
+
   // ---------- variantes ----------
   const LUGARES = [
     { nome: 'Madeira', pe: MADEIRA2, mesa: '#c98a5f', assento: MADEIRA, encosto: 'ripa' },

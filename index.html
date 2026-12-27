@@ -143,6 +143,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/pecas-metade.js"></script>
 <script src="comum/pecas-cidade.js"></script>
 <script src="comum/moveis-comercio.js"></script>
+<script src="comum/moveis-apoio.js"></script>
 <script src="comum/materiais.js"></script>
 <script src="comum/paletas.js"></script>
 <script src="comum/cenario.js"></script>
@@ -235,6 +236,8 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     $('pronta').hidden = true; el('verprojeto').hidden = false;
     dlg.querySelector('h2').textContent = FASE.nome; el('onde').textContent = `${FASE.mapa.nome}. Construa uma casa igual a esta, em cima do contorno riscado no chão.`;
     J.planta(todas.filter(p => J.chave(p)[0] === 'c' && p.l === 0).map(p => [p.i, p.k]));
+    // na fase, o móvel já sai no estilo que o projeto pede; quem quiser outro ainda troca no centro da roda
+    const pegar = J.escolher; J.escolher = t => { if ((Pecas.VARIANTES || {})[t]) { const da = todas.filter(p => p.t === t), falta = da.find(p => { const q = J.mapa.get(J.chave(p)); return !q || !Fases.igual(q, p); }) || da[0]; J.variar(falta ? falta.m : 0); } return pegar(t); };
     const desenhar = () => J.retrato(tela, todas, girado, porDentro, 'p');
     function lista() {
       const atual = estado.etapas.findIndex(e => e.faltam.length);
@@ -270,7 +273,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     let px = null; tela.onpointerdown = e => { px = e.clientX; tela.setPointerCapture(e.pointerId); }; tela.onpointermove = e => { if (px === null) return; girado -= (e.clientX - px) * 0.012; px = e.clientX; desenhar(); }; tela.onpointerup = tela.onpointercancel = () => { px = null; };
     el('dentro').onclick = () => { porDentro = !porDentro; el('dentro').setAttribute('aria-pressed', porDentro); desenhar(); };
     el('guiar').onclick = () => { guia = !guia; el('guiar').setAttribute('aria-pressed', guia); el('guiar').textContent = guia ? 'Guia ligada' : 'Mostrar guia'; versao = -1; conferir(); };
-    el('etapas').onclick = e => { const b = e.target.closest('button'); if (!b) return; dlg.close(); if (Pecas.ESTRUTURA.includes(b.dataset.t)) J.acabar(+b.dataset.m); else if ((Pecas.VARIANTES || {})[b.dataset.t]) J.variar(+b.dataset.m); J.escolher(b.dataset.t); };
+    el('etapas').onclick = e => { const b = e.target.closest('button'); if (!b) return; dlg.close(); if (Pecas.ESTRUTURA.includes(b.dataset.t)) J.acabar(+b.dataset.m); else if ((Pecas.VARIANTES || {})[b.dataset.t]) J.variar(+b.dataset.m); pegar(b.dataset.t); };
     el('proxima').onclick = () => { if (NF === Fases.FASES.length - 1) { el('venceu').close(); mostrarFases(); } else abrirFase(NF + 2); };
     if (NF === Fases.FASES.length - 1) el('adiante').textContent = 'Ver as fases';
     el('adiante').onclick = el('proxima').onclick; el('ficar').onclick = () => el('venceu').close();
@@ -291,7 +294,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
       const junto = J.caemCom(ps); alvo = [...ps, ...junto]; el('tipos').hidden = !trocar;
       if (trocar) { // na fase o projeto é fixo, então lá só dá para apagar
         const { t } = ps[0], m = ps[0].m || 0, mats = Pecas.ESTRUTURA.includes(t) ? Pecas.ACABAMENTOS.map((a, n) => n).filter(n => n !== m) : [], outras = J.trocasDe(ps), cores = ((Pecas.VARIANTES || {})[t] || []).map((v, n) => [v.nome, n]).filter(([, n]) => n !== m); escolha = ps;
-        el('tipos').innerHTML = (cores.length ? `<h3>Trocar a cor</h3>${cores.map(([v, n]) => cartao(t, n, v, 'trocar todas', `data-mat="${n}"`)).join('')}` : '') + (mats.length ? `<h3>Trocar o material</h3>${mats.map(n => cartao(t, n, Pecas.ACABAMENTOS[n].nome, Carteira.tem(n) ? 'trocar todas' : 'ainda não é seu, está na loja', `data-mat="${n}"`, !Carteira.tem(n))).join('')}` : '') + (outras.length ? `<h3>Trocar por outra peça</h3>${outras.map(n => cartao(n, Pecas.ESTRUTURA.includes(n) ? m : 0, J.PECAS[n], 'trocar todas que couberem', `data-peca="${n}"`)).join('')}` : '');
+        el('tipos').innerHTML = (cores.length ? `<h3>Trocar a cor ou o estilo</h3>${cores.map(([v, n]) => cartao(t, n, v, 'trocar todas', `data-mat="${n}"`)).join('')}` : '') + (mats.length ? `<h3>Trocar o material</h3>${mats.map(n => cartao(t, n, Pecas.ACABAMENTOS[n].nome, Carteira.tem(n) ? 'trocar todas' : 'ainda não é seu, está na loja', `data-mat="${n}"`, !Carteira.tem(n))).join('')}` : '') + (outras.length ? `<h3>Trocar por outra peça</h3>${outras.map(n => cartao(n, Pecas.ESTRUTURA.includes(n) ? m : 0, J.PECAS[n], 'trocar todas que couberem', `data-peca="${n}"`)).join('')}` : '');
       }
       el('apagardiz').textContent = titulo + (junto.length ? ` ${junto.length === 1 ? 'Se apagar, vai junto 1 peça que está apoiada nelas.' : `Se apagar, vão junto ${junto.length} peças que estão apoiadas nelas.`}` : '');
       el('apagarsim').hidden = false; el('apagarsim').textContent = `Apagar ${qtd(alvo.length, 'peça', 'peças')}`; el('apagarnao').textContent = 'Voltar';
