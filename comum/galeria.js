@@ -8,6 +8,7 @@
   const apagaChave = k => { try { localStorage.removeItem(k); } catch {} };
   const chaves = () => { try { return Object.keys(localStorage); } catch { return []; } };
   const boa = p => Array.isArray(p) && Object.hasOwn(Pecas.PECAS, p[0]) && (p.length === 5 || p.length === 6) && p.slice(1).every(Number.isInteger) && (p[5] || 0) >= 0 && (p[5] || 0) < Pecas.ACABAMENTOS.length;
+  const pisosBons = v => { const r = {}; if (v && typeof v === 'object') for (const [c, n] of Object.entries(v)) if (/^c(,-?\d+){3}(,[ab])?$/.test(c) && Number.isInteger(n) && n > 0) r[c] = n; return r; }; // revestimento de cada piso, por vaga
   const mapaDe = id => Pecas.MAPAS.find(m => m.id === id);
   let problema = ''; const ouvintes = [];
 
@@ -22,7 +23,7 @@
 
   function montar(id, d) { // separa o que esta versão do jogo não conhece, para não perder na próxima gravação
     const ps = Array.isArray(d.pecas) ? d.pecas : [];
-    return { id, nome: String(d.nome || 'Construção').slice(0, 40), mapa: mapaDe(d.mapa) ? d.mapa : '', mapaPedido: d.mapa || '', cores: d.cores || '', criada: d.criada || 0, mudou: d.mudou || 0, pecas: ps.filter(boa), estranhas: ps.filter(p => !boa(p)), guardada: true };
+    return { id, nome: String(d.nome || 'Construção').slice(0, 40), mapa: mapaDe(d.mapa) ? d.mapa : '', mapaPedido: d.mapa || '', cores: d.cores || '', criada: d.criada || 0, mudou: d.mudou || 0, pecas: ps.filter(boa), estranhas: ps.filter(p => !boa(p)), pisos: pisosBons(d.pisos), guardada: true };
   }
   function ler(id) {
     const d = json(OBRA + id); if (d && Array.isArray(d.pecas)) return montar(id, d);
@@ -33,11 +34,11 @@
     const ids = new Set(); for (const k of chaves()) { if (k.startsWith(OBRA)) ids.add(k.slice(OBRA.length)); else if (k === RAIZ + 'casa:1') ids.add('casa'); else if (k.startsWith(RAIZ + 'livre:') && json(k)?.length) ids.add('livre-' + k.slice(RAIZ.length + 6)); }
     return [...ids].map(ler).filter(Boolean).sort((a, b) => b.mudou - a.mudou || (a.nome < b.nome ? -1 : 1));
   }
-  function salvar(o, pecas) {
-    if (o.apagada) return true; if (pecas) o.pecas = pecas; const agora = Date.now(); o.criada = o.criada || agora; o.mudou = agora;
-    const ok = avisa(gravar(OBRA + o.id, JSON.stringify({ v: 1, nome: o.nome, mapa: o.mapa || o.mapaPedido, cores: o.cores, criada: o.criada, mudou: o.mudou, pecas: [...o.pecas, ...o.estranhas] }))); if (ok) o.guardada = true; return ok;
+  function salvar(o, pecas, pisos) {
+    if (o.apagada) return true; if (pecas) o.pecas = pecas; if (pisos) o.pisos = pisos; const agora = Date.now(); o.criada = o.criada || agora; o.mudou = agora;
+    const ok = avisa(gravar(OBRA + o.id, JSON.stringify({ v: 1, nome: o.nome, mapa: o.mapa || o.mapaPedido, cores: o.cores, criada: o.criada, mudou: o.mudou, pecas: [...o.pecas, ...o.estranhas], ...(Object.keys(o.pisos || {}).length ? { pisos: o.pisos } : {}) }))); if (ok) o.guardada = true; return ok;
   }
-  const nova = (id, nome, mapa, pecas = []) => ({ id, nome, mapa, mapaPedido: mapa, cores: '', criada: 0, mudou: 0, pecas, estranhas: [], guardada: false });
+  const nova = (id, nome, mapa, pecas = []) => ({ id, nome, mapa, mapaPedido: mapa, cores: '', criada: 0, mudou: 0, pecas, estranhas: [], pisos: {}, guardada: false });
   const idNovo = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   function apagar(o) { o.apagada = true; apagaChave(OBRA + o.id); apagaChave(CAPA + o.id); if (o.id === 'casa') apagaChave(RAIZ + 'casa:1'); if (o.id.startsWith('livre-')) apagaChave(RAIZ + 'livre:' + o.id.slice(6)); if (pega(ABERTA) === o.id) apagaChave(ABERTA); }
 
@@ -138,7 +139,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
           abrir: () => aberta ? el('obras').close() : ir(`?livre&obra=${o.id}`), video: o.pecas.length ? () => aberta ? assistir(false) : ir(`?livre&obra=${o.id}&video`) : null,
           opcoes: {
             async renomear() { const n = await perguntar({ titulo: 'Renomear', campo: o.nome, sim: 'Salvar nome' }); if (typeof n !== 'string') return; viva.nome = n; salvar(viva, aberta ? pecasDe() : undefined); titulo(); listar(); },
-            duplicar() { const c = { ...viva, id: idNovo(), nome: `${o.nome.slice(0, 32)} (cópia)`, criada: 0, pecas: aberta ? pecasDe() : viva.pecas }; if (salvar(c) && foto) { try { localStorage.setItem(CAPA + c.id, foto); } catch {} } listar(); },
+            duplicar() { const c = { ...viva, id: idNovo(), nome: `${o.nome.slice(0, 32)} (cópia)`, criada: 0, pecas: aberta ? pecasDe() : viva.pecas, pisos: aberta ? J.pisos() : viva.pisos }; if (salvar(c) && foto) { try { localStorage.setItem(CAPA + c.id, foto); } catch {} } listar(); },
             async apagar() { if (!await perguntar({ titulo: `Apagar ${o.nome}?`, texto: `${quantas(o.pecas.length)}. Depois de apagar não dá pra recuperar.`, sim: 'Apagar', perigo: true })) return; const devia = problema; /* o que ficou de fora entra agora que abriu espaço */ apagar(viva); avisa(''); if (aberta) { location.search = '?livre'; return; } if (devia) J.salvar(); listar(); },
           } });
       }));
