@@ -32,42 +32,40 @@
   const brilho = (o, x, y, z, t) => { if (o.est.acesa) o.brilhos.push([x, y, z, t]); };
   const sorte = n => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
 
-  Pecas.FERRAMENTAS = { mistura, escuro, pinta, cx, bl, cil, torno, argola, recorte, redondo, em, vara, placa, tampo, brilho, cadeira }; // moveis-apoio.js usa as mesmas
+  Pecas.FERRAMENTAS = { mistura, escuro, pinta, cx, bl, cil, torno, argola, recorte, redondo, em, vara, placa, tampo, brilho, cadeira, gomos }; // moveis-apoio.js usa as mesmas
 
   // ---------- variantes ----------
   const LUGARES = [
     { nome: 'Madeira', pe: MADEIRA2, mesa: '#c98a5f', assento: MADEIRA, encosto: 'ripa' },
-    { nome: 'Boteco amarelo', pe: '#dd9a2a', mesa: AMARELO, assento: AMARELO, encosto: 'chapa' },
-    { nome: 'Boteco vermelho', pe: '#b5352f', mesa: VERMELHO, assento: VERMELHO, encosto: 'chapa' },
+    { nome: 'Boteco', pe: '#dd9a2a', mesa: AMARELO, assento: AMARELO, encosto: 'chapa' },
     { nome: 'Colchoada', pe: '#6d4040', mesa: '#a5694a', assento: '#d9576c', encosto: 'fofo' },
     { nome: 'Imperial', pe: '#a97c34', mesa: '#5b382c', assento: VINHO, encosto: 'imperial', toalha: '#fbf6ec', faixa: VINHO },
-    { nome: 'Plástico branco', pe: '#dcd6e6', mesa: NEVE, assento: NEVE, encosto: 'chapa' },
   ];
   const V = Pecas.VARIANTES = Pecas.VARIANTES || {};
   Object.assign(V, {
     mesa2: LUGARES, mesa4: LUGARES, mesaponta: LUGARES, mesalonga: LUGARES,
-    mesaredonda: [{ nome: 'Toalha branca', pano: '#fbf6ec', topo: VINHO, lugar: 4 }, { nome: 'Toalha vinho', pano: '#7d2a42', topo: '#fbf6ec', lugar: 4 }, { nome: 'Toalha verde', pano: '#5fa583', topo: '#fff6e6', lugar: 0 }, { nome: 'Toalha rosa', pano: '#e98a9a', topo: '#fff6e6', lugar: 3 }],
+    mesaredonda: [{ nome: 'De festa', pano: '#fbf6ec', topo: VINHO, lugar: 3 }, { nome: 'De madeira', pano: '#5fa583', topo: '#fff6e6', lugar: 0 }, { nome: 'Colchoada', pano: '#e98a9a', topo: '#fff6e6', lugar: 2 }],
     balcaobar: [{ nome: 'Madeira', corpo: MADEIRA2, painel: MADEIRA, topo: '#d9a273', metal: OURO }, { nome: 'Lanchonete', gomos: true, corpo: '#fff3e0', painel: VERMELHO, topo: '#2fb5a8', metal: ACO }, { nome: 'Com prateleira de copos', copos: true, corpo: '#3a2a3c', painel: '#54394a', topo: '#7a5140', metal: OURO }, { nome: 'Boteco de azulejo', azulejo: true, corpo: '#2f7d5c', painel: '#46a07a', topo: '#f4ead5', metal: ACO }],
     banquetas: [{ nome: 'Giratória', assento: VERMELHO, pe: ACO }, { nome: 'De madeira, quatro pés', quatro: true, assento: '#c98a5f', pe: ESCURA }, { nome: 'Com encosto', encosto: true, assento: '#3a3140', pe: OURO }, { nome: 'Tonel com almofada', tonel: true, assento: '#2fb5a8', pe: ACO }],
-    cabine: [{ nome: 'Vermelha', pano: VERMELHO, corpo: '#fff3e0', mesa: '#fdf3e4', metal: ACO }, { nome: 'Verde-água', pano: '#2fb5a8', corpo: '#fff3e0', mesa: '#fdf3e4', metal: ACO }, { nome: 'Caramelo', pano: '#c47a3c', corpo: ESCURA, mesa: '#a5694a', metal: OURO }, { nome: 'Vinho', pano: '#7d2a42', corpo: '#4a2f3a', mesa: '#6b4a3a', metal: OURO }],
+    cabine: [{ nome: 'De lanchonete', pano: VERMELHO, corpo: '#fff3e0', mesa: '#fdf3e4', metal: ACO }],
     estufa: [{ nome: 'Vermelha', corpo: VERMELHO, faixa: '#ffd25a' }, { nome: 'Inox', corpo: '#aaa7c2', faixa: NEVE }, { nome: 'Verde', corpo: '#2f7d5c', faixa: '#f4ead5' }],
     geladeirabar: [{ nome: 'Vermelha', corpo: VERMELHO, letreiro: '#fff3e0' }, { nome: 'Branca', corpo: NEVE, letreiro: '#8fd8ee' }, { nome: 'Preta', corpo: '#3a3550', letreiro: AMARELO }, { nome: 'Azul', corpo: AZUL, letreiro: '#fff3e0' }],
-    bufe: [{ nome: 'Madeira', corpo: MADEIRA2, painel: MADEIRA }, { nome: 'Inox', corpo: '#9b98b5', painel: ACO }, { nome: 'Verde', corpo: '#2f7d5c', painel: '#4f9a6a' }],
-    cardapio: [{ nome: 'Madeira', moldura: MADEIRA, quadro: '#3b4a45' }, { nome: 'Vermelho', moldura: VERMELHO, quadro: PRETO }, { nome: 'Azul', moldura: AZUL, quadro: PRETO }],
+    bufe: [{ nome: 'De madeira', corpo: MADEIRA2, painel: MADEIRA }],
+    cardapio: [{ nome: 'Cavalete', moldura: MADEIRA, quadro: '#3b4a45' }],
     recepcaohotel: [{ nome: 'Mármore e dourado', corpo: '#1f4a5c', ripa: OURO, topo: '#f7f4ee' }, { nome: 'Madeira', corpo: MADEIRA2, ripa: '#c98a5f', topo: '#e6bd90' }, { nome: 'Clara', corpo: '#efe4d6', ripa: '#9fbcc4', topo: '#8c5a44' }],
     camahotel: [{ nome: 'De casal', faixa: '#2b6078', cabeceira: '#8fb0bb' }, { nome: 'Duas de solteiro', duas: true, faixa: '#7d2a42', cabeceira: '#b98a72' }, { nome: 'Cabeceira larga e banco', larga: true, faixa: OURO, cabeceira: '#6b4a3a' }],
-    carrinhomalas: [{ nome: 'Dourado', tubo: OURO, carpete: '#a8323c' }, { nome: 'Inox', tubo: ACO, carpete: '#3b6d9a' }],
+    carrinhomalas: [{ nome: 'De arco', tubo: OURO, carpete: '#a8323c' }],
     barraca: [{ nome: 'Frutas', pano: '#e2504c', carga: 'frutas' }, { nome: 'Verduras', pano: '#5fae5a', carga: 'verduras' }, { nome: 'Flores', pano: '#f2b33d', carga: 'flores' }, { nome: 'Queijos', pano: '#6f93d6', carga: 'queijos' }, { nome: 'Temperos', pano: '#e98440', carga: 'temperos' }],
     barracapastel: [{ nome: 'Amarela', pano: '#f2b33d', outra: '#fff6e6', placa: VERMELHO }, { nome: 'Vermelha', pano: '#e2504c', outra: '#fff6e6', placa: '#f2a92e' }],
-    caixasfruta: [{ nome: 'Sortida', cores: ['#f28c2e', '#e2504c', '#8cc152'] }, { nome: 'Laranja', cores: ['#f28c2e', '#f59c3c', '#f28c2e'] }, { nome: 'Tomate', cores: ['#e0402f', '#ea5a3c', '#e0402f'] }, { nome: 'Banana', cores: ['#ffd34d', '#f7c63a', '#d9d24a'], banana: true }, { nome: 'Melancia', cores: ['#3f9a4f', '#58b05a', '#3f9a4f'], grande: true }],
-    balanca: [{ nome: 'Branca', corpo: NEVE, mesa: MADEIRA }, { nome: 'Vermelha', corpo: VERMELHO, mesa: '#8d5747' }],
+    caixasfruta: [{ nome: 'Sortida', cores: ['#f28c2e', '#e2504c', '#8cc152'] }, { nome: 'Banana', cores: ['#ffd34d', '#f7c63a', '#d9d24a'], banana: true }, { nome: 'Melancia', cores: ['#3f9a4f', '#58b05a', '#3f9a4f'], grande: true }],
+    balanca: [{ nome: 'De feira', corpo: NEVE, mesa: MADEIRA }],
     carrocacaldo: [{ nome: 'Verde', corpo: '#4fa45c', pano: '#5fae5a' }, { nome: 'Azul', corpo: '#5b86c9', pano: '#6f93d6' }, { nome: 'Vermelha', corpo: '#d9574c', pano: '#e2504c' }],
     cadeirabarbeiro: [{ nome: 'Caramelo', couro: '#b8692a' }, { nome: 'Preta', couro: '#3a3440' }, { nome: 'Vinho', couro: '#84303f' }],
     espelhobarbeiro: [{ nome: 'De moldura', madeira: '#5a3526' }, { nome: 'Redondo', redondo: true, madeira: '#f3ece6' }, { nome: 'Em arco', arco: true, madeira: '#c99a42' }],
-    carrinhobarbeiro: [{ nome: 'Preto', corpo: '#35303d' }, { nome: 'Branco', corpo: NEVE }, { nome: 'Vermelho', corpo: '#b5352f' }],
+    carrinhobarbeiro: [{ nome: 'De gavetas', corpo: '#35303d' }],
     gondolamercado: [{ nome: 'Mercearia', carga: ['#e2504c', '#f2b33d', '#5fae5a', '#fff3dc'], latas: true }, { nome: 'Limpeza', carga: ['#6f93d6', '#8fd0c4', '#f7f4fb', '#ff8f9e'], frascos: true }, { nome: 'Bebidas', carga: ['#3f8f5f', '#b5352f', '#e98440', '#5b86c9'], latas: true, frascos: true }, { nome: 'Papelaria', carga: ['#7f9fd6', '#ff8f9e', '#ffe08a', '#8fd0c4'] }],
-    checkout: [{ nome: 'Azul', faixa: '#2f6fb0' }, { nome: 'Verde', faixa: '#3fae7a' }, { nome: 'Vermelho', faixa: '#d9453c' }],
-    carrinhocompras: [{ nome: 'Vermelho', punho: VERMELHO }, { nome: 'Azul', punho: '#2f6fb0' }, { nome: 'Verde', punho: '#3fae7a' }],
+    checkout: [{ nome: 'Com esteira', faixa: '#2f6fb0' }],
+    carrinhocompras: [{ nome: 'De mercado', punho: VERMELHO }],
     expositorgiro: [{ nome: 'Cartões', cores: ['#ff8f9e', '#ffe08a', '#8fd0c4', '#7f9fd6'], topo: '#e2504c' }, { nome: 'Livrinhos', cores: ['#d9576c', '#4a6fc0', '#4f9a6a', '#f2b33d'], topo: '#8d5747' }],
   });
 
