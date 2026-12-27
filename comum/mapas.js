@@ -425,14 +425,16 @@
   Pecas.MAPAS = M;
   // dois quadrados secos e livres na margem, perto do morador, para o marceneiro e o cachorro começarem fora da água
   const margem = m => { if (!m.mar) return null; const q = v => Math.floor(v / 2), cheio = new Set([...m.lista, m.morador].map(([x, z]) => q(x) + ',' + q(z))), c = []; for (const [i, k] of [...[4, 3, 2, 1, 0, -1, -2, -3].map(k => [-3, k]), ...[-2, -1, 0, 1, 2, 3].map(i => [i, -3])]) if (!m.mar(i, k) && !cheio.has(i + ',' + k)) c.push([i * 2 + 1, k * 2 + 1]); return c.slice(0, 2); };
+  // para mapas-lugares.js e outros arquivos de paisagem
+  Pecas.CENARIO = { CX, CZ, RAIO, NIVEL, ilha, pedra, moita, copa, pinheiro, palmeira, longe, colina, pico, caindo, recorte, terreno, mar, agua, anel, faixa, nuvem, nuvens, lua, estrelas, junco, cipreste, colunas, cristal, barco, bosque, nevoa, DENTRO };
   const foraDaArea = m => { const o = []; if (m.mar) for (let i = -6; i < 10; i++) for (let k = -6; k < 10; k++) if ((i < -2 || i > 5 || k < -2 || k > 5) && m.mar(i, k)) o.push([i * 2 + 1, k * 2 + 1]); return o; }; // ninguém passeia na água
   Pecas.comMapa = function (est, m) {
     let fundo = [];
     return { ...est, temPoste: false, sol: { ...est.sol, cor: m.sol[0], forca: m.sol[1], de: m.sol[2] || est.sol.de },
       corBrilho: m.dia ? '#7a4a1c' : est.corBrilho, // o brilho soma luz: de dia, forte, lavaria a parede
-      obstaculos: [], agua: m.agua, inicio: margem(m), fixos: [...m.lista, m.morador, ...foraDaArea(m)],
+      obstaculos: [], agua: m.agua, inicio: m.inicio || margem(m), relevo: m.relevo, nivelBase: m.nivelBase, alturaCentro: m.alturaCentro, fixos: [...m.lista, m.morador, ...foraDaArea(m)],
       ambiente(cena) { cena.add(new T.HemisphereLight(...m.hemi)); fundo = m.ambiente(cena, est) || []; },
-      cenario(o) { molhado = m.mar ? (x, z) => m.mar(Math.floor(x / 2), Math.floor(z / 2)) : () => false; m.cenario(o); Pecas.boneco(o, m.morador[0], m.morador[1], 1.2); },
+      cenario(o) { molhado = m.mar ? (x, z) => m.mar(Math.floor(x / 2), Math.floor(z / 2)) : () => false; m.cenario(o); o.dentro({ y: m.nivel ? m.nivel(Math.floor(m.morador[0] / 2), Math.floor(m.morador[1] / 2)) * Pecas.H : 0 }, () => Pecas.boneco(o, m.morador[0], m.morador[1], 1.2)); },
       animar(cena) {
         const base = m.dia ? borboletas(cena) : est.animar(cena), v = new T.Vector2();
         return (t, cam) => { base(t); if (m.vivo) m.vivo(t); v.set(cam.position.x - CX, cam.position.z - CZ).normalize(); for (const g of fundo) g.visible = g.userData.lado.dot(v) < 0.25; };
