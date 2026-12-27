@@ -280,7 +280,7 @@
     const matVidro = new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false, side: T.DoubleSide });
     // vapor: a parte de vidro branca pura ondula para cima. A conta é da placa de vídeo, então não refaz malha nem lote
     const relogio = { value: 0 }, sobeVapor = q => { q.uniforms.relogio = relogio; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform float relogio;').replace('#include <begin_vertex>', `#include <begin_vertex>
-if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y * 9. - relogio * 1.6 + position.x * 5.; transformed.x += sin( onda ) * .022; transformed.z += cos( onda * .8 ) * .014; transformed.y += sin( relogio * .7 + position.x * 11. ) * .02; }`); };
+if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y * 9. - relogio * 1.6 + position.x * 5.; transformed.x += sin( onda ) * .05; transformed.z += cos( onda * .8 ) * .03; transformed.y += sin( relogio * .7 + position.x * 11. ) * .035; }`); };
     matVidro.onBeforeCompile = sobeVapor;
     const matBrilho = new T.SpriteMaterial({ map: texBrilho, color: est.corBrilho || '#ffb454', blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 });
 
