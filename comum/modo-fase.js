@@ -40,7 +40,7 @@
     const robo = window.parent !== window || q.has('live') || (navigator.webdriver && !q.has('cartao')); // live, filmagem e testes automáticos: abre direto, como sempre abriu
     const json = k => { try { return JSON.parse(pega(k)); } catch { return null; } };
     const daFase = () => { const c = json(GUARDA), boa = Array.isArray(c) && c.every(Galeria.boa); return { pecas: boa ? conserta(n, c) : [], pisos: boa ? Galeria.pisosBons(json(GUARDA + ':pisos')) : {}, tintas: boa ? Galeria.lerTintas('fase-' + n) : {} }; };
-    const gravaFase = c => { const ok = Galeria.gravarTintas('fase-' + n, c.tintas || {}) && grava(GUARDA, JSON.stringify(c.pecas)); if (!Object.keys(c.pisos).length) { try { localStorage.removeItem(GUARDA + ':pisos'); } catch {} return ok; } return grava(GUARDA + ':pisos', JSON.stringify(c.pisos)) && ok; };
+    const gravaFase = c => { const casa = grava(GUARDA, JSON.stringify(c.pecas)), cor = Galeria.gravarTintas('fase-' + n, c.tintas || {}), ok = casa && cor; /* a casa primeiro: armazenamento cheio na cor não pode custar a casa */ if (!Object.keys(c.pisos).length) { try { localStorage.removeItem(GUARDA + ':pisos'); } catch {} return ok; } return grava(GUARDA + ':pisos', JSON.stringify(c.pisos)) && ok; };
     const feita = () => { try { return JSON.parse(pega(FEITAS)).includes(n); } catch { return false; } };
     const pedido = robo ? null : q.get('modo'), guardado = robo ? null : pega(MODO), filme = q.has('video');
     if (pedido) { q.delete('modo'); history.replaceState(null, '', '?' + q.toString().replace(/=(?=&|$)/g, '')); }
