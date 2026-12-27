@@ -2,7 +2,7 @@
 // Um mapa ganha mundo quando tem `mundo: {...}` ou uma entrada em Cenario.MUNDOS[id]. O formato está em mundos.js.
 (function () {
   const T = THREE, CX = 4, CZ = 4, TAU = Math.PI * 2, LONGE = 150, L = 64; // L = meia largura do desenho do chão
-  const toque = matchMedia('(pointer: coarse)').matches, parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const toque = matchMedia('(pointer: coarse)').matches;
   const GUARDA = 'jogo-construcao:cenario', NIVEIS = ['baixa', 'media', 'alta'];
   const pedido = window.CENARIO_NIVEL || new URLSearchParams(location.search).get('cenario');
   let nivel = NIVEIS.includes(pedido) ? pedido : 'media';
@@ -397,7 +397,7 @@ void main() { vec3 d = normalize(vD); float h = max(d.y, 0.), s = pow(max(0., do
     coletar(sim) { if (sim) coleta = []; else { const c = coleta || []; coleta = null; return c; } },
     montar(cena, m, est, perto) {
       const W = Cenario.mundo(m); atual = construir(cena, m, W, est, perto);
-      const olha = pedido || parado ? null : vigia(() => { if (nivel === 'baixa') return; nivel = nivel === 'alta' ? 'media' : 'baixa'; atual.qualidade(); if (nivel === 'baixa') { try { localStorage.setItem(GUARDA, JSON.stringify({ quando: Date.now() })); } catch {} dispatchEvent(new Event('resize')); } });
+      const olha = pedido ? null : vigia(() => { if (nivel === 'baixa') return; nivel = nivel === 'alta' ? 'media' : 'baixa'; atual.qualidade(); if (nivel === 'baixa') { try { localStorage.setItem(GUARDA, JSON.stringify({ quando: Date.now() })); } catch {} dispatchEvent(new Event('resize')); } });
       return (t, cam) => { atual.quadro(t, cam); if (olha) olha(); };
     },
     // o modo livre sem mapa: mantém a luz, o poste e o morador do estilo, e ganha o mundo do campo
