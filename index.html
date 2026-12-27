@@ -128,6 +128,7 @@ dialog button[hidden]{display:none}dialog .ok{background:var(--lume);color:var(-
 <script src="comum/mapas.js"></script>
 <script src="comum/fases.js"></script>
 <script src="comum/cachorro.js"></script>
+<script src="comum/marceneiro.js"></script>
 <script src="comum/motor.js"></script>
 <script>
 const T = THREE;
@@ -250,7 +251,7 @@ Motor.ligarInterface(J);
       J.guia(guia && atual ? atual.faltam : [], guia ? estado.erradas : [], guia ? p => { const q = esperadas.get(J.chave(p)); return !!q && Fases.igual(q, p); } : null);
       if (dlg.open) lista();
       if (estado.pronta && !venceu) {
-        venceu = true; J.cancelar(); J.cao.festa();
+        venceu = true; J.cancelar(); J.cao.festa(); J.mestre.festa();
         if (!feitas.includes(NF + 1)) { feitas.push(NF + 1); try { localStorage.setItem(FEITAS, JSON.stringify(feitas)); } catch {} }
         const ult = NF === Fases.FASES.length - 1; el('venceu').querySelector('p').textContent = ult ? 'Você terminou os cinco mapas. Que obra!' : `A fase ${NF + 2} abriu: ${Fases.FASES[NF + 1].mapa.nome}, ${Fases.FASES[NF + 1].nome.toLowerCase()}.`;
         el('proxima').textContent = ult ? 'Ver as fases' : 'Próxima fase';
