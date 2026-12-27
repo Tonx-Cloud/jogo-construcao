@@ -53,7 +53,7 @@
     let pensaEm = 0, ocioso = 0, vestida = '', cresce = 0, gira = 0, giraAlvo = 0, vel = new T.Vector3();
 
     let agora = 0, rota = [], proximaIda = 0, passo = 0, forca = 0, empurra = -9, puxa = -9, acenaAte = 2.6, festaAte = -9, pisca = 0, pulso = 0, proximaGraca = 9, foco = null, focoAte = 0;
-    raiz.position.set(1, 0, 9); raiz.rotation.y = 2.8;
+    { const [x, z] = (est.inicio || [])[0] || [1, 9]; raiz.position.set(x, 0, z); } raiz.rotation.y = 2.8;
     const v = new T.Vector3(), d = new T.Vector3(), q = new T.Quaternion(), mao = new T.Vector3(), meio = new T.Vector3(), olho = new T.Vector3(), antes = new T.Vector3(), tela3 = new T.Vector3(), centro = new T.Vector3();
 
     // quanto o lugar foge da parte visível da tela (0 = bem à vista; os botões cobrem a faixa de baixo)
@@ -120,12 +120,12 @@
         if (rota.length) {
           d.subVectors(rota[0], raiz.position).setY(0); const falta = d.length();
           if (falta < 0.1) rota.shift();
-          else { const vira = curto(Math.atan2(d.x, d.z) - raiz.rotation.y); if (!olhaPeca) raiz.rotation.y += limitar(vira, -9 * dt, 9 * dt); if (olhaPeca || Math.abs(vira) < 1.1) raiz.position.addScaledVector(d.normalize(), Math.min(falta, 3 * dt)); andando = 1; }
+          else { const vira = curto(Math.atan2(d.x, d.z) - raiz.rotation.y); if (!olhaPeca) raiz.rotation.y += limitar(vira, -9 * dt, 9 * dt); if (olhaPeca || Math.abs(vira) < 1.1) raiz.position.addScaledVector(d.normalize(), Math.min(falta, (3 + Math.min(4, Math.max(0, rota.length - caminhos.folga) * 0.8)) * dt)); andando = 1; }
         }
         { const p = Math.floor(passo / Math.PI); passo += dt * 11 * andando; if (Math.floor(passo / Math.PI) !== p) Som.efeito('passo'); }
         // ---------- olhar ----------
         const festa = t < festaAte, acena = t < acenaAte && !ativo;
-        if (festa || acena) olho.copy(cam.position); else if (olhaPeca && foco) olho.copy(foco); else olho.set(4, 1.4, 4);
+        if (festa || acena) olho.copy(cam.position); else if (olhaPeca && foco) olho.copy(foco); else olho.set(caminhos.meio[0], 1.4, caminhos.meio[1]);
         d.subVectors(olho, raiz.position); const vira = curto(Math.atan2(d.x, d.z) - raiz.rotation.y), sobe = Math.atan2(d.y - 1.3, Math.hypot(d.x, d.z));
         if (olhaPeca || (!andando && Math.abs(vira) > 0.3)) raiz.rotation.y += limitar(vira, -5.5 * dt, 5.5 * dt); // nunca dá as costas para a peça, nem andando
         cabeca.rotation.y = suave(cabeca.rotation.y, limitar(vira, -1, 1), 8, dt); cabeca.rotation.x = suave(cabeca.rotation.x, limitar(-sobe, -0.6, 0.4), 8, dt);
