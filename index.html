@@ -14,17 +14,14 @@
 <link rel="stylesheet" href="comum/fonte-averia-serif-libre.css">
 <link rel="stylesheet" href="comum/base.css">
 <link rel="stylesheet" href="comum/bancada.css">
+<link rel="stylesheet" href="comum/janelas.css">
 <style>
 body{font-family:"Averia Serif Libre",serif;font-weight:400;color:var(--lua);background:linear-gradient(#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%)}
 :focus-visible{outline:3px solid #8ff0e4;outline-offset:2px}
 body.com-cartela :is(.linhas,.aviso,#proximas){display:none}body[data-modo=pintar] :is(.girar,.bola,#sugestao,#material){display:none}#cor i{display:flex;height:22px;align-items:center}#cor .cartela-pote{height:20px}.linha:has(#cor:not([hidden])){gap:8px}
-#tipos{display:grid;gap:8px}#tipos[hidden]{display:none}#tipos button{display:flex;align-items:center;gap:10px;min-height:56px;padding:4px 12px;border-radius:12px;background:#46397c;text-align:left}#tipos img{width:48px;height:48px;object-fit:contain}#tipos small{display:block;opacity:.8}#tipos h3{margin:10px 0 0;font-size:16px}#tipos button:disabled{opacity:.55}dialog>.perigo{background:#8f2340;font-weight:700}
-dialog{margin:auto;border:0;border-radius:20px;background:var(--noite);color:var(--lua);padding:22px;width:min(400px,90vw);max-height:90vh;overflow:auto;font-size:17px;line-height:1.4}
-dialog::backdrop{background:#1a1538a6}
-dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
-#caixa button,dialog>button{display:block;width:100%;min-height:50px;margin-top:8px;border-radius:14px;background:#46397c}
-#caixa button[hidden],dialog button[hidden]{display:none}#caixa .ok,dialog>.ok{background:var(--lume);color:var(--noite);font-weight:700}
-#projeto{width:min(520px,94vw);padding:18px}#fases{width:min(560px,94vw)}
+#tipos{display:grid;gap:8px}#tipos[hidden]{display:none}#tipos button{display:flex;align-items:center;gap:10px;min-height:56px;padding:4px 12px;border-radius:12px;background:#46397c;text-align:left}#tipos img{width:48px;height:48px;object-fit:contain}#tipos small{display:block;opacity:.8}#tipos h3{margin:10px 0 0;font-size:16px}#tipos button:disabled{opacity:.55}
+dialog button[hidden]{display:none}
+#projeto{width:min(520px,94vw)}#fases{width:min(560px,94vw)}
 #retrato{display:block;width:100%;height:auto;max-height:42vh;object-fit:contain;border-radius:14px;background:linear-gradient(#4b3f86,#a8628e);touch-action:none;cursor:grab}
 .dupla{display:flex;gap:8px;margin:8px 0}.dupla button{flex:1;min-height:46px;border-radius:12px;background:#46397c}.dupla [aria-pressed=true]{background:var(--lume);color:var(--noite)}
 #etapas{list-style:none;padding:0;margin:0}#etapas li{border-top:1px solid #46397c;padding:9px 0}#etapas .t{display:flex;justify-content:space-between;font-weight:700}#etapas .feita{color:#a9e5b8}#etapas .depois{color:#a79dca;font-weight:400}
@@ -130,6 +127,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/motor.js"></script>
 <script src="comum/caminhada.js"></script>
 <script src="comum/passeio.js"></script>
+<script src="comum/janelas.js"></script>
 <script src="comum/galeria.js"></script>
 <script src="comum/modo-fase.js"></script>
 <script src="comum/lista-pecas.js"></script>
@@ -143,7 +141,7 @@ const NF = parseInt(new URLSearchParams(location.search).get('fase')) - 1, FASE 
 const OBRA = FASE ? null : Galeria.daPagina(new URLSearchParams(location.search)), LUGAR = OBRA && Pecas.MAPAS.find(m => m.id === OBRA.mapa), MAPA = FASE ? FASE.mapa : LUGAR; // ?livre&obra=<id> ou ?livre&mapa=praia
 if (MAPA) document.body.style.background = `linear-gradient(${MAPA.ceu})`;
 const cores = OBRA ? OBRA.cores : '';
-Galeria.preparar(); ModoFase.telas();
+Galeria.preparar(); ModoFase.telas(); Janelas.arrumar();
 const MODO = FASE ? ModoFase.preparar(NF + 1, FASE) : null;
 const base = Pecas.comPaleta(estilo, FASE ? FASE.paleta : cores);
 try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: MODO.pecas, pisos: MODO.pisos, tintas: MODO.tintas, salvar: MODO.salvar } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, pisos: OBRA.pisos, tintas: OBRA.tintas || {}, salvar: (ps, pisos, tintas) => Galeria.salvar(OBRA, ps, pisos, tintas) }); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
@@ -273,8 +271,8 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     $('apagar').onclick = () => { caixa.close(); J.cancelar(); listar(); dlg.showModal(); };
     el('tipos').onclick = e => { const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.mat || b.dataset.peca) { const n = J.trocarTodas(escolha, b.dataset.mat ? { m: +b.dataset.mat } : { t: b.dataset.peca, m: Pecas.ESTRUTURA.includes(b.dataset.peca) ? escolha[0].m || 0 : 0 }), fica = escolha.length - n; dlg.close(); J.recado(n ? `${qtd(n, 'peça trocada', 'peças trocadas')}.${fica ? ` ${qtd(fica, 'ficou como estava, porque não coube', 'ficaram como estavam, porque não couberam')}.` : ''} Não gostou? Toque em Desfazer.` : 'Essa troca não coube aqui.'); return; }
-      const ps = grupos().find(g => g[0] === b.dataset.c)[1]; perguntar(ps, `${nome(b.dataset.c)}: ${qtd(ps.length, 'peça', 'peças')}.`, !FASE || MODO.jeito()); dlg.scrollTop = 0; };
-    el('apagarsim').onclick = () => { if (alvo) { J.apagar(alvo); dlg.close(); } else { perguntar([...J.mapa.values()], 'Apagar a construção inteira e começar do zero?'); dlg.scrollTop = 0; } };
+      const ps = grupos().find(g => g[0] === b.dataset.c)[1]; perguntar(ps, `${nome(b.dataset.c)}: ${qtd(ps.length, 'peça', 'peças')}.`, !FASE || MODO.jeito()); Janelas.aoTopo(dlg); };
+    el('apagarsim').onclick = () => { if (alvo) { J.apagar(alvo); dlg.close(); } else { perguntar([...J.mapa.values()], 'Apagar a construção inteira e começar do zero?'); Janelas.aoTopo(dlg); } };
     el('apagarnao').onclick = () => alvo ? listar() : dlg.close();
   }
   $('pronta').onclick = () => { J.recomecar(false); caixa.close(); };

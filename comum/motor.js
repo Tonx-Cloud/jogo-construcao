@@ -27,6 +27,7 @@
   const nivelDo = (i, k) => relevo.get(`${i},${k}`) || 0;
   const nivelDe = p => FAMILIA[p.t] === 'p' ? Math.min(nivelDo(p.i, p.k), nivelDo(p.i - 1, p.k), nivelDo(p.i, p.k - 1), nivelDo(p.i - 1, p.k - 1)) : ehBorda(p.t) || ehAnexo(p.t) ? Math.min(nivelDo(p.i, p.k), nivelDo(p.i + DIR[p.r][0], p.k + DIR[p.r][1])) : nivelDo(p.i, p.k);
   const noChaoDireto = t => FAMILIA[t] === 'k' || FAMILIA[t] === 'v' || Pecas.NA_GRAMA.includes(t) || SO_AGUA.includes(t);
+  const vaiNoTerreno = t => BASES.includes(t) || t === 'degrau' || noChaoDireto(t);
   const subirChave = (c, n) => c.replace(/,(-?\d+)(,[ab])?$/, (_, l, m = '') => `,${+l + n}${m}`);
   function relativo(p, tem) { // null = pode seguir como está
     if (!relevo.size || tem.nivel !== undefined) return null;
@@ -412,7 +413,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     }
     function mostrar() {
       fantasma.visible = !!(escolhida && prev);
-      malha.visible = !!escolhida;
+      malha.visible = !!escolhida && vaiNoTerreno(escolhida); // para o resto, o ímã basta
       if (!fantasma.visible) return;
       vestir(escolhida);
       fantasma.position.copy(lugar(prev)); fantasma.rotation.y = prev.r * Math.PI / 2;
@@ -886,7 +887,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       else if (e.escolhida && e.prev) txt = e.prev.ok ? (J.toque ? 'Cabe aqui. Toque em outro lugar pra mudar, ou em Confirmar.' : 'Cabe aqui. Clique pra confirmar, aperte R pra girar.') : `Não cabe: ${e.prev.motivo}.`;
       if (e.revestindo !== null) txt = `${J.toque ? 'Toque' : 'Clique'} num piso ou numa base para pôr ${PECAS[e.escolhida].toLowerCase()}. Arraste para fazer vários.${J.toque ? ' Dois dedos giram.' : ' O botão direito gira.'}`;
       if (e.erro) txt = e.erro; else if (e.recado) txt = e.recado;
-      aviso.textContent = txt; aviso.classList.toggle('ruim', !!e.erro || (e.prev ? !e.prev.ok : false));
+      aviso.textContent = txt; aviso.classList.toggle('convite', txt === 'Toque em Peças pra começar.'); aviso.classList.toggle('ruim', !!e.erro || (e.prev ? !e.prev.ok : false));
       if (e.tremer) { aviso.classList.remove('treme'); void aviso.offsetWidth; aviso.classList.add('treme'); }
     });
   }
