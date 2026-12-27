@@ -111,6 +111,7 @@
   const DENTRO = (x, z, f = 0.9) => x > -4 - f && x < 12 + f && z > -4 - f && z < 12 + f;
   function faixa(m, passoX, passoZ, fn, perto = 1.2) {
     if (comMundo() && Cenario.mundo(m).semFaixa) return;
+    if (comMundo()) { const r = Cenario.mundo(m).ralo || 1; passoX *= r; }
     let j = 0; for (let x = -9.4; x < 18; x += passoX) for (let z = -9.4; z < 18; z += passoZ) {
       if (DENTRO(x, z) || molhado(x, z) || Math.hypot(x - CX, z - CZ) > 13.4 || [...m.lista, m.morador].some(q => Math.hypot(q[0] - x, q[1] - z) < perto)) continue;
       fn(x + Math.sin(j * 7.3) * passoX * 0.22, z + Math.cos(j * 5.1) * passoZ * 0.12, j++);
@@ -339,7 +340,7 @@
       cenario(o) {
         ilha(o, '#8fb45c', '#a8654a', '#6a4a68', '#7fa454');
         for (const [x, z, s] of this.lista) copa(o, x, z, s, ['#ffd23c', '#ffc02e', '#ffe070'], '#d08a2c');
-        faixa(this, 1.05, 1.1, (x, z, j) => { if (z > 12.4 && j % 2) return; o.torno([[0.12, 0], [0.4, 0.22], [0.36, 0.6], [0, 0.86]], j % 3 ? '#4f9450' : '#3f8248', { x, z, base: '#2f6448', lados: 8 }); for (let q = 0; q < 4; q++) o.bola(0.055, '#e0483c', { x: x + Math.cos(q * 1.6 + j) * 0.37, z: z + Math.sin(q * 1.6 + j) * 0.37, y: 0.3 + (q % 2) * 0.2, lados: 5 }); }, 1.4);
+        faixa(this, 1.05, 1.1, (x, z, j) => { if (z > 12.4 && j % 2) return; o.torno([[0.12, 0], [0.4, 0.22], [0.36, 0.6], [0, 0.86]], j % 3 ? '#4f9450' : '#3f8248', { x, z, base: '#2f6448', lados: 8 }); for (let q = 0; q < (comMundo() ? 1 : 4); q++) o.bola(0.055, '#e0483c', { x: x + Math.cos(q * 1.6 + j) * 0.37, z: z + Math.sin(q * 1.6 + j) * 0.37, y: 0.3 + (q % 2) * 0.2, lados: 5 }); }, 1.4);
       },
       ambiente(cena, est) { const m = (r, h, a, b) => o => { colina(r, h, a, b)(o); for (let l = 0; l < 4; l++) for (let j = 0; j < 9; j++) { const q = 0.5 + j * 0.27, d = r * (0.3 + l * 0.13); o.bola(0.5, '#5a9a54', { x: Math.cos(q) * d, z: Math.sin(q) * d, y: h * (0.95 - 1.05 * (d / r) ** 2) + 0.15, sy: 0.7, base: '#3f7f58', lados: 7 }); } }; return longe(cena, est, [[-16, -21, m(12, 6, '#94bc62', '#5f9468')], [3, -27, m(15, 8, '#84b05c', '#588c6c')], [21, -18, m(11, 5.4, '#94bc62', '#5f9468')], [-27, -2, m(10, 5, '#84b05c', '#588c6c')], [-6, -44, colina(24, 15, '#8fb0c4', '#7f9cc0')], ...nuvens([[14, -38, 14, 1.5]])]); } },
     { id: 'amazonia', nome: 'Beira do rio Negro', mar: (i, k) => k >= 0, ceu: '#2c4a86 0%,#8a7aa4 36%,#f0a06c 68%,#ffdc8c 100%', hemi: ['#d8ccec', '#b49868', 1.6], sol: ['#ffd698', 2.6, [-10, 10, 11]], morador: [-5.4, -1.2],
@@ -439,7 +440,7 @@
       corBrilho: m.dia ? '#7a4a1c' : est.corBrilho, // o brilho soma luz: de dia, forte, lavaria a parede
       obstaculos: [], agua: m.agua, inicio: margem(m), fixos: [...m.lista, m.morador, ...foraDaArea(m)],
       ambiente(cena) { cena.add(new T.HemisphereLight(...m.hemi)); if (!W) fundo = m.ambiente(cena, est) || []; },
-      cenario(o) { molhado = m.mar ? (x, z) => m.mar(Math.floor(x / 2), Math.floor(z / 2)) : () => false; if (W) Cenario.coletar(true); m.cenario(o); if (W) perto = Cenario.coletar(false); Pecas.boneco(o, m.morador[0], m.morador[1], 1.2); },
+      cenario(o) { molhado = m.mar ? (x, z) => m.mar(Math.floor(x / 2), Math.floor(z / 2)) : () => false; if (W) Cenario.coletar(true); m.cenario(o); if (W) { perto = Cenario.coletar(false); perto.gasto = o.partes.reduce((n, g) => n + (g.attributes ? g.attributes.position.count / 3 : 0), 0); } Pecas.boneco(o, m.morador[0], m.morador[1], 1.2); },
       animar(cena) {
         if (W) return Cenario.montar(cena, m, est, perto);
         const base = m.dia ? borboletas(cena) : est.animar(cena), v = new T.Vector2();
