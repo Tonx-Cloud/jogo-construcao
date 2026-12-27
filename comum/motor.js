@@ -312,7 +312,7 @@
     // p.solta = true: a peça está mexendo ou aberta, não pode entrar em lote. As malhas inteiras se escondem e o grupo partido entra no lugar.
     function soltar(p, grupo) { p.solta = true; for (const o of p.obj.children) o.visible = false; p.obj.add(grupo); }
     function assentar(p, grupo) { p.solta = false; p.obj.remove(grupo); for (const o of p.obj.children) o.visible = true; }
-    const abre = Abre.criar({ mapa, chave, molde: aberta, montar, soltar, assentar, sombra: mudouSombra, parado: semMovimento, som: nome => Som.efeito(nome) });
+    const abre = Abre.criar({ mapa, chave, molde: aberta, montar, soltar, assentar, sombra: mudouSombra, parado: semMovimento, som: (nome, p) => Som.efeito(p.t === 'shoji' ? 'correr' : nome) });
     const ehTelhado = t => ehCobertura(t) || t === 'empena' || t === 'empenadomeio' || t === 'chamine';
 
     function incluir(p, animar) {

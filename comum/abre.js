@@ -31,7 +31,7 @@
     function vai(p, ate, o = {}) {
       if (!pode(p) || !viva(p)) return false; let e = fora.get(p); if (!e && !ate) return false;
       if (!e) e = solta(p, o.sentido || ladoBom(p)); else if (o.sentido && e.u < 0.02) vira(e, o.sentido);
-      if (e.ate !== e.de) andando--; const quer = o.seg ?? (p.t === 'alcapao' ? 1.5 : 0.7);
+      if (e.ate !== e.de) andando--; const quer = o.seg ?? (p.t === 'alcapao' ? 1.5 : p.t === 'shoji' ? 0.9 : 0.7);
       e.de = e.u; e.ate = ate; e.t0 = performance.now(); e.seg = parado || !quer ? 0 : quer * Math.max(0.25, Math.abs(ate - e.u));
       if (o.som !== false && som) som(ate ? 'abrir' : 'fechar', p);
       if (e.u === ate) { e.de = ate; if (!ate) larga(p, e); return true; }

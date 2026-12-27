@@ -190,8 +190,14 @@
       const papel = (pts, xs, cx, w) => { o.chapa(pts, 0.05, '#ffe9c0', { luz: e.acesa, bisel: 0.005, base: '#ffcf8c' }); caixinha(o, w * 1.72, 0.36, 0.09, c.piso2, { x: cx, y: 0.36 }); for (const x of xs) caixinha(o, 0.028, 1.4, 0.08, m, { x, y: 1.24 }); for (const y of [0.55, 0.9, 1.24, 1.58]) caixinha(o, w * 1.7, 0.028, 0.08, m, { x: cx, y }); }, ripa = x => caixinha(o, x ? 0.08 : 0.12, 1.86, 0.14, m, { x, y: 1.05 });
       for (const x of [-0.86, 0.86]) ripa(x); for (const y of [0.17, 1.93]) caixinha(o, 1.8, 0.1, 0.15, m, { y });
       if (!o.mexendo) { ripa(0); papel(q, [-0.64, -0.43, -0.21, 0.21, 0.43, 0.64], 0, 1); } else {
-        papel(Pecas.metadeDe(q, 1), [0.21, 0.43, 0.64], 0.43, 0.5); // a folha da esquerda corre por fora da outra
-        o.folha({ em: [0, 0, 0], mexe: (g, u, s) => { g.position.set(0.8 * u, 0, 0.1 * s * Math.min(1, u * 6)); } }, () => { ripa(0); papel(Pecas.metadeDe(q, -1), [-0.64, -0.43, -0.21], -0.43, 0.5); });
+        // quatro folhas, como no hikiwake japonês: as duas do meio correm uma para cada lado por cima das duas da ponta e param no batente, sem chegar na peça vizinha
+        for (const s of [-1, 1]) {
+          const lado = Pecas.metadeDe(q, s), ponta = Pecas.metadeDe(lado, s, 0.43 * s), meio = Pecas.metadeDe(lado, -s, 0.43 * s);
+          papel(ponta, [0.45 * s, 0.64 * s], 0.645 * s, 0.25);
+          o.folha({ em: [0, 0, 0], mexe: (g, u, z) => { g.position.set(s * 0.43 * Math.max(0, (u - 0.1) / 0.9), 0, 0.12 * z * Math.min(1, u * 10)); } }, () => {
+            papel(meio, [0.21 * s, 0.41 * s], 0.215 * s, 0.25); caixinha(o, 0.06, 1.72, 0.12, m, { x: 0.03 * s, y: 1.05 });
+          });
+        }
       } brilha(o, 0, 1.2, 2); arremate(o, true);
     },
     cobogo(o) {
