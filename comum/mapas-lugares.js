@@ -224,7 +224,7 @@
       ambiente(cena, est) {
         const a = C.mar(cena, this, 'rgba(84,186,206,1)', 'rgba(84,186,206,1)', 60), p = passaros(cena, 4, 8.5, '#ff5f52', 15), p2 = passaros(cena, 3, 10, '#ffc23c', 19); aguaTudo(cena, this, '#54bace');
         planicie(cena, 'rgba(92,164,100,1)', 'rgba(176,214,176,0.95)', 92, -15);
-        const q = cascata(cena, 10, 16.75, 4.1, 14.8, -15, 0, 0), q2 = cascata(cena, CX - 21, CZ - 34.4, 3, 15, -9, 0.5), q3 = cascata(cena, CX - 7, CZ - 40, 2, 16, -9, 0.2), v = vapor(cena, [[8.6, -14, 18], [10, -14, 18.6], [11.6, -14, 18]], 9, '#ffffff', 5, 0.6);
+        const q = cascata(cena, 10, 16.75, 4.1, 14.8, -15, 0, 0), q2 = cascata(cena, CX - 19.2, CZ - 29.4, 3.4, 21, -15, 0.56), q3 = cascata(cena, CX - 0.6, CZ - 38.4, 2.6, 23.4, -15, 0.4), v = vapor(cena, [[8.6, -14, 18], [10, -14, 18.6], [11.6, -14, 18]], 9, '#ffffff', 5, 0.6);
         fita(cena, [[6, 13], [7, 24], [0, 34], [-20, 30], [-34, 10], [-40, -14], [-26, -40]], 5, -14.9, '#8fd4e0');
         // arco-íris saindo da bruma
         const arcos = ['#ff7f7a', '#ffb45c', '#ffe66a', '#8fe08a', '#7cc4f4', '#b79af0'].map((c, j) => { const m = new T.Mesh(new T.TorusGeometry(13.6 - j * 0.42, 0.22, 5, 48, Math.PI), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.4, depthWrite: false })); m.position.set(CX - 15, -8, CZ - 27); m.rotation.y = 0.5; cena.add(m); return m; });
@@ -279,12 +279,98 @@
         const costaLonga = o => { for (let j = 0; j < 5; j++) o.dentro({ x: j * 8 - 16, z: Math.sin(j * 2) * 3 }, () => farelo(6 - (j % 2), 12 + (j * 5 % 4), j)(o)); };
         return longe(cena, est, [[-21, -18, arco], [6, -25, farelo(3, 8.5, 0)], [11.5, -28, farelo(2, 6.5, 3)], [27, -12, farelo(3.4, 9, 4)], [-12, -56, costaLonga], [-38, 4, farelo(4, 8, 2)], [-26, -40, o => em(o, -10.4, () => C.barco('#e0675a', '#fff3dc')(o))], ...nuvens([[-26, -50, 15, 2], [16, -54, 18, 2.2], [38, -30, 13, 1.5]], '#fff0e4', '#e8b8b4')]);
       } },
+
+    { id: 'savana', nome: 'Savana do baobá', ceu: '#4a5ea8 0%,#c4848c 38%,#f8a868 68%,#ffd98a 100%', hemi: ['#ffe4c8', '#c08a50', 1.55], sol: ['#ffcf8c', 2.7, [13, 10, 9]], morador: [-5.6, 7.4],
+      lista: [[-7.6, -4.6, 1.6], [14.6, -4.4, 1]],
+      cenario(o) {
+        C.ilha(o, '#dcae62', '#b97a4c', '#6f4450', '#c99a58');
+        // o baobá: tronco de pote e galhos que parecem raiz
+        const baoba = (x, z, s) => { o.torno([[2.1, 0], [1.5, 0.4], [1.55, 2], [1.35, 3.6], [0.8, 4.6], [0, 4.9]].map(p => p.map(v => v * s)), '#c08e74', { x, z, base: '#7c5054', lados: 15, vinco: 0.4 }); for (let j = 0; j < 7; j++) { const w = j * 0.9, r = 0.7 + (j % 3) * 0.12, dx = Math.cos(w), dz = Math.sin(w); for (const [d, y, l, g] of [[0.75, 5, 1.5, 0.16], [1.7, 5.75, 1.3, 0.1]]) o.dentro({ x: x + dx * d * s, y: y * s, z: z + dz * d * s, ry: -w }, () => o.cil(g * 0.6 * s, g * 1.3 * s, l * s, '#b08068', { rz: -r - (d > 1 ? 0.2 : 0), base: '#8a5c58', lados: 7 })); o.bola((0.62 + (j % 2) * 0.16) * s, j % 2 ? '#a8b05c' : '#94a454', { x: x + dx * 2.35 * s, z: z + dz * 2.35 * s, y: (6 + (j % 3) * 0.2) * s, sy: 0.4, base: '#6a7c4c', lados: 11 }); } };
+        baoba(-7.6, -4.6, 0.86);
+        const acacia = (x, z, s) => { o.cil(0.1 * s, 0.17 * s, 2.5 * s, '#8a5a4c', { x, z, y: 1.25 * s, lados: 8, base: '#5f3a48', rz: -0.1 }); for (const [a, b, y, r] of [[0.2, 0, 2.7, 1.6], [1.3, 0.3, 2.4, 0.9], [-0.8, -0.2, 2.45, 0.95]]) o.bola(r * s, '#a8ac50', { x: x + a * s, z: z + b * s, y: y * s, sy: 0.26, base: '#6c7844', lados: 14 }); };
+        acacia(14.6, -4.4, 1); acacia(15.6, 6.4, 0.7);
+        // cupinzeiros e bebedouro dos bichos em primeiro plano
+        for (const [x, z, s] of [[-8.4, 2.6, 1], [12.4, 12, 0.8], [6.4, -7.8, 1.1]]) o.torno([[0, 0], [0.62, 0], [0.5, 0.6], [0.36, 0.9], [0.3, 1.5], [0.12, 1.9], [0, 2]].map(p => p.map(v => v * s)), '#c8785a', { x, z, base: '#8a4c4c', lados: 9, vinco: 0.4 });
+        for (const [x, z, s] of [[-6.8, 12, 0.6], [15.8, 2.2, 0.8], [9.4, -7.4, 0.6]]) pedra(o, x, z, s, '#d8a888', '#8a5c60');
+        sobra(this, 1.35, (x, z, j, y) => capim(o, x, z, j, y, ['#f2cf74', '#e0b458', '#c8b45c'][j % 3], '#a87a44'));
+      },
+      ambiente(cena, est) {
+        planicie(cena, 'rgba(220,170,96,1)', 'rgba(248,176,112,0.95)', 88, -1.2); fita(cena, [[-44, 4], [-26, -8], [-20, -20], [-34, -40]], 5, -1.15, '#f8d4a0', 0.8); this.vivo = passaros(cena, 6, 10, '#6a4a60', 18);
+        const kopje = o => { for (const [x, z, r, y] of [[0, 0, 3, 1], [3, 1, 2.2, 0.6], [-2.8, 0.6, 2, 0.4], [0.6, 0.4, 1.8, 3.4], [-1.4, -0.4, 1.3, 3.2]]) o.bola(r, '#d8906c', { x, z, y: y - 1.2, sy: 0.8, base: '#8a5060', lados: 12 }); }, girafa = o => { const c = '#eeb45c', b = '#c08040'; for (const [x, z] of [[-0.5, 0.2], [-0.5, -0.2], [0.5, 0.2], [0.5, -0.2]]) o.cil(0.09, 0.07, 1.8, c, { x, z, y: -0.3, base: b, lados: 6 }); o.bola(0.62, c, { y: 0.9, sx: 1.4, sy: 0.75, sz: 0.62, base: b, lados: 12 }).cil(0.13, 0.24, 2.3, c, { x: 1.05, y: 2, rz: -0.3, base: b, lados: 8 }).bola(0.24, c, { x: 1.62, y: 3.15, sx: 1.6, lados: 9 }); };
+        const mansa = (r, h) => o => o.torno([[0, h], [r * 0.3, h * 0.92], [r * 0.55, h * 0.5], [r, -1.4], [0, -1.4]], '#c08aa0', { base: '#e8a078', lados: 24 });
+        return longe(cena, est, [[-22, -36, mansa(17, 13)], [18, -40, mansa(15, 8)], [-19, -15, kopje], [-9, -24, o => { girafa(o); o.dentro({ x: 3, z: 1.4, sx: 0.8, sy: 0.8, sz: 0.8 }, () => girafa(o)); }], ...nuvens([[-28, -42, 17, 1.3]], '#ffd6b0', '#e89a90')]);
+      } },
+
+    { id: 'ruinas', nome: 'Ruínas antigas', dia: true, ceu: '#3f7cb8 0%,#93c4dc 42%,#dfeacc 72%,#ffeac0 100%', hemi: ['#e4f0ff', '#a0a878', 1.5], sol: ['#ffeabc', 2.6, [12, 13, 9]], morador: [-5.4, 8.6],
+      lista: [[-7.4, 1.6, 1.1], [14.8, -2.6, 1.2]],
+      cenario(o) {
+        const P = '#ddcfb4', B = '#9a8a88'; C.ilha(o, '#8db35c', '#a48c78', '#5f5068', '#b8b888');
+        for (const [x, z, s] of this.lista) copa(o, x, z, s, ['#6cab58', '#84c068', '#5c9a54'], '#3f7858');
+        const fuste = (x, z, h, cap) => { o.cil(0.62, 0.68, 0.24, P, { x, z, y: 0.12, base: B, lados: 16 }); for (let y = 0.24; y < h; y += 0.8) o.cil(0.4, 0.42, 0.78, P, { x: x + Math.sin(y * 9) * 0.03, z, y: y + 0.39, base: '#c0ae9c', lados: 14 }); if (cap) o.torno([[0.4, 0], [0.62, 0.22], [0.62, 0.36], [0, 0.36]], P, { x, z, y: Math.ceil((h - 0.24) / 0.8) * 0.8 + 0.24, base: B, lados: 14 }); };
+        // o templo: fileira de colunas atrás e à esquerda, umas inteiras, outras quebradas
+        for (const [x, h, c] of [[-4, 3.4, 1], [-1.2, 5, 1], [1.6, 5, 1], [4.4, 5, 1], [7.2, 2.6, 0], [10, 3.4, 0], [12.4, 1.6, 0]]) fuste(x, -6, h, c);
+        o.bloco(6.6, 0.6, 1, P, { x: 1.6, z: -6, y: 5.6, r: 0.08, base: B }).bloco(6, 0.34, 1.2, '#e8dcc4', { x: 1.5, z: -6, y: 6.05, r: 0.08 });
+        for (const [z, h] of [[-3, 1.8], [0, 4.2], [3, 2.4]]) fuste(-6.4, z - 0.4, h, h > 4);
+        // coluna caída, blocos soltos e cabeça de estátua no capim
+        for (let j = 0; j < 4; j++) o.cil(0.42, 0.42, 0.76, P, { x: 11.4 + j * 0.85, z: 13 - j * 0.62, y: 0.4, rz: Math.PI / 2, ry: 0.63, ordem: 'YXZ', base: B, lados: 14 });
+        for (const [x, z, g, s] of [[-7.8, 6, 0.4, 1], [-3.4, 13.6, 0.9, 0.8], [15.4, 4.6, 0.2, 1.1], [15.8, 5.8, 1, 0.6], [6.4, 15, 0.5, 0.7]]) o.bloco(1.1 * s, 0.7 * s, 0.8 * s, P, { x, z, y: 0.3 * s, ry: g, rz: 0.08, r: 0.08, base: B });
+        for (const [x, y, z] of [[-1.2, 3.4, -5.6], [1.6, 4.6, -5.6], [4.4, 2.4, -5.6], [3, 5.8, -5.5], [0.4, 5.7, -5.5], [-6.1, 3, -0.4]]) for (let q = 0; q < 4; q++) o.bola(0.26 - q * 0.03, q % 2 ? '#7cb85c' : '#5fa050', { x: x + Math.sin(q * 2) * 0.16, y: y - q * 0.36, z: z + 0.08, base: '#3f7850', lados: 8 });
+        sobra(this, 1.7, (x, z, j, y) => z < -4.6 && Math.abs(z + 6) < 0.9 ? 0 : j % 3 ? capim(o, x, z, j, y, '#a8cc74', '#5f9450') : flor(o, x, z, y, ['#ff8f7a', '#ffffff', '#ffd45c'][j % 3]));
+      },
+      ambiente(cena, est) {
+        planicie(cena, 'rgba(132,172,96,1)', 'rgba(206,206,150,0.95)', 84); this.vivo = passaros(cena, 5, 10); const P = '#ddcfb4', B = '#a89a94';
+        const templo = o => { o.bloco(13, 0.8, 8, P, { y: -1.1, r: 0.1, base: B }).bloco(12, 0.7, 7, P, { y: -0.4, r: 0.1, base: B }); for (let j = 0; j < 6; j++) for (const z of [-2.8, 2.8]) o.cil(0.42, 0.5, 4.4, P, { x: j * 2.1 - 5.25, z, y: 2.1, base: B, lados: 10 }); o.bloco(12, 0.8, 7, P, { y: 4.6, r: 0.1, base: B }).chapa([[-3.7, 0], [3.7, 0], [0, 1.9]], 11.8, '#d0b8a0', { y: 5, ry: Math.PI / 2, base: B }); };
+        const aqueduto = o => { for (let j = 0; j < 9; j++) o.bloco(0.9, 7, 1.2, P, { x: j * 3 - 12, y: 1.4, r: 0.1, base: B }); for (let j = 0; j < 8; j++) if (j !== 5) o.chapa([[-1.5, 0], [-1.5, 1.7], [1.5, 1.7], [1.5, 0], [1.06, 0.7], [0.5, 1.12], [0, 1.24], [-0.5, 1.12], [-1.06, 0.7]], 1.2, P, { x: j * 3 - 10.5, y: 4.2, base: B, bisel: 0.03 }).bloco(3.1, 0.5, 1.4, '#e8dcc4', { x: j * 3 - 10.5, y: 6.1, r: 0.08 }); };
+        return longe(cena, est, [[-22, -15, templo], [6, -30, aqueduto], [-14, -44, colina(18, 9, '#9cc07c', '#7ca878')], [24, -38, colina(16, 7, '#a8c884', '#84ac7c')]]);
+      } },
+
+    { id: 'observatorio', nome: 'Platô das estrelas', ceu: '#070b2a 0%,#1a2260 45%,#4a3f8c 76%,#c47a9c 100%', hemi: ['#a8b4ff', '#6a5c94', 1.75], sol: ['#cfdcff', 2.1, [11, 14, 9]], morador: [-5.4, 6.4],
+      lista: [[-6.8, -3, 1], [14.4, -3.6, 1]],
+      cenario(o) {
+        C.ilha(o, '#5c6494', '#4c4778', '#262450', '#7a80ac'); paredao(o, 0, 12, '#5a5488', '#2a2756', 0, 0.12);
+        for (const [x, z, s] of [[-6.8, -3, 1.3], [-5.8, -4.2, 0.9], [14.4, -3.6, 1.4], [15.6, -1.6, 0.8], [3.2, -8.6, 1.1], [-8.2, 8.4, 1], [12.6, 12.4, 0.8]]) pedra(o, x, z, s, '#8a8cb8', '#403e70');
+        // antena que escuta o céu, relógio de sol e trilho de luz na beira
+        o.dentro({ x: 13.4, z: 4.6 + 4.4, ry: -0.7 }, () => o.cil(0.12, 0.2, 1.3, '#c8cce4', { y: 0.65, lados: 9, base: '#6c70a0' }).torno([[0, 0], [0.7, 0.14], [1.2, 0.5], [1.26, 0.56], [1.14, 0.56], [0.66, 0.24], [0, 0.1]], '#e8ecff', { y: 1.5, rx: 0.8, base: '#9a9ecc', lados: 24 }).cil(0.03, 0.03, 0.9, '#c8cce4', { y: 1.85, z: 0.36, rx: 0.8, lados: 6 }));
+        for (let j = 0; j < 16; j++) { const w = j / 16 * Math.PI * 2 + 0.1, x = CX + Math.cos(w) * 13.1, z = CZ + Math.sin(w) * 13.1; o.cil(0.07, 0.09, 0.4, '#4a4880', { x, z, y: 0.2, lados: 7 }).bola(0.12, '#9fe0ff', { x, z, y: 0.46, luz: true, lados: 9 }); }
+        for (const [x, z, s] of [[-7.6, 0.6, 0.6], [6.4, -7.4, 0.7], [15.4, 6.6, 0.55]]) C.cristal(o, x, z, s, '#b8c8ff', '#6c78d0');
+        sobra(this, 2, (x, z, j, y) => j % 2 ? capim(o, x, z, j, y, '#8c98c8', '#4c5088') : flor(o, x, z, y, ['#d0dcff', '#ffe6a8', '#c8a8f0'][j % 3]));
+      },
+      ambiente(cena, est) {
+        C.estrelas(cena, 900, true); planicie(cena, 'rgba(58,56,118,1)', 'rgba(150,104,160,0.9)', 90, -12);
+        // chuva de estrelas cadentes, uma de cada vez
+        const risco = Array.from({ length: 3 }, () => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, -5, 2.2, 0, -5, 2.36, 0], 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false })); cena.add(m); return m; });
+        this.vivo = t => risco.forEach((m, j) => { const q = t / 5 + j / 3, f = (q % 1) * 6, n = Math.floor(q) + j * 5; m.material.opacity = f < 1 ? Math.sin(f * Math.PI) * 0.9 : 0; if (f < 1) m.position.set(CX - 34 + (n * 37 % 44) + f * 11, 21 + (n * 13 % 9) - f * 5, CZ - 42); });
+        const serra = (r, h, a, b, s) => montanha(r, h, a, b, 0.6, s), nevoaBaixa = o => { for (let j = 0; j < 7; j++) o.bola(4 + (j % 3), '#8c7cc0', { x: j * 5 - 15, z: Math.sin(j * 3) * 3, y: -11, sy: 0.35, base: '#6a5ca4', lados: 14 }); };
+        const cupulas = o => { o.bloco(3, 1.6, 2.4, '#c4c8ec', { y: 0.6, r: 0.1, base: '#6a6ca4' }); for (const [x, r] of [[2.8, 1.5], [-2.4, 1]]) o.cil(r, r, 1.8, '#c4c8ec', { x, y: 0.7, base: '#6a6ca4', lados: 18 }).bola(r * 1.04, '#eef0ff', { x, y: 1.6, base: '#9a9ed0', lados: 20 }).bloco(0.34 * r, 0.9 * r, 0.3, '#ffdf94', { x: x + r * 0.55, z: r * 0.78, y: 1.6 + r * 0.45, ry: 0.6, luz: true, r: 0.05 }); };
+        return longe(cena, est, [C.lua(-26, -56, 24, 3.6, '#eef0ff'), [-30, -30, serra(13, 13, '#6c68a8', '#3f3c7c', 1)], [2, -42, serra(15, 12, '#6460a0', '#3a3878', 3)], [32, -28, serra(12, 12, '#6c68a8', '#3f3c7c', 5)], [-13.5, -31, o => { o.torno([[0, -0.2], [4.4, -0.2], [5.4, -2], [8, -12]], '#5a5690', { base: '#33316c', lados: 14 }); cupulas(o); }], [-18, -20, nevoaBaixa], [16, -24, nevoaBaixa]]);
+      } },
+
+    { id: 'trigal', nome: 'Colina dos moinhos', dia: true, ceu: '#3a78c0 0%,#8cc0e6 40%,#f0e4c0 72%,#ffd9a0 100%', hemi: ['#e4ecff', '#c8a85c', 1.5], sol: ['#ffe6b0', 2.7, [13, 11, 9]], morador: [-5.5, 7],
+      lista: [[-6.9, -4.4, 1.1]],
+      cenario(o) {
+        C.ilha(o, '#a8bc58', '#a87c50', '#6a4a50', '#c4b864'); copa(o, -6.9, -4.4, 1.15, ['#8cb858', '#a4cc68', '#78a850'], '#4f7c4c');
+        // trigo em volta, com um caminho de terra chegando pela frente
+        const p = []; for (let x = -10; x < 18.4; x += 0.62) for (let z = -10; z < 18.4; z += 0.62) { const a = x + Math.sin(z * 7 + x) * 0.16, b = z + Math.cos(x * 5) * 0.16, r = Math.hypot(a - CX, b - CZ); if (r > 13.2 || DENTRO(a, b, 1.5) || Math.hypot(a - this.morador[0], b - this.morador[1]) < 1.9 || Math.hypot(a + 6.9, b + 4.4) < 1.1 || (b > 12 && Math.abs(a - 3 - Math.sin(b) * 0.4) < 1.4) || (a < -5 && b > 9)) continue; p.push([a, b]); }
+        p.forEach(([x, z], j) => { const h = 0.62 + (j % 4) * 0.07, r = Math.sin(j) * 0.1; o.torno([[0.05, 0], [0.025, h * 0.6], [0.09, h * 0.68], [0.08, h], [0, h + 0.14]], ['#f6cc62', '#eebc50', '#ffd97a'][j % 3], { x, z, rz: r, base: '#b88c3c', lados: 4 }); });
+        for (let q = 0; q < 12; q++) o.bola(0.4, q % 2 ? '#d8b078' : '#c89c68', { x: 3 + Math.sin(12 + q * 0.42) * 0.4 + (q % 2 ? 0.45 : -0.4), z: 12.6 + q * 0.42, y: -0.03, sy: 0.16, lados: 9 });
+        for (const [x, z, g] of [[-7.4, 11.4, 0.4], [-6.2, 12.4, 1.2]]) o.cil(0.55, 0.55, 0.9, '#f0c468', { x, z, y: 0.55, rz: Math.PI / 2, ry: g, ordem: 'YXZ', base: '#b88748', lados: 20 });
+        for (let j = 0; j < 9; j++) flor(o, 5.4 + j * 0.5, 13.6 + Math.sin(j * 2) * 0.6, 0.1, j % 2 ? '#e8504c' : '#ff7a5c');
+      },
+      ambiente(cena, est) {
+        planicie(cena, 'rgba(196,184,96,1)', 'rgba(236,204,132,0.95)', 86); fita(cena, [[-2, 14], [-6, 20], [-24, 12], [-28, -6], [-22, -22], [-28, -40]], 2.6, -1.55, '#e4c898'); const p = passaros(cena, 6, 10), pas = [];
+        const moinho = o => { o.torno([[1.7, -1.6], [1.15, 3.4], [0, 3.4]], '#fff4e0', { base: '#d8c0a8', lados: 16 }).torno([[1.4, 3.3], [0.9, 4.2], [0, 4.8]], '#c8584c', { base: '#8a3c48', lados: 16 }).bloco(0.7, 1.2, 0.2, '#6a4a44', { x: 0.75, z: 1.3, y: -0.8, ry: 0.5, r: 0.08 }).bola(0.24, '#ffd98a', { x: 0.65, z: 1.06, y: 1.4, luz: true, lados: 10 }); };
+        const campo = (r, h, a, b) => o => { colina(r, h, a, b)(o); };
+        const gs = longe(cena, est, [[-20, -17, o => { colina(8, 2.6, '#dcc060', '#b8a854')(o); o.dentro({ y: 3.6 }, () => moinho(o)); }], [3, -27, o => { colina(9, 2, '#e4c868', '#bcac58')(o); o.dentro({ y: 3.2, sx: 1.1, sy: 1.1, sz: 1.1 }, () => moinho(o)); }], [-31, -36, o => { colina(11, 4, '#d0c06c', '#a8b060')(o); o.dentro({ y: 5.2 }, () => moinho(o)); }], [22, -26, campo(12, 5, '#c4bc5c', '#98a858')], [-10, -50, campo(20, 8, '#b4b874', '#94ac74')], [32, -46, campo(17, 7, '#c0bc7c', '#9cac78')], ...nuvens([[-22, -48, 17, 1.8], [18, -48, 19, 2]], '#ffffff', '#f0dcc4')]);
+        // pás dos moinhos do fundo, girando devagar
+        gs.slice(0, 3).forEach((g, j) => { const o = new Obra(est); for (let q = 0; q < 4; q++) o.dentro({ rz: q * Math.PI / 2 }, () => o.bloco(0.12, 3.2, 0.1, '#8a5c4c', { y: 1.6, r: 0.04, seg: 1 }).bloco(0.7, 2.4, 0.06, '#fff0d8', { x: 0.36, y: 1.9, r: 0.03, seg: 1 })); o.bola(0.24, '#e8b04c', { lados: 10 }); const w = new T.Mesh(o.geos().corpo, new T.MeshLambertMaterial({ vertexColors: true })), e = new T.Group(); e.position.set(0.75, [7, 7.1, 8.6][j], 1.15); e.rotation.y = 0.55; e.add(w); g.add(e); pas.push(w); });
+        this.vivo = t => { p(t); pas.forEach((w, j) => { w.rotation.z = -t * (0.5 + j * 0.12) - j; }); }; return gs;
+      } },
   ];
 
   function longeSo(cena, o) { const g = new T.Group(); g.add(new T.Mesh(o.geos().corpo, new T.MeshLambertMaterial({ vertexColors: true }))); cena.add(g); return g; }
-  for (const m of M) {
+  const registrar = l => { for (const m of l) {
     if (m.mar) { m.agua = []; for (let i = -2; i <= 5; i++) for (let k = -2; k <= 5; k++) if (m.mar(i, k)) m.agua.push([i, k]); }
     if (m.nivel) { m.relevo = {}; for (let i = -6; i < 10; i++) for (let k = -6; k < 10; k++) if (m.nivel(i, k)) m.relevo[`${i},${k}`] = m.nivel(i, k); }
-  }
-  Pecas.MAPAS.push(...M);
+  } Pecas.MAPAS.push(...l); };
+  registrar(M); Pecas.CENARIO2 = { degraus, montanha, planicie, fita, cascata, passaros, sobra, capim, flor, em, aguaTudo, paredao, vapor, registrar, longeSo };
 })();
