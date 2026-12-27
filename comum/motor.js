@@ -324,6 +324,10 @@
         return Array.isArray(c) && c.every(p => Array.isArray(p) && PECAS[p[0]] && (p.length === 5 || p.length === 6) && p.slice(1).every(Number.isInteger) && (p[5] || 0) < Pecas.ACABAMENTOS.length) ? c : null;
       } catch { return null; }
     }
+    function serve(p, novo) {
+      const q = { t: p.t, i: p.i, k: p.k, l: p.l, r: p.r, m: p.m || 0, ...novo }, c = chave(p); if (chave(q) !== c) return false;
+      mapa.delete(c); const ok = !(foraDaArea(q) || faltaApoio(q, tem) || ocupado(q, tem)); mapa.set(c, p); return ok;
+    }
     function trocarCasa(nova) {
       for (const p of [...mapa.values()]) excluir(p);
       for (const [t, i, k, l, r, m = 0] of nova) incluir({ t, i, k, l, r, m });
@@ -491,6 +495,20 @@
         if (!ps.length) return; historico.push({ trocou: lista() }); Som.efeito('tirar', { material: Som.material(ps[0].t, ps[0].m) });
         for (const p of ps) if (mapa.get(chave(p)) === p) excluir(p);
         guardar(); api.cancelar();
+      },
+      recado: t => avisar({ recado: t }),
+      // peças do mesmo menu que entram na mesma vaga desta, com pelo menos um lugar onde servem
+      trocasDe(ps) {
+        const t = ps[0].t, cat = Pecas.CATEGORIAS.find(c => c.pecas.includes(t)); if (!cat) return [];
+        return cat.pecas.filter(n => n !== t && ps.some(p => serve(p, { t: n })));
+      },
+      // troca no lugar, sem desmontar; o que não servir fica como estava, e nada pode ficar no ar
+      trocarTodas(ps, novo) {
+        const antes = lista(), soltas = soltasSem(null).length; let n = 0;
+        for (const p of ps) { if (!serve(p, novo)) continue; excluir(p); incluir({ t: p.t, i: p.i, k: p.k, l: p.l, r: p.r, m: p.m || 0, ...novo }); n++; }
+        if (n && soltasSem(null).length > soltas) { trocarCasa(antes); n = 0; }
+        if (n) { historico.push({ trocou: antes }); Som.efeito('encaixar', { material: Som.material(novo.t || ps[0].t, novo.m ?? ps[0].m) }); guardar(); } else naoDeu();
+        api.cancelar(); return n;
       },
       recomecar(vazio) {
         historico.push({ trocou: lista() }); trocarCasa(vazio ? [] : CASA); guardar();
@@ -720,7 +738,7 @@
       let txt = 'Arraste pra girar a casa. Escolha uma peça pra construir.';
       if (e.tirando) txt = e.marcada ? `Selecionada: ${PECAS[e.marcada.t].toLowerCase()}. ${J.toque ? 'Toque em Tirar.' : 'Clique pra tirar.'}` : `${J.toque ? 'Toque' : 'Passe o mouse'} na peça que você quer tirar.`;
       else if (e.escolhida && e.prev) txt = e.prev.ok ? (J.toque ? 'Cabe aqui. Arraste pra mudar, ou toque em Colocar.' : 'Cabe aqui. Clique pra colocar, aperte R pra girar.') : `Não cabe: ${e.prev.motivo}.`;
-      if (e.erro) txt = e.erro;
+      if (e.erro) txt = e.erro; else if (e.recado) txt = e.recado;
       aviso.textContent = txt; aviso.classList.toggle('ruim', !!e.erro || (e.prev ? !e.prev.ok : false));
       if (e.tremer) { aviso.classList.remove('treme'); void aviso.offsetWidth; aviso.classList.add('treme'); }
     });
