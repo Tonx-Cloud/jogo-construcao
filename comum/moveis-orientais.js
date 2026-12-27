@@ -5,7 +5,7 @@
   const V = Pecas.VARIANTES, var_ = (o, t) => o.variante || V[t][0], PAPEL = '#fff1cf', LACA = '#3b2430', MADEIRA = '#7a4a38', MEL = '#c08a58', FERRO = '#3d3550', ANIL = '#3f5f9e', CARMIM = '#c9423f', OURO = '#e6b957', FOLHA = '#5fae6a', FOLHA2 = '#3f8f5f', BAMBU = '#8dbb5a';
 
   Object.assign(V, {
-    ofuro: [{ nome: 'Madeira clara' }],
+    ofuro: [{ nome: 'Tina redonda' }, { nome: 'Banho retangular', reto: true }, { nome: 'Fonte termal', fonte: true }],
     andon: [{ nome: 'Quadrada' }, { nome: 'Redonda', redonda: true }],
     lanternajapao: [{ nome: 'Redonda', cor: PAPEL }, { nome: 'Comprida', cor: '#f0604a', longa: true }, { nome: 'Três na vara', cor: PAPEL, penca: true }],
     lanternachina: [{ nome: 'Globo', cor: '#e8402f' }, { nome: 'De palácio, seis lados', palacio: true }],
@@ -37,6 +37,11 @@
   function pendente(o, desenha, [lxz, ly] = [1, 1]) { // braço de madeira na parede; a lanterna fica solta na frente. O pé dela não desce de 1,38: o morador, de chapéu, tem 1,36
     naParede(o, () => { cx(o, 0.09, 0.3, 0.05, MADEIRA, { y: 1.93, z: 0.02 }); cx(o, 0.045, 0.05, 0.36, MADEIRA, { y: 2.04, z: 0.2 }); vara(o, [0, 1.84, 0.04], [0, 2.02, 0.22], 0.018, MADEIRA); vara(o, [0, 1.84, 0.34], [0, 2.03, 0.34], 0.007, FERRO); const L = [o.partes, o.luzes], n = L.map(l => l.length); desenha(0.34); const m = new THREE.Matrix4().makeTranslation(0, 1.86, 0.34).scale(new THREE.Vector3(lxz, ly, lxz)).multiply(new THREE.Matrix4().makeTranslation(0, -1.86, -0.34)); L.forEach((l, j) => { for (const g of l.slice(n[j])) g.applyMatrix4(m); }); }); brilho(o, 0, 1.64, -0.5, 1.15);
   }
+
+  // água de banho: espelho claro com ondinhas e um risco de luz; o vapor é uma fita em S no material de vidro, que já é transparente
+  const AGUA = '#8fd6e0', onda = (o, x, y, z, r, a = 4.2) => argola(o, r, 0.009, '#effcfc', { x, y, z, rx: G, sz: 0.5, lados: 9, arco: a, base: '#effcfc' });
+  const agua = (o, r, y, x, z, achata, n) => { cil(o, r, r, 0.02, AGUA, { x, y, z, sz: achata, lados: n, base: AGUA }); cil(o, r * 0.62, r * 0.62, 0.004, '#a9e3ea', { x: x + r * 0.12, y: y + 0.012, z: z + r * 0.1, sz: achata, lados: n, base: '#a9e3ea' }); onda(o, x - r * 0.3, y + 0.016, z + r * 0.2, r * 0.27); onda(o, x + r * 0.38, y + 0.016, z - r * 0.1, r * 0.17, 5); };
+  function vapor(o, x, y, z, h, ry) { const n = 7, p = [], q = j => { const t = j / n, s = Math.sin(t * PI) ** 0.7 * 0.05 * (1 - t * 0.35); return [Math.sin(t * 5.2) * 0.055, t * h, s]; }; for (let j = 0; j < n; j++) { const [a, b, c] = q(j), [d, e, f] = q(j + 1), v = [[a - c, b, 0], [a + c, b, 0], [d + f, e, 0], [d - f, e, 0]]; for (const i of [0, 1, 2, 0, 2, 3]) p.push(...v[i]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); pinta(o, g, '#ffffff', { x, y, z, ry, vidro: true }); }
 
   const N = {
     // ---------- Japão ----------
@@ -107,9 +112,34 @@
         else { bola(0.05, 1.6, 0.11, '#f2c65a'); vara(o, [-0.22, 1.1, z], [-0.02, 1.32, z], 0.012, MADEIRA); vara(o, [-0.02, 1.32, z], [0.18, 1.4, z], 0.008, MADEIRA); vara(o, [-0.06, 1.28, z], [-0.04, 1.52, z], 0.007, MADEIRA); for (const [x, y] of [[0.18, 1.41], [0.08, 1.37], [-0.04, 1.53], [-0.12, 1.22], [0, 1.31]]) redondo(o, 0.032, '#ff9db5', { x, y, z: z + 0.003, sz: 0.3 }); } });
     },
 
-    ofuro(o) { // tina funda de tábuas em pé, aros de cobre, banquinho e balde para se lavar antes
-      const k = '#d9a470', n = 16; cil(o, 0.6, 0.6, 0.02, '#8fd6e0', { x: 0.2, y: 0.6, z: -0.25, lados: n }); cil(o, 0.6, 0.6, 0.06, escuro(k), { x: 0.2, y: 0.03, z: -0.25, lados: n }); for (let j = 0; j < n; j++) { const a = (j + 0.5) / n * 2 * PI; cx(o, 0.252, 0.7, 0.05, j % 2 ? k : '#e6b683', { x: 0.2 + Math.sin(a) * 0.615, y: 0.35, z: -0.25 + Math.cos(a) * 0.615, ry: a }); } for (const y of [0.16, 0.54]) argola(o, 0.645, 0.014, '#c47a4a', { x: 0.2, y, z: -0.25, rx: G, lados: n });
-      tampo(o, 0.32, 0.2, 0.035, k, { x: -0.62, y: 0.2, z: 0.6, r: 0.02 }); for (const x of [-0.12, 0.12]) cx(o, 0.03, 0.19, 0.18, escuro(k), { x: -0.62 + x, y: 0.095, z: 0.6 }); cil(o, 0.11, 0.09, 0.16, '#e6b683', { x: -0.2, y: 0.08, z: 0.68, lados: 10 }); cil(o, 0.095, 0.095, 0.01, '#8fd6e0', { x: -0.2, y: 0.157, z: 0.68, lados: 10 }); argola(o, 0.105, 0.008, '#c47a4a', { x: -0.2, y: 0.07, z: 0.68, rx: G, lados: 10 }); cx(o, 0.2, 0.03, 0.14, '#ffffff', { x: -0.62, y: 0.235, z: 0.6 });
+    ofuro(o) { // banho pronto: tina redonda, banho retangular de madeira clara ou fonte termal de pedra ao ar livre
+      const v = var_(o, 'ofuro'), COBRE = '#c47a4a', CLARA = '#e6b683', k = '#d9a470';
+      const balde = (x, z, y = 0) => { cil(o, 0.11, 0.09, 0.16, CLARA, { x, y: y + 0.08, z, lados: 10 }); cil(o, 0.095, 0.095, 0.01, AGUA, { x, y: y + 0.157, z, lados: 10 }); argola(o, 0.105, 0.008, COBRE, { x, y: y + 0.07, z, rx: G, lados: 10 }); };
+      const toalha = (x, y, z, ry = 0) => em(o, { x, y, z, ry }, () => { cx(o, 0.2, 0.05, 0.14, '#ffffff', { y: 0.025, base: '#e4e2f2' }); cx(o, 0.03, 0.054, 0.144, ANIL, { x: 0.05, y: 0.026, base: ANIL }); });
+      if (v.fonte) { // tudo numa célula: a cerca fica atrás, a frente é livre para entrar
+        const PEDRA = ['#aaa6ac', '#918e9c', '#c2bdba', '#9ba39f'], cx0 = 0.02, cz0 = 0.14;
+        cil(o, 0.86, 0.9, 0.08, '#8b8792', { x: 0, y: 0.04, z: 0.03, lados: 14 }); agua(o, 0.62, 0.2, cx0, cz0, 0.92, 12);
+        for (let j = 0; j < 13; j++) { const a = j / 13 * 2 * PI + 0.24, frente = Math.cos(a) > 0.86, r = frente ? 0.12 : 0.145 + sorteio(j) * 0.055, h = frente ? 0.2 : 0.24 + sorteio(j + 9) * 0.16; redondo(o, 1, PEDRA[j % 4], { x: cx0 + Math.sin(a) * 0.71, y: Math.max(h * 0.55, h * 0.72 - 0.02), z: cz0 + Math.cos(a) * 0.63, sx: r * 1.2, sy: h * 0.72, sz: r, ry: a }); }
+        redondo(o, 1, PEDRA[1], { x: -0.56, y: 0.38, z: -0.5, sx: 0.3, sy: 0.42, sz: 0.22 }); redondo(o, 1, PEDRA[0], { x: -0.2, y: 0.27, z: -0.57, sx: 0.22, sy: 0.3, sz: 0.16, ry: 0.5 });
+        for (let j = 0; j < 13; j++) { const x = -0.88 + j * 0.1467, h = j % 6 === 0 ? 1.12 : 0.98; cil(o, 0.055, 0.055, h, j % 2 ? '#c9b25e' : '#b8a04e', { x, y: h / 2, z: -0.86, lados: 5 }); }
+        for (const y of [0.3, 0.8]) vara(o, [-0.92, y, -0.8], [0.92, y, -0.8], 0.026, '#a08a40', 5);
+        vara(o, [-0.42, 0.66, -0.8], [-0.24, 0.52, -0.33], 0.035, BAMBU, 7); vara(o, [-0.235, 0.52, -0.3], [-0.225, 0.2, -0.24], 0.022, '#d3f3f5', 5); argola(o, 0.07, 0.01, '#effcfc', { x: -0.22, y: 0.212, z: -0.22, rx: G, lados: 9 });
+        em(o, { x: 0.64, z: -0.55 }, () => { const c = PEDRA[2], a = o.est.acesa; cx(o, 0.28, 0.08, 0.28, c, { y: 0.1 }); cil(o, 0.06, 0.08, 0.36, c, { y: 0.32, lados: 6 }); cil(o, 0.15, 0.09, 0.07, c, { y: 0.53, lados: 6 }); cil(o, 0.09, 0.09, 0.16, '#ffe0a0', { y: 0.645, lados: 6, luz: a }); for (let j = 0; j < 6; j++) cx(o, 0.028, 0.16, 0.028, c, { x: Math.sin(j * PI / 3) * 0.095, y: 0.645, z: Math.cos(j * PI / 3) * 0.095 }); cil(o, 0.05, 0.22, 0.12, c, { y: 0.785, lados: 6, ry: PI / 6 }); redondo(o, 0.045, c, { y: 0.87 }); });
+        brilho(o, 0.64, 0.65, -0.55, 0.9); for (let j = 0; j < 5; j++) folha(o, 0.8, 0.06, -0.18, j * 1.2 + 0.3, 0.75, 0.2, j % 2 ? FOLHA : FOLHA2);
+        toalha(0.72, 0.31, 0.2, 1.3); balde(-0.76, 0.74, 0.0); vapor(o, -0.2, 0.26, 0.12, 0.5, 0.4); vapor(o, 0.2, 0.26, 0.32, 0.42, 1.8); vapor(o, 0.24, 0.26, -0.08, 0.56, 2.7); return;
+      }
+      if (v.reto) { // tábuas deitadas com as pontas encaixadas nos cantos, degrau de ripas e bica de bambu
+        const c = '#efcd9a', d = '#e2b981', W = 1.56, D = 0.94, z0 = -0.36; cx(o, W - 0.08, 0.06, D - 0.08, escuro(d), { y: 0.05, z: z0 }); cx(o, W - 0.1, 0.02, D - 0.1, AGUA, { y: 0.53, z: z0, base: AGUA }); onda(o, -0.3, 0.543, z0 + 0.05, 0.17); onda(o, 0.34, 0.543, z0 - 0.1, 0.11);
+        for (let j = 0; j < 4; j++) { const y = 0.1 + j * 0.155, q = j % 2 ? c : d; for (const s of [-1, 1]) { cx(o, W + (j % 2 ? 0.09 : 0), 0.15, 0.055, q, { y, z: z0 + s * (D / 2 - 0.0275) }); cx(o, 0.055, 0.15, D + (j % 2 ? 0 : 0.09), j % 2 ? d : c, { x: s * (W / 2 - 0.0275), y, z: z0 }); } }
+        for (const s of [-1, 1]) { cx(o, W + 0.1, 0.035, 0.1, c, { y: 0.66, z: z0 + s * (D / 2 - 0.02) }); cx(o, 0.1, 0.035, D - 0.1, c, { x: s * (W / 2 - 0.02), y: 0.66, z: z0 }); }
+        for (const [y, z, w] of [[0.3, 0.29, 0.86], [0.15, 0.56, 0.86]]) { for (const q of [-0.075, 0, 0.075]) cx(o, w, 0.035, 0.065, c, { x: -0.12, y, z: z + q }); for (const s of [-1, 1]) cx(o, 0.05, y - 0.015, 0.2, d, { x: -0.12 + s * (w / 2 - 0.08), y: (y - 0.015) / 2, z }); }
+        em(o, { x: 0.5, z: z0 + D / 2 - 0.02 }, () => { cx(o, 0.26, 0.02, 0.13, '#ffffff', { y: 0.69 }); cx(o, 0.26, 0.36, 0.018, '#ffffff', { y: 0.52, z: 0.064, base: '#dcdaf0' }); cx(o, 0.262, 0.045, 0.02, ANIL, { y: 0.42, z: 0.065, base: ANIL }); });
+        vara(o, [-0.74, 0.8, -0.84], [-0.44, 0.76, -0.62], 0.036, BAMBU, 7); cx(o, 0.07, 0.86, 0.07, d, { x: -0.72, y: 0.43, z: -0.88 }); vara(o, [-0.45, 0.75, -0.62], [-0.44, 0.54, -0.6], 0.02, '#d3f3f5', 5);
+        balde(0.62, 0.42); toalha(-0.12, 0.17, 0.56, 0.2); vapor(o, -0.34, 0.6, z0 + 0.1, 0.42, 0.5); vapor(o, 0.08, 0.6, z0 - 0.12, 0.54, 2.2); vapor(o, 0.42, 0.6, z0 + 0.08, 0.4, 1.3); return;
+      }
+      const n = 16; agua(o, 0.6, 0.6, 0.2, -0.25, 1, n); cil(o, 0.6, 0.6, 0.06, escuro(k), { x: 0.2, y: 0.03, z: -0.25, lados: n }); for (let j = 0; j < n; j++) { const a = (j + 0.5) / n * 2 * PI; cx(o, 0.252, 0.7, 0.05, j % 2 ? k : CLARA, { x: 0.2 + Math.sin(a) * 0.615, y: 0.35, z: -0.25 + Math.cos(a) * 0.615, ry: a }); } for (const y of [0.16, 0.54]) argola(o, 0.645, 0.014, COBRE, { x: 0.2, y, z: -0.25, rx: G, lados: n });
+      tampo(o, 0.36, 0.24, 0.04, k, { x: -0.62, y: 0.22, z: 0.58, r: 0.02 }); for (const x of [-0.13, 0.13]) cx(o, 0.035, 0.21, 0.2, escuro(k), { x: -0.62 + x, y: 0.105, z: 0.58 }); toalha(-0.62, 0.24, 0.58, 0.15); balde(-0.18, 0.7);
+      vapor(o, 0, 0.68, -0.12, 0.44, 0.4); vapor(o, 0.34, 0.68, -0.08, 0.36, 1.4); vapor(o, 0.26, 0.68, -0.48, 0.52, 2.5);
     },
 
     // ---------- China ----------
@@ -127,11 +157,11 @@
   Object.assign(FORMAS, N);
 
   // ---------- registros ----------
-  Object.assign(PECAS, { andon: 'Lanterna de chão', lanternajapao: 'Lanterna de papel', mesabaixa: 'Mesa baixa', biombo: 'Biombo', futon: 'Futon no tatame', comodadegraus: 'Cômoda de degraus', vasobambu: 'Vaso de bambu', bonsai: 'Bonsai e flor', chajapones: 'Chá japonês', quadrorolo: 'Quadro de rolo', lanternachina: 'Lanterna chinesa', chachines: 'Chá chinês', ofuro: 'Tina de banho' });
+  Object.assign(PECAS, { andon: 'Lanterna de chão', lanternajapao: 'Lanterna de papel', mesabaixa: 'Mesa baixa', biombo: 'Biombo', futon: 'Futon no tatame', comodadegraus: 'Cômoda de degraus', vasobambu: 'Vaso de bambu', bonsai: 'Bonsai e flor', chajapones: 'Chá japonês', quadrorolo: 'Quadro de rolo', lanternachina: 'Lanterna chinesa', chachines: 'Chá chinês', ofuro: 'Banho japonês' });
   Pecas.FERRAMENTAS.pendente = pendente;
   Pecas.MOVEIS_ORIENTAIS = Object.keys(N);
   const nova = (nome, ...pecas) => CATEGORIAS.push({ nome, pecas, cidade: true, pagina: 'Mundo' });
   nova('Japão', 'futon', 'ofuro', 'mesabaixa', 'chajapones', 'comodadegraus', 'biombo', 'andon', 'lanternajapao', 'quadrorolo', 'bonsai', 'vasobambu', 'lanternap', 'torii'); nova('China', 'lanternachina', 'chachines', 'vasobambu');
   for (const t of ['lanternajapao', 'lanternachina', 'quadrorolo']) { Pecas.FAMILIAS[t] = 'a'; Pecas.ALTURAS[t] = 1.5; } Pecas.PAREDE_LISA.push('quadrorolo');
-  Pecas.FAMILIAS.vasobambu = 'v'; Pecas.NA_GRAMA.push('vasobambu'); for (const t of ['comodadegraus', 'biombo', 'vasobambu']) Pecas.ALTURAS[t] = 0.8;
+  Pecas.FAMILIAS.vasobambu = 'v'; Pecas.NA_GRAMA.push('vasobambu', 'ofuro'); for (const t of ['comodadegraus', 'biombo', 'vasobambu']) Pecas.ALTURAS[t] = 0.8;
 })();
