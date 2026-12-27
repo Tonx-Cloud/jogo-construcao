@@ -481,6 +481,17 @@
       nivel: nivelDo, area: { ...AREA }, centro: CENTRO.clone(),
       acabar(m) { acabamento = m; Som.efeito('toque'); if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
       salvar: guardar,
+      // apagar um grupo leva junto o que ficaria sem apoio; o que já estava solto não entra na conta
+      caemCom(sai) {
+        const jaSoltas = new Set(soltasSem(null)), resto = new Set([...mapa.values()].filter(p => !sai.includes(p) && !jaSoltas.has(p))), firmes = new Map();
+        for (let mudou = true; mudou;) { mudou = false; for (const p of resto) if (!faltaApoio(p, c => firmes.get(c))) { firmes.set(chave(p), p); resto.delete(p); mudou = true; } }
+        return [...resto];
+      },
+      apagar(ps) {
+        if (!ps.length) return; historico.push({ trocou: lista() }); Som.efeito('tirar', { material: Som.material(ps[0].t, ps[0].m) });
+        for (const p of ps) if (mapa.get(chave(p)) === p) excluir(p);
+        guardar(); api.cancelar();
+      },
       recomecar(vazio) {
         historico.push({ trocou: lista() }); trocarCasa(vazio ? [] : CASA); guardar();
         api.cancelar();
