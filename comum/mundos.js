@@ -29,10 +29,10 @@
   };
 
   M.alpes = {
-    semFaixa: true, ombro: 5, fundo: -13, neve: 5.5, pedraDe: 0.75, bruma: '#a0c8f0', brumaSol: '#ecf0ea', neblina: [60, 200, 30], sombra: '#2f5a5c',
+    semFaixa: true, ombro: 5, fundo: -13, neve: 5, pedraDe: 0.75, bruma: '#a0c8f0', brumaSol: '#ecf0ea', neblina: [60, 200, 30], sombra: '#2f5a5c',
     perfil: (x, z, r) => encosta(mix(0, -13, pr(15, 39, r)) + (soma(x * 0.055, z * 0.055, 4) - 0.5) * 6 * pr(15, 36, r) + 16 * pr(19, 50, r) * lado(x, z, 158, 24), x, z, r, -11),
     picos: [{ a: 240, d: 108, r: 50, h: 36 }, { a: 214, d: 94, r: 44, h: 45 }, { a: 265, d: 98, r: 42, h: 34 }, { a: 291, d: 92, r: 44, h: 46 }, { a: 324, d: 104, r: 48, h: 41 }, { a: 356, d: 112, r: 46, h: 36 }, { a: 32, d: 104, r: 46, h: 43 }, { a: 70, d: 114, r: 50, h: 38 }, { a: 106, d: 98, r: 44, h: 46 }, { a: 140, d: 90, r: 46, h: 40 }, { a: 178, d: 82, r: 42, h: 47 }],
-    cor: { chao: '#7fb85c', chao2: '#97cc68', longe: '#86b872', rocha: '#7c90c4', rocha2: '#5f74a8', neve: '#ffffff' }, toques: ['#a8da78', '#6aa650'],
+    cor: { chao: '#7fb85c', chao2: '#97cc68', longe: '#86b872', rocha: '#7c90c4', rocha2: '#5f74a8', neve: '#e2ebfa' }, toques: ['#a8da78', '#6aa650'],
     pinta(c, x, z, h, r, fino, C) { c.lerp(tmp.set('#5a9a6c'), pr(-10, -5, h) * pr(56, 70, r) * 0.6); if (r > 60) c.lerp(C.rocha, pr(-5, -1, h + (soma(x * 0.1, z * 0.1, 27) - 0.5) * 6)); },
     lagos: [{ x: polar(250, 66)[0], z: polar(250, 66)[1], r: 15, y: -10.8 }], agua: { raso: '#8fe4dc', fundo: '#2f9cc0', forca: 0.4 },
     rios: [{ larg: 3, pts: [[...polar(264, 98), -8], [...polar(258, 82), -10.6], [...polar(250, 68), -10.8]] }, { larg: 3.4, pts: [[...polar(246, 66), -10.8], [...polar(222, 64), -11], [...polar(202, 62), -11.6], [...polar(188, 70), -12.4]] }],
@@ -47,7 +47,7 @@
 
   const terraPraia = (x, z) => { const [a, b] = polar(8, 1); return x * a + z * b + (ruido(x * 0.045, z * 0.045, 8) - 0.5) * 16 * pr(16, 40, Math.hypot(x, z)); };
   M.praia = {
-    ombro: 5, oceano: true, yMar: -0.9, fundo: -4, praia: 2.6, pedraDe: 1, bruma: '#bfe4f0', brumaSol: '#fff4dc', neblina: [34, 110, 30], sombra: '#7a5a6a',
+    ombro: 5, oceano: true, yMar: -0.9, fundo: -4, praia: 2.6, pedraDe: 1, bruma: '#bfe4f0', brumaSol: '#fff4dc', neblina: [46, 170, 30], sombra: '#7a5a6a',
     perfil(x, z, r) { const s = terraPraia(x, z), t = pr(-17.5, -9, s); return mix(-4, -0.3, t) + pr(8, 36, s) * (2 + soma(x * 0.07, z * 0.07, 6) * 6) + pr(40, 90, s) * 9 * soma(x * 0.03, z * 0.03, 9); },
     picos: [{ a: 318, d: 78, r: 30, h: 15 }, { a: 334, d: 104, r: 44, h: 27, liso: true }, { a: 212, d: 88, r: 16, h: 14 }, { a: 221, d: 100, r: 13, h: 9.5, liso: true }, { a: 266, d: 112, r: 20, h: 13, liso: true }, { a: 158, d: 104, r: 20, h: 15 }, { a: 96, d: 108, r: 34, h: 21, liso: true }],
     cor: { chao: '#e2bd80', chao2: '#ecca92', longe: '#7fc07a', rocha: '#c4a894', rocha2: '#a48c94', areia: '#f4dcac' }, toques: ['#f6dca8', '#cfa56c'],
@@ -90,7 +90,7 @@
 
   const barro = camadas(['#d9805c', '#e8a070', '#c86c56', '#eeb487', '#d28a66']);
   M.deserto = {
-    ombro: 12, fundo: -5, bruma: '#f09a7c', brumaSol: '#ffcf88', neblina: [30, 85, 26], sombra: '#6a3a5c', astro: { a: 246, alto: 7, tam: 3, cor: '#ffe49c', halo: 0.8 },
+    ombro: 12, fundo: -5, bruma: '#f09a7c', brumaSol: '#ffcf88', neblina: [42, 132, 26], sombra: '#6a3a5c', astro: { a: 246, alto: 7, tam: 3, cor: '#ffe49c', halo: 0.8 },
     perfil: (x, z, r) => mix(0, -5, pr(17, 50, r)) + ondula(x, z, r, 7, 0.045) + pr(20, 60, r) * 2.4 * Math.abs(Math.sin(x * 0.07 + soma(x * 0.03, z * 0.03, 5) * 5)),
     picos: [{ a: 228, d: 66, r: 17, h: 19, mesa: true }, { a: 214, d: 84, r: 24, h: 25, mesa: true }, { a: 263, d: 78, r: 15, h: 23, mesa: true }, { a: 280, d: 92, r: 28, h: 20, mesa: true }, { a: 308, d: 76, r: 16, h: 17, mesa: true }, { a: 335, d: 98, r: 30, h: 24, mesa: true }, { a: 12, d: 82, r: 20, h: 18, mesa: true }, { a: 52, d: 104, r: 30, h: 22, mesa: true }, { a: 92, d: 88, r: 18, h: 22, mesa: true }, { a: 128, d: 100, r: 28, h: 24, mesa: true }, { a: 166, d: 78, r: 20, h: 19, mesa: true }, { a: 190, d: 100, r: 26, h: 27, mesa: true }],
     cor: { chao: '#e2a06c', chao2: '#ecb47c', longe: '#e8a476' }, toques: ['#f2c08c', '#c98458'], pinta(c, x, z, h, r) { if (r > 42) barro(c, x, z, h, pr(-1.5, 1.5, h) * pr(42, 52, r)); },
@@ -101,7 +101,7 @@
   };
 
   M.cerejeiras = {
-    ombro: 11, fundo: -9, pedraDe: 1, bruma: '#f0cfe0', brumaSol: '#ffe8d8', neblina: [30, 95, 30], sombra: '#5a4a84', neve: 12,
+    ombro: 11, fundo: -9, pedraDe: 1, bruma: '#f0cfe0', brumaSol: '#ffe8d8', neblina: [42, 147, 30], sombra: '#5a4a84', neve: 12,
     perfil: (x, z, r) => mix(0, -9, pr(17, 48, r)) + ondula(x, z, r, 8) + 9 * pr(24, 60, r) * lado(x, z, 160, 30),
     picos: [{ a: 238, d: 124, r: 62, h: 44, liso: true }, ...coroa({ n: 10, d: 104, r: 42, h: 21, liso: true, s: 4, pula: [[238, 26]] })],
     cor: { chao: '#7faa84', chao2: '#94bc88', longe: '#8cb894', rocha: '#8c98cc', rocha2: '#7a88c0', neve: '#fff6fa' }, toques: ['#ffc8d8', '#a4cc98'],
@@ -117,7 +117,7 @@
   };
 
   M.lago = {
-    ombro: 8, fundo: -2, yMar: -0.25, praia: 1, bruma: '#f0cfc8', brumaSol: '#ffe4b8', neblina: [30, 90, 24], sombra: '#3f5a6c', astro: { a: 236, alto: 8, tam: 2, cor: '#fff4cc', halo: 0.65 },
+    ombro: 8, fundo: -2, yMar: -0.25, praia: 1, bruma: '#f0cfc8', brumaSol: '#ffe4b8', neblina: [42, 140, 24], sombra: '#3f5a6c', astro: { a: 236, alto: 8, tam: 2, cor: '#fff4cc', halo: 0.65 },
     perfil: (x, z, r) => 0.4 + pr(17, 60, r) * 5 + Math.max(0, ondula(x, z, r, 9, 0.05) + 1.4 * pr(16, 40, r)),
     picos: [...coroa({ n: 8, d: 112, r: 46, h: 15, liso: true, s: 7, y0: 0 }), { a: 74, d: 58, r: 12, h: 7, ilha: true, liso: true, y0: -2 }, { a: 118, d: 74, r: 17, h: 8, ilha: true, liso: true, y0: -2 }, { a: 38, d: 88, r: 20, h: 9, ilha: true, liso: true, y0: -2 }, { a: 96, d: 118, r: 40, h: 16, ilha: true, liso: true, y0: -2 }, { a: 55, d: 124, r: 34, h: 14, ilha: true, liso: true, y0: -2 }, { a: 140, d: 122, r: 34, h: 15, ilha: true, liso: true, y0: -2 }],
     cor: { chao: '#86a968', chao2: '#9cbc74', longe: '#7fa478', areia: '#dcccb0' }, toques: ['#b4d08c', '#6f9a5c'],
@@ -130,7 +130,7 @@
   };
 
   M.costa = {
-    ombro: 8, fundo: 0, yMar: -0.25, pedraDe: 0.55, bruma: '#d8c4bc', brumaSol: '#ffdcae', neblina: [30, 95, 26], sombra: '#34506c', astro: { a: 240, alto: 6, tam: 2, cor: '#ffeec0', halo: 0.6 },
+    ombro: 8, fundo: 0, yMar: -0.25, pedraDe: 0.55, bruma: '#d8c4bc', brumaSol: '#ffdcae', neblina: [42, 147, 26], sombra: '#34506c', astro: { a: 240, alto: 6, tam: 2, cor: '#ffeec0', halo: 0.6 },
     perfil: (x, z, r) => 0.3 + pr(16, 34, r) * 3.4 + ondula(x, z, r, 7, 0.05) * 0.8 + pr(30, 90, r) * 6,
     picos: [{ a: 262, d: 96, r: 40, h: 17, liso: true, y0: 4 }, { a: 218, d: 104, r: 44, h: 20, liso: true, y0: 4 }, { a: 300, d: 110, r: 44, h: 18, liso: true, y0: 4 }, ...[[62, 40, 5, 8], [70, 46, 6, 12], [104, 52, 7, 13], [112, 44, 4, 7], [36, 60, 8, 14], [146, 56, 8, 12], [84, 84, 12, 17], [52, 96, 14, 16], [126, 100, 16, 20]].map(([a, d, r, h]) => ({ a, d, r, h, ilha: true, mesa: true, y0: -2.2 }))],
     cor: { chao: '#6f9880', chao2: '#88ac84', longe: '#84a888', rocha: '#8292b4', rocha2: '#64749c' }, toques: ['#a4c89c', '#5c866c'],
@@ -143,7 +143,7 @@
   };
 
   M.vulcao = {
-    ombro: 12, fundo: -6, pedraDe: 0.9, bruma: '#c85a58', brumaSol: '#ff9c60', neblina: [30, 90, 34], sombra: '#1c1434', astro: { a: 238, alto: 12, tam: 0, cor: '#ff8a4a', halo: 0.7 },
+    ombro: 12, fundo: -6, pedraDe: 0.9, bruma: '#c85a58', brumaSol: '#ff9c60', neblina: [42, 140, 34], sombra: '#1c1434', astro: { a: 238, alto: 12, tam: 0, cor: '#ff8a4a', halo: 0.7 },
     perfil: (x, z, r) => mix(0, -6, pr(17, 46, r)) + ondula(x, z, r, 8, 0.06),
     picos: [{ a: 240, d: 96, r: 58, h: 44, cratera: 0.8 }, ...coroa({ n: 9, d: 112, r: 40, h: 22, s: 11, pula: [[240, 30]] })],
     cor: { chao: '#6f5f74', chao2: '#7f6878', longe: '#64506c', rocha: '#54405f', rocha2: '#443352', a: '#5f7a5c' }, toques: ['#8f7888', '#574860'],
@@ -157,7 +157,8 @@
 
   const mesaCor = camadas(['#c96f50', '#e59a6c', '#d98058', '#f0bc8c', '#c4674c', '#e8a678'], 1.9);
   M.canion = {
-    ombro: 12, fundo: -17, bruma: '#e8dcd0', brumaSol: '#ffe4bc', neblina: [32, 110, 30], sombra: '#7a4668',
+    face: 0.3,
+    ombro: 12, fundo: -17, bruma: '#d8c4d4', brumaSol: '#ffd8b0', neblina: [50, 190, 30], sombra: '#7a4668',
     perfil(x, z, r) { const q = -17 * pr(19, 40, r) * (1 - 0.94 * Math.max(lado(x, z, 40, 60), lado(x, z, 140, 26))), g = 5.4, n = (q + ondula(x, z, r, 5)) / g, i = Math.floor(n); return r < 20 ? q : mix(q, (i + pr(0.55, 0.95, n - i)) * g, pr(20, 26, r)); },
     picos: [{ a: 226, d: 70, r: 20, h: 28, mesa: true }, { a: 246, d: 92, r: 30, h: 27, mesa: true }, { a: 206, d: 90, r: 26, h: 31, mesa: true }, { a: 268, d: 66, r: 13, h: 25, mesa: true }, { a: 288, d: 84, r: 26, h: 29, mesa: true }, { a: 316, d: 96, r: 34, h: 26, mesa: true }, { a: 350, d: 104, r: 34, h: 32, mesa: true }, { a: 30, d: 108, r: 36, h: 30, mesa: true }, { a: 74, d: 100, r: 30, h: 33, mesa: true }, { a: 112, d: 108, r: 36, h: 28, mesa: true }, { a: 158, d: 88, r: 28, h: 32, mesa: true }, { a: 184, d: 74, r: 18, h: 26, mesa: true }],
     cor: { chao: '#d9966a', chao2: '#e6a878', longe: '#de9c70', a: '#8fa870' }, toques: ['#f0bc8c', '#b8704c'],
@@ -174,7 +175,7 @@
   const cupula = (o, x, y, z, r, c, c0) => o.por(new THREE.SphereGeometry(r, 12, 7, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, y, z), c, c0);
 
   M.bambuzal = {
-    ombro: 10, fundo: 0, yMar: -0.25, bruma: '#d4ecc4', brumaSol: '#fff6cc', neblina: [20, 58, 30], sombra: '#2f5a4c',
+    ombro: 10, fundo: 0, yMar: -0.25, bruma: '#d4ecc4', brumaSol: '#fff6cc', neblina: [24, 72, 30], sombra: '#2f5a4c',
     perfil: (x, z, r) => pr(17, 60, r) * 6 + ondula(x, z, r, 9, 0.05) + 1.5 * pr(16, 34, r) - 7 * pr(16, 42, r) * lado(x, z, 236, 24),
     picos: coroa({ n: 11, d: 92, r: 40, h: 27, liso: true, s: 21, y0: 0 }),
     cor: { chao: '#8cb06e', chao2: '#a4c47c', longe: '#7fae74' }, toques: ['#b8d88c', '#749c5c'], agua: { raso: '#8fccb8', fundo: '#5fa49c', forca: 0.35 },
@@ -187,7 +188,7 @@
   };
 
   M.baia = {
-    ombro: 8, fundo: 0, yMar: -0.25, bruma: '#ecd8d0', brumaSol: '#ffe8bc', neblina: [34, 110, 28], sombra: '#54547c', astro: { a: 244, alto: 14, tam: 1.8, cor: '#fff6d8', halo: 0.5 },
+    ombro: 8, fundo: 0, yMar: -0.25, bruma: '#ecd8d0', brumaSol: '#ffe8bc', neblina: [46, 170, 28], sombra: '#54547c', astro: { a: 244, alto: 14, tam: 1.8, cor: '#fff6d8', halo: 0.5 },
     perfil: (x, z, r) => 0.3 + pr(17, 58, r) * 11 * (0.55 + 0.6 * lado(x, z, 262, 50)) + ondula(x, z, r, 6),
     picos: [...coroa({ n: 7, d: 116, r: 46, h: 20, liso: true, s: 31, y0: 5 }), { a: 58, d: 92, r: 34, h: 13, ilha: true, liso: true, y0: -2 }, { a: 92, d: 100, r: 36, h: 17, ilha: true, liso: true, y0: -2 }, { a: 126, d: 94, r: 34, h: 14, ilha: true, liso: true, y0: -2 }],
     cor: { chao: '#b8ac80', chao2: '#a8b47c', longe: '#a4b080' }, toques: ['#d8cca0', '#98905f'], agua: { raso: '#7fc0d0', fundo: '#3f80b8', brilho: '#fff0d0', forca: 0.55 },
@@ -200,7 +201,7 @@
   };
 
   M.outono = {
-    semFaixa: true, ombro: 12, fundo: -4, bruma: '#e4d4c0', brumaSol: '#ffdca4', neblina: [28, 82, 32], sombra: '#5a4058', astro: { a: 232, alto: 13, tam: 1.8, cor: '#fff2cc', halo: 0.55 },
+    semFaixa: true, ombro: 12, fundo: -4, bruma: '#e4d4c0', brumaSol: '#ffdca4', neblina: [40, 127, 32], sombra: '#5a4058', astro: { a: 232, alto: 13, tam: 1.8, cor: '#fff2cc', halo: 0.55 },
     perfil: (x, z, r) => mix(0, -4, pr(17, 46, r)) + ondula(x, z, r, 6, 0.045),
     picos: coroa({ n: 9, d: 122, r: 44, h: 10, liso: true, s: 41 }),
     cor: { chao: '#a8a45c', chao2: '#bcae60', longe: '#a4a45c' }, toques: ['#f0a848', '#e07848', '#f4cc5c', '#8c8c4c'],
@@ -216,7 +217,7 @@
   };
 
   M.salar = {
-    ombro: 5, oceano: true, yMar: -0.35, fundo: -2, praia: 0.6, bruma: '#d08cc0', brumaSol: '#ffb4c8', neblina: [30, 85, 30], sombra: '#3f4488', astro: { a: 248, alto: 15, tam: 2.1, cor: '#fff6e0', halo: 0.5 }, estrelas: 900, via: true, nuvens: { n: 6, y: 5, dy: 6, s: 34, cor: '#b480c4', base: '#7058a8', op: 0.7 },
+    ombro: 5, oceano: true, yMar: -0.35, fundo: -2, praia: 0.6, bruma: '#d08cc0', brumaSol: '#ffb4c8', neblina: [42, 132, 30], sombra: '#3f4488', astro: { a: 248, alto: 15, tam: 2.1, cor: '#fff6e0', halo: 0.5 }, estrelas: 900, via: true, nuvens: { n: 6, y: 5, dy: 6, s: 34, cor: '#b480c4', base: '#7058a8', op: 0.7 },
     perfil: (x, z, r) => mix(-0.02, -1.6, pr(16.5, 21, r + (soma(x * 0.12, z * 0.12, 6) - 0.5) * 9)),
     picos: [...coroa({ n: 10, d: 118, dd: 8, r: 34, h: 16, s: 51 }), { a: 222, d: 52, r: 10, h: 5.5, liso: true }, { a: 300, d: 60, r: 8, h: 4.4, liso: true }],
     cor: { chao: '#8c9ed4', chao2: '#a0aee0', longe: '#6c74b8', rocha: '#6864a8', areia: '#d8dcff' }, toques: ['#c8d4ff', '#7484c0'], agua: { raso: '#a8a0e0', fundo: '#6a68b8', brilho: '#ffe8f4', forca: 0.35 },
@@ -225,7 +226,7 @@
   };
 
   M.atol = {
-    ombro: 5, fundo: 0, yMar: -0.25, praia: 2.4, bruma: '#b4e8f0', brumaSol: '#fff8dc', neblina: [36, 115, 32], sombra: '#6a6a7c',
+    ombro: 5, fundo: 0, yMar: -0.25, praia: 2.4, bruma: '#b4e8f0', brumaSol: '#fff8dc', neblina: [48, 178, 32], sombra: '#6a6a7c',
     perfil: (x, z, r) => 0.35 + pr(18, 40, r) * 2.4 + Math.max(0, ondula(x, z, r, 6, 0.06)) + pr(40, 66, r) * 6 * lado(x, z, 262, 60),
     picos: [{ a: 246, d: 84, r: 40, h: 34, y0: 1 }, { a: 270, d: 98, r: 42, h: 25, y0: 1 }, { a: 222, d: 92, r: 36, h: 20, y0: 1, liso: true }, { a: 300, d: 104, r: 40, h: 18, y0: 1, liso: true }, ...[[70, 46, 9], [48, 62, 12], [112, 58, 11], [92, 82, 14], [134, 80, 13], [28, 88, 14]].map(([a, d, r]) => ({ a, d, r, h: 4.2, ilha: true, liso: true, y0: -2.3 }))],
     cor: { chao: '#eed6a0', chao2: '#f6e4b8', longe: '#74c47c', rocha: '#6fa088', rocha2: '#5c8c80', areia: '#fbeec8' }, toques: ['#fff4d4', '#dcc088'],
@@ -237,7 +238,7 @@
   };
 
   M.aurora = {
-    ombro: 7, fundo: 0, yMar: -0.25, neve: -20, pedraDe: 0.8, bruma: '#4f8ca4', brumaSol: '#7fc4b8', neblina: [30, 100, 26], sombra: '#33508c', estrelas: 420, nuvens: false, astro: { a: 236, alto: 10, tam: 0, cor: '#7ff0c0', halo: 0.35 },
+    ombro: 7, fundo: 0, yMar: -0.25, neve: -20, pedraDe: 0.8, bruma: '#4f8ca4', brumaSol: '#7fc4b8', neblina: [42, 155, 26], sombra: '#33508c', estrelas: 420, nuvens: false, astro: { a: 236, alto: 10, tam: 0, cor: '#7ff0c0', halo: 0.35 },
     perfil: (x, z, r) => 0.35 + pr(17, 50, r) * 7 + ondula(x, z, r, 7),
     picos: [...coroa({ n: 7, d: 98, r: 42, h: 33, s: 61, y0: 2 }), ...[[62, 90, 30, 26], [84, 104, 34, 32], [108, 92, 30, 28], [36, 96, 32, 30], [134, 92, 30, 27], [74, 46, 7, 7], [122, 52, 9, 8]].map(([a, d, r, h]) => ({ a, d, r, h, ilha: true, y0: -2.4 }))],
     cor: { chao: '#b8c8ec', chao2: '#a4b6e2', longe: '#a8bce8', rocha: '#5a70a8', rocha2: '#485c94', neve: '#e4eeff' }, toques: ['#dce8ff', '#94a8dc'], agua: { raso: '#6fa8c4', fundo: '#2f5c8c', brilho: '#a8ffe4', espuma: '#d8fff4', forca: 0.5 },
@@ -248,7 +249,7 @@
   };
 
   M.brumas = {
-    ombro: 6, fundo: 0, yMar: -0.25, praia: 0.9, bruma: '#a8aed8', brumaSol: '#dcd4ec', neblina: [22, 68, 22], sombra: '#2c3868', astro: { a: 250, alto: 16, tam: 3, cor: '#fff6e0', halo: 0.6 }, estrelas: 260,
+    ombro: 6, fundo: 0, yMar: -0.25, praia: 0.9, bruma: '#a8aed8', brumaSol: '#dcd4ec', neblina: [26, 85, 22], sombra: '#2c3868', astro: { a: 250, alto: 16, tam: 3, cor: '#fff6e0', halo: 0.6 }, estrelas: 260,
     perfil: (x, z, r) => 0.4 + pr(16, 44, r) * 3 + Math.max(0, ondula(x, z, r, 7)),
     picos: [...coroa({ n: 12, d: 106, dd: 14, r: 46, h: 24, liso: true, s: 71 }).map(p => ({ ...p, ilha: true, y0: -2.5 })), { a: 226, d: 46, r: 15, h: 9, ilha: true, liso: true, y0: -2.4 }, { a: 284, d: 52, r: 13, h: 7, ilha: true, liso: true, y0: -2.4 }, { a: 128, d: 50, r: 14, h: 7, ilha: true, liso: true, y0: -2.4 }, { a: 178, d: 60, r: 17, h: 9, ilha: true, liso: true, y0: -2.4 }],
     cor: { chao: '#64866f', chao2: '#7c9a78', longe: '#6c8c80', rocha: '#7c88ac', areia: '#8c94a8' }, toques: ['#94b094', '#50705f'], agua: { raso: '#7f94bc', fundo: '#465c94', brilho: '#eef0ff', forca: 0.4 },
@@ -259,7 +260,7 @@
   };
 
   M.cafezal = {
-    ombro: 11, fundo: -8, bruma: '#cfe2ea', brumaSol: '#ffecc8', neblina: [32, 100, 32], sombra: '#3a4a58',
+    ombro: 11, fundo: -8, bruma: '#cfe2ea', brumaSol: '#ffecc8', neblina: [44, 155, 32], sombra: '#3a4a58',
     perfil: (x, z, r) => mix(0, -8, pr(17, 50, r)) + ondula(x, z, r, 13, 0.038) + 9 * pr(22, 60, r) * lado(x, z, 280, 34),
     picos: coroa({ n: 13, d: 108, dd: 20, r: 48, h: 27, liso: true, s: 81 }),
     cor: { chao: '#8fb45c', chao2: '#a8c468', longe: '#8cb860', a: '#5c9850', b: '#b8784c' }, toques: ['#bcd47c', '#74984c'],
@@ -274,7 +275,7 @@
   };
 
   M.amazonia = {
-    ombro: 7, fundo: 0, yMar: -0.25, praia: 0.7, bruma: '#e8a884', brumaSol: '#ffe09c', neblina: [30, 90, 24], sombra: '#2c3a48', astro: { a: 78, alto: 9, tam: 3, cor: '#fff2b8', halo: 0.75 },
+    ombro: 7, fundo: 0, yMar: -0.25, praia: 0.7, bruma: '#e8a884', brumaSol: '#ffe09c', neblina: [42, 140, 24], sombra: '#2c3a48', astro: { a: 78, alto: 9, tam: 3, cor: '#fff2b8', halo: 0.75 },
     perfil: (x, z, r) => 0.4 + pr(17, 60, r) * 5 + Math.max(0, ondula(x, z, r, 6)),
     picos: [...coroa({ n: 5, d: 108, r: 46, h: 16, liso: true, s: 91, y0: 3 }), ...[[24, 84], [44, 96], [64, 92], [84, 100], [104, 94], [124, 98], [146, 86]].map(([a, d]) => ({ a, d, r: 30, h: 7.5, ilha: true, liso: true, y0: -2.3 })), { a: 100, d: 46, r: 9, h: 4.6, ilha: true, liso: true, y0: -2.3 }],
     cor: { chao: '#6a9c50', chao2: '#80b05c', longe: '#4f8c54', areia: '#c89468' }, toques: ['#94c46c', '#50803f'], agua: { raso: '#a48c74', fundo: '#4f6c80', brilho: '#ffe0a8', forca: 0.55 },
@@ -286,7 +287,7 @@
   };
 
   M.egeu = {
-    ombro: 7, fundo: 0, yMar: -0.25, praia: 0.9, pedraDe: 0.6, bruma: '#bfe0f4', brumaSol: '#fff6e0', neblina: [36, 120, 30], sombra: '#6a5478',
+    ombro: 7, fundo: 0, yMar: -0.25, praia: 0.9, pedraDe: 0.6, bruma: '#bfe0f4', brumaSol: '#fff6e0', neblina: [48, 186, 30], sombra: '#6a5478',
     perfil: (x, z, r) => 0.35 + pr(17, 54, r) * 14 * (0.5 + 0.7 * lado(x, z, 236, 46)) + ondula(x, z, r, 6),
     picos: [{ a: 232, d: 96, r: 40, h: 22, y0: 6 }, { a: 204, d: 104, r: 40, h: 20, y0: 3 }, { a: 264, d: 100, r: 38, h: 17, y0: 3 }, { a: 48, d: 84, r: 22, h: 12, ilha: true, y0: -2.3 }, { a: 78, d: 104, r: 28, h: 16, ilha: true, y0: -2.3 }, { a: 8, d: 92, r: 24, h: 13, ilha: true, y0: -2.3 }, { a: 330, d: 88, r: 22, h: 14, ilha: true, y0: -2.3 }, { a: 118, d: 96, r: 26, h: 14, ilha: true, y0: -2.3 }],
     cor: { chao: '#cdb084', chao2: '#c0b87c', longe: '#c0ac80', rocha: '#c8a48c', rocha2: '#a88890', areia: '#f0e0c0' }, toques: ['#e8d0a4', '#a89868'], agua: { raso: '#6cd8e4', fundo: '#1c6ec0', forca: 0.55 },
@@ -303,7 +304,7 @@
   const TUL = ['#f05068', '#ffcc48', '#f494c0', '#ff9048', '#b87cdc', '#fff4e8'];
   M.tulipas = {
     ralo: 1.7,
-    reto: true, ombro: 6, fundo: 0, yMar: -0.25, bruma: '#d8e6ea', brumaSol: '#fff2d8', neblina: [34, 95, 30], sombra: '#3f5470',
+    reto: true, ombro: 6, fundo: 0, yMar: -0.25, bruma: '#d8e6ea', brumaSol: '#fff2d8', neblina: [46, 147, 30], sombra: '#3f5470',
     perfil: (x, z, r) => 0.05 + (soma(x * 0.05, z * 0.05, 5) - 0.5) * 0.6 * pr(16, 30, r),
     picos: [],
     cor: { chao: '#84b264', chao2: '#94c070', longe: '#8cb86c', a: TUL[0], b: TUL[1], c: TUL[2], d: TUL[3], e: TUL[4], f: TUL[5] }, toques: ['#a8d080', '#6c9c50'], agua: { raso: '#9cccd8', fundo: '#5f98b8', forca: 0.4 },
@@ -317,7 +318,7 @@
   };
 
   M.kerala = {
-    ombro: 7, fundo: 0, yMar: -0.25, praia: 0.6, bruma: '#ecd4c4', brumaSol: '#fff0cc', neblina: [28, 85, 24], sombra: '#3f4c5c', astro: { a: 66, alto: 13, tam: 2, cor: '#fff6d8', halo: 0.6 },
+    ombro: 7, fundo: 0, yMar: -0.25, praia: 0.6, bruma: '#ecd4c4', brumaSol: '#fff0cc', neblina: [40, 132, 24], sombra: '#3f4c5c', astro: { a: 66, alto: 13, tam: 2, cor: '#fff6d8', halo: 0.6 },
     perfil: (x, z, r) => 0.4 + pr(20, 70, r) * 3 + Math.max(0, ondula(x, z, r, 5)),
     picos: [...coroa({ n: 6, d: 114, r: 46, h: 20, liso: true, s: 101, y0: 2 }), ...[[30, 70, 18], [62, 84, 24], [94, 76, 20], [120, 90, 26], [150, 68, 18], [78, 46, 9]].map(([a, d, r]) => ({ a, d, r, h: 4.8, ilha: true, liso: true, y0: -2.2 }))],
     cor: { chao: '#74b054', chao2: '#8cc060', longe: '#74b060', areia: '#c8a474' }, toques: ['#a4d070', '#5c9444'], agua: { raso: '#94c8b4', fundo: '#4f9490', brilho: '#fff2d0', forca: 0.4 },
@@ -329,7 +330,8 @@
   };
 
   M.palmeiral = {
-    ombro: 11, fundo: -4, neve: 13, pedraDe: 2, bruma: '#eca494', brumaSol: '#ffd4a0', neblina: [32, 105, 32], sombra: '#5c3458', astro: { a: 222, alto: 6, tam: 2.4, cor: '#fff0bc', halo: 0.7 },
+    face: 0.5,
+    ombro: 11, fundo: -4, neve: 13, pedraDe: 2, bruma: '#eca494', brumaSol: '#ffd4a0', neblina: [44, 163, 32], sombra: '#5c3458', astro: { a: 222, alto: 6, tam: 2.4, cor: '#fff0bc', halo: 0.7 },
     perfil: (x, z, r) => mix(0, -4, pr(17, 48, r)) + ondula(x, z, r, 6, 0.045),
     picos: coroa({ n: 12, d: 112, dd: 9, r: 46, h: 32, s: 111 }),
     cor: { chao: '#d08e64', chao2: '#dca474', longe: '#d89870', rocha: '#b07898', a: '#94a460', neve: '#fff0ec' }, toques: ['#e8b080', '#b0744f'],
@@ -346,7 +348,7 @@
   const TER = 1.35, socalco = h => { const n = h / TER, i = Math.floor(n); return (i + pr(0.72, 1, n - i)) * TER; };
   M.arrozal = {
     ralo: 1.6,
-    ombro: 8, fundo: -8, pedraDe: 9, bruma: '#cce4d8', brumaSol: '#fff2c8', neblina: [30, 92, 32], sombra: '#2f5060',
+    ombro: 8, fundo: -8, pedraDe: 9, bruma: '#cce4d8', brumaSol: '#fff2c8', neblina: [42, 143, 32], sombra: '#2f5060',
     perfil: (x, z, r) => socalco(mix(0, -8, pr(16, 46, r)) + (soma(x * 0.035, z * 0.035, 6) - 0.5) * 12 * pr(17, 40, r) + 13 * pr(22, 62, r) * lado(x, z, 266, 34) + 0.6),
     picos: [{ a: 226, d: 118, r: 54, h: 46, y0: -8 }, ...coroa({ n: 11, d: 106, r: 46, h: 26, liso: true, s: 121, pula: [[226, 18]] })],
     cor: { chao: '#8cc05a', chao2: '#a4d068', longe: '#8cc460', a: '#c4ecdc', b: '#5f9444', c: '#c8e06c', d: '#7ca4b0' }, toques: ['#b8e07c', '#6ca044'],
@@ -358,13 +360,13 @@
   };
 
   M.nilo = {
-    ombro: 8, fundo: 0, yMar: -0.25, praia: 0.7, bruma: '#f0b494', brumaSol: '#ffdf9c', neblina: [32, 95, 28], sombra: '#6a4460', astro: { a: 232, alto: 7.5, tam: 2.8, cor: '#fff4bc', halo: 0.75 },
+    ombro: 8, fundo: 0, yMar: -0.25, praia: 0.7, bruma: '#f0b494', brumaSol: '#ffdf9c', neblina: [44, 147, 28], sombra: '#6a4460', astro: { a: 232, alto: 7.5, tam: 2.8, cor: '#fff4bc', halo: 0.75 },
     perfil: (x, z, r) => 0.35 + pr(20, 60, r) * 3 + Math.max(0, ondula(x, z, r, 5)) + pr(34, 70, r) * 5 * Math.abs(Math.sin(x * 0.05 + soma(x * 0.025, z * 0.025, 8) * 6)),
     picos: [...coroa({ n: 6, d: 120, r: 46, h: 12, liso: true, s: 131, y0: 3 }), ...[[36, 82], [58, 94], [82, 90], [106, 96], [130, 84], [150, 78]].map(([a, d]) => ({ a, d, r: 32, h: 7, ilha: true, liso: true, y0: -2.3 })), { a: 72, d: 44, r: 8, h: 4.4, ilha: true, liso: true, y0: -2.3 }],
     cor: { chao: '#e0ae70', chao2: '#e8bc80', longe: '#ecba7c', a: '#94b45c', areia: '#b8bc74' }, toques: ['#f4cc90', '#c49058'], agua: { raso: '#a8b8b4', fundo: '#4f7ca8', brilho: '#ffecc0', forca: 0.5 },
     pinta(c, x, z, h, r, f, C) { c.lerp(C.a, pr(26, 14, Math.abs(z - 4) + (ruido(x * 0.1, z * 0.1, 9) - 0.5) * 6) * pr(17, 24, r) * (h < 3 ? 0.85 : 0.2)); },
     marcos(o, { altura }) { for (const [a, d, l, h] of [[238, 74, 12, 16], [221, 84, 9.5, 12.5], [253, 80, 6.5, 8.5]]) { const [x, z] = polar(a, d), y = altura(x, z) - 1.2; quatro(o, x, y, z, l, l, h, '#f0c484', '#c88c74'); } const [u, w] = polar(206, 34), b = altura(u, w) - 0.3; for (let j = 0; j < 4; j++) o.cano(0.42, 0.5, 4, '#f0d0a0', '#c49880', { x: u + j * 1.8, y: b, z: w, lados: 10 }); o.caixa(7, 0.7, 1.4, '#f4d8a8', '#d8ac88', { x: u + 2.7, y: b + 4, z: w }); const [p, q] = polar(276, 36), e = altura(p, q) - 0.2; o.caixa(0.9, 6, 0.9, '#f0cc98', '#c49478', { x: p, y: e, z: q }); quatro(o, p, e + 6, q, 0.45, 0.45, 0.9, '#ffe0a0'); },
-    vila: vilaEm(290, 38, 6, ['#e8b078', '#d89c70']),
+    vila: vilaEm(290, 38, 6, ['#e8b078', '#d89c70']), livre: (x, z) => lado(x, z, 238, 21) > 0.5 && Math.hypot(x, z) > 21,
     plantas: [{ t: 'palmeira', n: 78, r: [16.5, 80], s: [0.9, 1.5], cor: ['#7cb868', '#6ca860', '#94c474'], onde: (x, z, h) => h < 3.4, chao: 1.2 }, { t: 'junco', n: 90, r: [13, 34], s: [0.8, 1.4], cor: ['#94bc64', '#a8cc74'], alto: 0.7, ladeira: 3 }, { t: 'pedra', n: 34, r: [15, 60], s: [0.4, 1.5], cor: ['#e4b080', '#c8947c'], some: true }, { t: 'tufo', n: 160, r: [9.6, 40], s: [0.5, 1], cor: ['#d8c478', '#b4b868'] }],
     nuvens: { n: 8, y: 14, dy: 22, s: 28, cor: '#ffd4b4', base: '#cc8ca0', op: 0.8 },
     vida: { passaros: { cor: '#ffffff', ponta: '#6a5478', n: 8, tam: 1.3, bate: 5 }, folhas: { cor: ['#d8c478', '#94bc64'], n: 18 }, barcos: [{ a0: 26, a1: 152, d: 34, casco: '#8c5c48', vela: '#fff4dc', tam: 1.3, dur: 150, fase: 0.42 }, { a0: 150, a1: 34, d: 54, casco: '#a86c50', vela: '#ffe8c0', tam: 1.5, dur: 210, fase: 0.3 }] },
@@ -375,8 +377,8 @@
   const mesquita = (o, x, y, z, e = 1) => { const B = '#f8e4dc', S = '#b094b4', T2 = '#7c88b8'; o.caixa(8 * e, 3 * e, 7 * e, B, S, { x, y, z }).caixa(5.4 * e, 1.6 * e, 5 * e, B, S, { x, y: y + 3 * e, z }); cupula(o, x, y + 4.6 * e, z, 2.5 * e, T2, '#6470a4'); for (const [a, b] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) { cupula(o, x + a * 3 * e, y + 3 * e, z + b * 2.6 * e, 1.05 * e, T2, '#6470a4'); o.cano(0.26 * e, 0.34 * e, 9.5 * e, B, S, { x: x + a * 4.8 * e, y, z: z + b * 4.2 * e, lados: 8 }).cano(0.45 * e, 0.45 * e, 0.3 * e, B, S, { x: x + a * 4.8 * e, y: y + 6.6 * e, z: z + b * 4.2 * e, lados: 8 }).cano(0.02, 0.34 * e, 1.7 * e, T2, T2, { x: x + a * 4.8 * e, y: y + 9.5 * e, z: z + b * 4.2 * e, lados: 8 }); } };
 
   M.bosforo = {
-    ombro: 7, fundo: 0, yMar: -0.25, praia: 0.6, bruma: '#d494a8', brumaSol: '#ffc8a0', neblina: [32, 100, 28], sombra: '#3f2f60', astro: { a: 246, alto: 9, tam: 2.4, cor: '#fff0cc', halo: 0.65 },
-    perfil: (x, z, r) => 0.35 + pr(17, 62, r) * 9 + Math.max(0, ondula(x, z, r, 7)),
+    ombro: 7, fundo: 0, yMar: -0.25, praia: 0.6, bruma: '#d494a8', brumaSol: '#ffc8a0', neblina: [44, 155, 28], sombra: '#3f2f60', astro: { a: 246, alto: 9, tam: 2.4, cor: '#fff0cc', halo: 0.65 },
+    perfil: (x, z, r) => 0.35 + pr(17, 62, r) * (9 - 5.5 * lado(x, z, 238, 34)) + Math.max(0, ondula(x, z, r, 7)),
     picos: [...coroa({ n: 6, d: 114, r: 48, h: 18, liso: true, s: 141, y0: 6 }), ...[[22, 74, 26, 9], [44, 80, 30, 12], [66, 84, 32, 15], [88, 82, 30, 13], [110, 86, 32, 16], [132, 80, 30, 12], [154, 74, 26, 9]].map(([a, d, r, h]) => ({ a, d, r, h, ilha: true, liso: true, y0: -2.3 })), { a: 100, d: 42, r: 7, h: 3.9, ilha: true, liso: true, y0: -2.3 }],
     cor: { chao: '#6f9a70', chao2: '#84ac78', longe: '#7ca07c', areia: '#c4b4b8' }, toques: ['#a4c48c', '#54805c'], agua: { raso: '#8c9ccc', fundo: '#46609c', brilho: '#ffd8d0', forca: 0.5 },
     trilhas: [{ pts: [polar(236, 13), polar(228, 22), polar(242, 32), polar(232, 44)], larg: 1.7, cor: '#dcc4c0', beira: '#94849c', luz: '#f4e0d8' }],
@@ -388,7 +390,7 @@
   };
 
   M.veneza = {
-    ombro: 6, fundo: 0, yMar: -0.25, praia: 0.5, bruma: '#ecb09c', brumaSol: '#ffdca4', neblina: [32, 100, 28], sombra: '#4a3a64', astro: { a: 240, alto: 8, tam: 2.5, cor: '#fff2c4', halo: 0.7 },
+    ombro: 6, fundo: 0, yMar: -0.25, praia: 0.5, bruma: '#ecb09c', brumaSol: '#ffdca4', neblina: [44, 155, 28], sombra: '#4a3a64', astro: { a: 240, alto: 8, tam: 2.5, cor: '#fff2c4', halo: 0.7 },
     perfil: (x, z, r) => 0.3 + 0.7 * pr(18, 40, r),
     picos: [...[[20, 80, 26], [46, 92, 30], [74, 84, 28], [100, 94, 30], [128, 82, 28], [156, 78, 24]].map(([a, d, r]) => ({ a, d, r, h: 4.6, ilha: true, liso: true, y0: -2.3 })), { a: 88, d: 46, r: 14, h: 4.4, ilha: true, liso: true, y0: -2.3 }, ...coroa({ n: 7, d: 134, dd: 4, r: 40, h: 17, s: 151, y0: 0 }).map(p => ({ ...p, ilha: true }))],
     cor: { chao: '#c4a894', chao2: '#ccb4a0', longe: '#a4b088', rocha: '#a88ca8', areia: '#d8c8b0' }, toques: ['#dcc4b0', '#a88c80'], agua: { raso: '#8cc4c0', fundo: '#4a8c9c', brilho: '#ffecc4', forca: 0.5 },
@@ -401,7 +403,7 @@
 
   // terreno grande: 16 x 12 quadrados
   M.cidade = {
-    R0: 26.4, cerca: [17, 13], ombro: 12, fundo: -5, bruma: '#c4e2ee', brumaSol: '#fff4dc', neblina: [46, 110, 32], sombra: '#3a5a6a',
+    R0: 26.4, cerca: [17, 13], ombro: 12, fundo: -5, bruma: '#c4e2ee', brumaSol: '#fff4dc', neblina: [58, 170, 32], sombra: '#3a5a6a',
     perfil: (x, z, r) => mix(0, -5, pr(29, 60, r)) + (soma(x * 0.045, z * 0.045, 5) - 0.5) * 7 * pr(27, 46, r),
     picos: coroa({ n: 12, d: 120, dd: 10, r: 46, h: 21, liso: true, s: 161 }),
     cor: { chao: '#86bd70', chao2: '#98cc78', longe: '#94c480', rocha: '#a0b0c0' }, toques: ['#b0dc90', '#6ca45c'],
@@ -416,7 +418,7 @@
     vida: { borboletas: false, passaros: { cor: '#ffffff', ponta: '#9cb0d0', n: 11 }, balao: { cor: ['#5c9cd8', '#fff4dc', '#ffc85c'], d: 62, y: 15 }, folhas: { cor: ['#a4d474', '#ffd9a0'] } },
   };
   M.cais = {
-    R0: 26, cerca: [17.4, 13], semRecorte: true, mar: (i, k) => k >= 3, ombro: 9, fundo: 0, yMar: -0.25, praia: 0.5, bruma: '#dc98a0', brumaSol: '#ffd098', neblina: [44, 110, 28], sombra: '#4a3a68', astro: { a: 74, alto: 8, tam: 2.8, cor: '#fff0b8', halo: 0.75 },
+    R0: 26, cerca: [17.4, 13], semRecorte: true, mar: (i, k) => k >= 3, ombro: 9, fundo: 0, yMar: -0.25, praia: 0.5, bruma: '#dc98a0', brumaSol: '#ffd098', neblina: [56, 170, 28], sombra: '#4a3a68', astro: { a: 74, alto: 8, tam: 2.8, cor: '#fff0b8', halo: 0.75 },
     perfil: (x, z, r) => 0.3 + pr(29, 76, r) * 9 + Math.max(0, (soma(x * 0.045, z * 0.045, 5) - 0.5) * 7 * pr(27, 46, r)),
     picos: [...coroa({ n: 5, d: 122, r: 46, h: 18, liso: true, s: 171, y0: 5 }), ...[[22, 96, 30], [44, 108, 34], [70, 118, 36], [98, 112, 34], [126, 106, 34], [152, 96, 30]].map(([a, d, r], j) => ({ a, d, r, h: 9 + j % 3 * 4, ilha: true, liso: true, y0: -2.3 }))],
     cor: { chao: '#7fae78', chao2: '#94bc7c', longe: '#90ac7c', areia: '#cdb8a8' }, toques: ['#a8cc8c', '#64905f'], agua: { raso: '#a8a4bc', fundo: '#4f86ac', brilho: '#ffe8bc', forca: 0.6 },

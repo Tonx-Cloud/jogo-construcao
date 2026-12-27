@@ -196,8 +196,8 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
     const pico = (p, x, z) => { const [px, pz] = p.xz || (p.xz = polar(p.a, p.d)), dx = x - px, dz = z - pz, q = dx * dx + dz * dz; if (q > p.r * p.r * 1.8) return -1e3; let d = Math.sqrt(q) / p.r; const a = Math.atan2(dz, dx), s = p.a * 0.7; d *= 1 + 0.16 * Math.sin(a * 3 + s) + 0.1 * Math.sin(a * 5 + s * 2.3); d += (soma(x * 0.09, z * 0.09, 3) - 0.5) * (p.liso ? 0.1 : 0.34); let v = Math.max(0, 1 - d); if (p.cratera && v > p.cratera) v = Math.max(p.cratera - 0.09, 2 * p.cratera - v); if (p.mesa) return (p.y0 ?? W.fundo ?? 0) + p.h * (0.16 * pr(0, 0.22, v) + 0.36 * pr(0.22, 0.32, v) + 0.08 * pr(0.32, 0.45, v) + 0.4 * pr(0.45, 0.54, v)); return (p.y0 ?? W.fundo ?? 0) + p.h * (p.liso ? v * v * (3 - 2 * v) : Math.pow(v, 1.12) * (0.72 + 0.34 * (1 - Math.abs(Math.sin(a * 2.5 + s))) * pr(1, 0.7, v) + 0.34 * pr(0.6, 1, v)) * (0.93 + 0.14 * ruido(x * 0.17, z * 0.17, 5))); };
     const molha = mar ? (x, z) => mar(Math.floor((x + CX) / 2), Math.floor((z + CZ) / 2)) : null;
     const seco = !mar ? () => 1 : (x, z, r) => { // 1 = terra; a margem reta do terreno vai ficando natural ao se afastar
-      if (W.reto && r > R0) return molha(x, z) ? 0 : 1; const s = pr(R0, R0 + 14, r), e = s * 5, ox = (ruido(x * 0.11, z * 0.11, 11) - 0.5) * 9 * s, oz = (ruido(x * 0.11, z * 0.11, 12) - 0.5) * 9 * s; if (e < 0.4) return molha(x, z) ? 0 : 1;
-      let n = 0; for (let j = 0; j < 9; j++) { const a = j * 2.4, d = e * Math.sqrt(j / 9); n += molha(x + ox + Math.cos(a) * d, z + oz + Math.sin(a) * d) ? 0 : 1; } return n / 9;
+      if (W.reto && r > R0) return molha(x, z) ? 0 : 1; const s = pr(R0, R0 + 14, r), e = 1 + s * 4.6, ox = (ruido(x * 0.11, z * 0.11, 11) - 0.5) * 9 * s, oz = (ruido(x * 0.11, z * 0.11, 12) - 0.5) * 9 * s; 
+      let n = 0; for (let j = 0; j < 17; j++) { const a = j * 2.4, d = e * Math.sqrt(j / 17); n += molha(x + ox + Math.cos(a) * d, z + oz + Math.sin(a) * d) ? 0 : 1; } return n / 17;
     };
     const bruta = (x, z) => { const r = Math.hypot(x, z); let h = W.perfil(x, z, r); for (const p of picos) if (!p.ilha) h = Math.max(h, pico(p, x, z)); return vale(x, z, h); }, ilhas = picos.filter(p => p.ilha), comIlha = (x, z, h) => { for (const p of ilhas) h = Math.max(h, pico(p, x, z)); return h; };
     const altura = (x, z) => {
@@ -215,7 +215,7 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
       if (C.longe) tmp.lerp(C.longe, pr(24, 60, r) * 0.8);
       if (W.pinta && r > R0 + 3) W.pinta(tmp, x, z, h, r, fino, C);
       if (C.rocha) tmp.lerp(tmp2.copy(C.rocha).lerp(C.rocha2 || C.rocha, ruido(x * 0.13, h * 0.35 + z * 0.13, 23)), pr(W.pedraDe || 0.62, (W.pedraDe || 0.62) + 0.3, ladeira + (n - 0.5) * 0.3));
-      if (C.neve && W.neve !== undefined) tmp.lerp(C.neve, pr(-1.6, 1.6, h - W.neve - (soma(x * 0.1, z * 0.1, 25) - 0.5) * 6) * (1 - 0.75 * pr(0.95, 1.5, ladeira)));
+      if (C.neve && W.neve !== undefined) tmp.lerp(C.neve, pr(-1.6, 1.6, h - W.neve - (soma(x * 0.1, z * 0.1, 25) - 0.5) * 6) * (1 - 0.55 * pr(1.5, 2.6, ladeira)));
       if (C.areia) tmp.lerp(C.areia, 1 - pr(W.praia ? W.praia * 0.45 : 0.1, W.praia || 0.5, h - yMar + (n - 0.5) * 0.4));
       return tmp;
     }, tmp2 = new T.Color();
@@ -306,7 +306,7 @@ vec3 vis = normalize(cameraPosition - vW); float ras = pow(1. - max(vis.y, 0.), 
 outgoingLight = mix(outgoingLight, uNev, ras * .5);
 float g1 = texture2D(uGrao, vW.xz * vec2(.028, .085) + vec2(uT * .006, uT * .011)).r, g2 = texture2D(uGrao, vW.xz * vec2(.041, .12) - vec2(uT * .009, uT * .006)).r;
 float on = g1 + g2; outgoingLight *= 1. + (on - 1.) * .22;
-float ris = smoothstep(1.2, 1.27, on) * (1. - smoothstep(1.33, 1.44, on)); vec3 meio = normalize(vis + normalize(uSol));
+float ris = smoothstep(1.16, 1.25, on) * (1. - smoothstep(1.27, 1.4, on)) * smoothstep(.5, .6, texture2D(uGrao, vW.xz * vec2(.06, .035) + vec2(uT * .004, 0.)).r); vec3 meio = normalize(vis + normalize(uSol));
 outgoingLight += uBrilho * ris * uForca * (.34 + 1.1 * pow(max(meio.y, 0.), 40.)) * (1. - smoothstep(50., 125., dl));
 outgoingLight = mix(outgoingLight, vNv.rgb, vNv.a);
 #include <opaque_fragment>`);
