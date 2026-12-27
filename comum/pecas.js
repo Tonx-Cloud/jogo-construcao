@@ -69,6 +69,18 @@
       g.translate(0, 0, -(e - 2 * b) / 2);
       return this.por(g, cor, { vinco: 0.9, ...o });
     }
+    // Parte que se mexe (porta, janela, escada do alçapão). Na montagem comum só etiqueta, e a peça sai igual; em aberta() vira objeto à parte.
+    // cfg: { em: [x, y, z] do eixo, abre: +1 a folha cresce para +x, -1 para -x, 0 mexe própria; graus; pai: número da folha que carrega esta; mexe(grupo, u, sentido) }
+    folha(cfg, fn) {
+      const listas = [this.partes, this.luzes, this.vidros], n = listas.map(l => l.length); fn(this);
+      (this.folhas ||= []).push(cfg); const id = this.folhas.length;
+      listas.forEach((l, q) => { for (const g of l.slice(n[q])) g.userData.folha ||= id; });
+      return this;
+    }
+    aberta() { // { fixo, folhas: [{ cfg, geos }] }
+      const j = a => a.length ? T.mergeGeometries(a) : null, de = id => { const f = l => j(l.filter(g => (g.userData.folha || 0) === id)); return { corpo: f(this.partes), luz: f(this.luzes), vidro: f(this.vidros), brilhos: id ? [] : this.brilhos }; };
+      return { fixo: de(0), folhas: (this.folhas || []).map((cfg, n) => ({ cfg, geos: de(n + 1) })) };
+    }
     geos() {
       const j = a => a.length ? T.mergeGeometries(a) : null;
       return { corpo: j(this.partes), luz: j(this.luzes), vidro: j(this.vidros), brilhos: this.brilhos };
@@ -84,6 +96,24 @@
     }
     pts.push([w / 2, y0]);
     return pts;
+  }
+  // só o lado x >= corte (s = 1) ou x <= corte (s = -1) de um contorno
+  function metadeDe(pts, s, corte = 0) {
+    const out = []; pts.forEach((a, j) => { const b = pts[(j + 1) % pts.length], u = (a[0] - corte) * s, v = (b[0] - corte) * s; if (u >= 0) out.push(a); if (u * v < 0) out.push([corte, a[1] + (b[1] - a[1]) * u / (u - v)]); });
+    return out.filter((p, j) => { const q = out[(j + 1) % out.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-4; });
+  }
+  // Vidraça que abre. Fechada desenha o que a peça sempre teve (`fechada`); mexendo, vira uma ou duas folhas com caixilho próprio.
+  function vidraca(o, furo, fechada, lados = [-1, 1], barra = 1.18) {
+    if (!o.mexendo) return fechada();
+    const e = o.est, c = e.c, xs = furo.map(p => p[0]), a = Math.min(...xs), b = Math.max(...xs), meio = (a + b) / 2;
+    for (const s of lados) {
+      const pts = lados.length > 1 ? metadeDe(furo, s, meio) : furo, x0 = s < 0 ? a : b, x1 = lados.length > 1 ? meio : a + b - x0, cx = (x0 + x1) / 2, ys = pts.map(p => p[1]), cy = (Math.min(...ys) + Math.max(...ys)) / 2, kx = 1 - 0.1 / Math.abs(x1 - x0), ky = 1 - 0.1 / (Math.max(...ys) - Math.min(...ys));
+      o.folha({ em: [x0, 0, e.esp / 2 + 0.05], abre: -s, graus: 100 }, () => {
+        o.chapa(pts, 0.05, c.vidro, { luz: e.acesa, bisel: 0.005, base: c.vidro2 });
+        o.chapa(pts, 0.1, c.moldura, { bisel: 0.015, furo: pts.map(([x, y]) => [cx + (x - cx) * kx, cy + (y - cy) * ky]) });
+        o.bloco(Math.abs(x1 - x0) * 0.94, 0.06, 0.11, c.moldura, { x: cx, y: barra, r: 0.02, seg: 1 });
+      });
+    }
   }
   const roda = (r, y, n = 28) => Array.from({ length: n }, (_, i) => [Math.cos(i / n * 2 * Math.PI) * r, y + Math.sin(i / n * 2 * Math.PI) * r]);
 
@@ -146,8 +176,10 @@
       const fora = e.janelaRedonda ? roda(0.66, 1.18) : vao(1.18, 1.2, e.arco[0] + 0.05, e.arco[1], 0.62);
       o.chapa(retParede(), e.esp, c.parede, { furo, base: c.parede2 });
       o.chapa(fora, e.esp + 0.14, c.moldura, { bisel: Math.min(e.bisel, 0.04), furo: furo.map(([x, y]) => [x * 0.95, 1.18 + (y - 1.18) * 0.95]) });
-      o.chapa(furo, 0.06, c.vidro, { luz: e.acesa, bisel: 0.01, base: c.vidro2, soFora: e.acesa }); // de fora o vidro brilha; de dentro ele some e a paisagem aparece
-      o.bloco(0.07, 1.0, 0.13, c.moldura, { y: 1.18, r: 0.03 }).bloco(0.94, 0.07, 0.13, c.moldura, { y: 1.18, r: 0.03 });
+      vidraca(o, furo, () => {
+        o.chapa(furo, 0.06, c.vidro, { luz: e.acesa, bisel: 0.01, base: c.vidro2, soFora: e.acesa }); // de fora o vidro brilha; de dentro ele some e a paisagem aparece
+        o.bloco(0.07, 1.0, 0.13, c.moldura, { y: 1.18, r: 0.03 }).bloco(0.94, 0.07, 0.13, c.moldura, { y: 1.18, r: 0.03 });
+      });
       for (const z of [1, -1]) o.bloco(1.26, 0.1, 0.2, c.moldura2, { y: 0.6, z: z * (e.esp / 2 + 0.08), r: 0.04 });
       if (e.floreira) {
         o.bloco(1.0, 0.2, 0.22, c.moldura2, { y: 0.46, z: e.esp / 2 + 0.15, r: 0.06 });
@@ -162,12 +194,14 @@
       const dentro = vao(1.0, 1.78, ry, n), fora = vao(1.24, 1.9, ry + 0.08, n);
       o.chapa([[-0.97, 0], ...dentro, [0.97, 0], [0.97, H], [-0.97, H]], e.esp, c.parede, { base: c.parede2 });
       o.chapa([...fora, ...dentro.map(([x, y]) => [x * 0.97, y - 0.02]).reverse()], e.esp + 0.16, c.moldura, { bisel: Math.min(e.bisel, 0.04) });
-      o.chapa(vao(0.98, 1.76, ry, n), 0.13, c.porta, { base: c.porta2 });
-      for (const z of [1, -1]) {
-        for (const x of [-0.17, 0.17]) o.bloco(0.035, 1.2, 0.03, c.porta2, { x, y: 0.7, z: z * 0.07, r: 0.012 });
-        o.chapa(roda(0.17, 1.32, 20), 0.05, c.vidro, { z: z * 0.07, luz: e.acesa, bisel: 0.01 });
-        o.bola(0.065, c.metal, { x: 0.35, y: 0.82, z: z * 0.12, lados: 12 });
-      }
+      o.folha({ em: [-0.49, 0, 0.065], abre: 1, graus: 96 }, () => { // a maçaneta fica do outro lado do eixo
+        o.chapa(vao(0.98, 1.76, ry, n), 0.13, c.porta, { base: c.porta2 });
+        for (const z of [1, -1]) {
+          for (const x of [-0.17, 0.17]) o.bloco(0.035, 1.2, 0.03, c.porta2, { x, y: 0.7, z: z * 0.07, r: 0.012 });
+          o.chapa(roda(0.17, 1.32, 20), 0.05, c.vidro, { z: z * 0.07, luz: e.acesa, bisel: 0.01 });
+          o.bola(0.065, c.metal, { x: 0.35, y: 0.82, z: z * 0.12, lados: 12 });
+        }
+      });
       if (e.acesa) o.brilhos.push([0, 1.32, 0.3, 1]);
       for (const x of [-1, 1]) o.bloco(0.4, 0.16, e.esp + 0.08, c.rodape, { x: x * 0.74, y: 0.09 });
       postes(o, H);
@@ -308,7 +342,7 @@
   p('cama', 0, 0, 0, 0); p('estante', 1, 0, 0, 0); p('mesa', 2, 0, 0, 0); p('tapete', 1, 1, 0, 0); p('luminaria', 2, 1, 0, 0);
   p('banco', 0, 2, 0, 0); p('planta', 2, 2, 0, 0);
 
-  window.Pecas = { S, H, F, R, Obra, FORMAS, PECAS, CATEGORIAS, CASA, curva, PONTA, vao, postes, acabamentoParede };
+  window.Pecas = { S, H, F, R, Obra, FORMAS, PECAS, CATEGORIAS, CASA, curva, PONTA, vao, metadeDe, vidraca, postes, acabamentoParede };
 })();
 // posições da paisagem, iguais nos três estilos: [x, z, tamanho]
 Pecas.PAISAGEM = {

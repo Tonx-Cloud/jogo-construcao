@@ -146,8 +146,9 @@
       const segura = (a, b, x, z) => { const q = chao(a, b, l); if (!q) return meios(a, b, l).some(h => tocaCanto(h, x, z)); if (!ehTri(q)) return true; const m = [DIR[q.r][0] + DIR[(q.r + 1) % 4][0], DIR[q.r][1] + DIR[(q.r + 1) % 4][1]]; return m[0] !== x || m[1] !== z; };
       return segura(i, k, -1, -1) || segura(i - 1, k, 1, -1) || segura(i, k - 1, -1, 1) || segura(i - 1, k - 1, 1, 1) || (l > 0 && pilarEm(i, k, l - 1)) ? '' : 'falta fundação embaixo do pilar';
     }
-    if (t === 'piso' || t === 'pisotri' || t === 'meiopiso' || ehCobertura(t)) {
+    if (t === 'piso' || t === 'alcapao' || t === 'pisotri' || t === 'meiopiso' || ehCobertura(t)) {
       if (l < 1) return 'precisa de parede ou pilar embaixo';
+      if (t === 'alcapao') { const q = chao(i, k, l - 1); if (!q || ehTri(q)) return 'a escada do alçapão precisa de um piso inteiro embaixo para pousar'; }
       // parede só do lado da cumeeira não segura o telhado: ele ficaria voando
       for (let g = 0; g < 4; g++) if (paredeEm(i, k, l - 1, g) & cobre(p, g) && (ehCobertura(t) ? perfil(p, g) !== 'A' : temBorda(p, g))) return '';
       const d = tem(`d,${i},${k},${l - 1}`); if (ehTorre(d)) return ''; if (d && d.t === 'paredediag' && lado(p) < 0 && igual(t) !== 'telhado' && (t !== 'pisotri' || d.r % 2 === r % 2)) return '';
@@ -171,10 +172,10 @@
   function ocupado(p, tem) {
     const rel = relativo(p, tem); if (rel) return rel.erro || ocupado(rel.p, rel.tem);
     const { t, i, k, l, r } = p, q0 = tem(chave(p));
-    if (q0) { if (podeTrocar(p, q0)) return ''; return 'já tem peça nesse lugar'; }
+    if (q0 && !trocaPiso(p, q0)) { if (podeTrocar(p, q0)) return ''; return 'já tem peça nesse lugar'; }
     const movel = !ehBorda(t) && (!FAMILIA[t] || FAMILIA[t] === 'v'), naCelula = (f, n) => juntas(tem, `${f},${i},${k},${n}`), d = tem(`d,${i},${k},${l}`), n = tem(`n,${i},${k},${l}`);
     if (ehBorda(t) ? juntas(tem, chaveBorda(i, k, l, r)).some(q => naBorda(q) & naBorda(p)) : movel && naCelula('m', l).some(q => colide(p, q))) return 'já tem peça nesse lugar';
-    if ((FAMILIA[t] === 'c' || ehCobertura(t)) && naCelula(FAMILIA[t], l).some(q => colide(p, q))) return lado(p) >= 0 && !tem(`${FAMILIA[t]},${i},${k},${l}`) ? 'não fecha com a outra metade. Tente girar' : 'já tem peça nesse lugar';
+    if ((FAMILIA[t] === 'c' || ehCobertura(t)) && naCelula(FAMILIA[t], l).some(q => q !== q0 && colide(p, q))) return lado(p) >= 0 && !tem(`${FAMILIA[t]},${i},${k},${l}`) ? 'não fecha com a outra metade. Tente girar' : 'já tem peça nesse lugar';
     if (l < 1 && (l < 0 || FAMILIA[t] === 'c')) {
       for (const [x, z, nome] of obstaculos) if (Math.floor(x / S) === i && Math.floor(z / S) === k) return nome;
       if (l < 0 && FAMILIA[t] === 'v') return tem(`m,${i},${k},-1`) ? 'tem um enfeite no jardim nesse lugar' : '';
@@ -197,6 +198,14 @@
     }
     if ((FAMILIA[t] === 'c' || ehCobertura(t)) && l > 0 && naCelula('m', l - 1).some(q => ehEscada(q) && colide(p, q))) return 'a escada precisa desse vão livre';
     if (ehEscada(p) && [...naCelula('c', l + 1), ...naCelula('t', l + 1)].some(q => colide(p, q))) return 'não tem vão livre em cima pra escada';
+    // alçapão: a célula de baixo recebe a escada e a de cima precisa deixar a tampa levantar (tapete embaixo pode)
+    if (t === 'alcapao') {
+      if (naCelula('m', l - 1).length || tem(`d,${i},${k},${l - 1}`) || tem(`n,${i},${k},${l - 1}`)) return 'a escada do alçapão desce aqui: deixe o quadrado de baixo livre';
+      if (naCelula('m', l).length || d || n || tem(`g,${i},${k},${l}`)) return 'a tampa do alçapão precisa do quadrado livre em cima';
+    } else if (movel || ['d', 'n', 'g'].includes(FAMILIA[t])) {
+      if (FAMILIA[t] !== 'g' && tem(`c,${i},${k},${l + 1}`)?.t === 'alcapao') return 'a escada do alçapão desce aqui';
+      if (tem(`c,${i},${k},${l}`)?.t === 'alcapao') return 'em cima do alçapão precisa ficar livre';
+    }
     if (movel && d) return 'tem uma diagonal no caminho';
     if (movel && n && !noEixo(p, n)) return 'tem uma parede no meio';
     if (FAMILIA[t] === 'd' && (n || naCelula('m', l).length)) return n ? 'tem uma parede no caminho' : 'tem um móvel no caminho';
@@ -221,6 +230,7 @@
     if ((movel && !livre(p)) || FAMILIA[t] === 'd') for (let g = 0; g < 4; g++) if (juntas(tem, `m,${i + DIR[g][0]},${k + DIR[g][1]},${l}`).some(q => sobe(q) && q.r === (g + 2) % 4)) return aviso;
     return '';
   }
+  const trocaPiso = (p, q) => p.t === 'alcapao' && q.t === 'piso'; // abre o alçapão num piso pronto
   // mesma peça, mesmo lugar, outro acabamento: troca sem demolir
   const podeTrocar = (p, q) => q.t === p.t && (q.m || 0) !== (p.m || 0) && (q.r === p.r || (BASES.includes(p.t) && !metade(p.t)) || p.t === 'piso' || FAMILIA[p.t] === 'p' || igual(p.t) === 'piramide' || (ehBorda(p.t) && !['empena', 'rampa', 'rampainv'].includes(p.t)));
 
@@ -279,6 +289,9 @@
     const cache = {};
     const geosDe = (t, m = 0) => cache[t + m] || (cache[t + m] = (() => { const o = new Obra(Pecas.comAcabamento(est, m)); FORMAS[t](o); return o.geos(); })());
 
+    const abertas = {}; // a mesma peça partida em folhas, só para os tipos que alguém abriu
+    const aberta = (t, m = 0) => abertas[t + m] || (abertas[t + m] = (() => { const o = new Obra(Pecas.comAcabamento(est, m)); o.mexendo = true; FORMAS[t](o); return o.aberta(); })());
+
     const cenario = new Obra(est); est.cenario(cenario); cena.add(montar(cenario.geos()));
 
     // malha de pontinhos que aparece só na hora de construir
@@ -292,6 +305,10 @@
     const historico = [], saindo = [];
     let telhadoVisivel = true, versao = 0;
     const tem = c => mapa.get(c);
+    // p.solta = true: a peça está mexendo ou aberta, não pode entrar em lote. As malhas inteiras se escondem e o grupo partido entra no lugar.
+    function soltar(p, grupo) { p.solta = true; for (const o of p.obj.children) o.visible = false; p.obj.add(grupo); }
+    function assentar(p, grupo) { p.solta = false; p.obj.remove(grupo); for (const o of p.obj.children) o.visible = true; }
+    const abre = Abre.criar({ mapa, chave, molde: aberta, montar, soltar, assentar, sombra: mudouSombra, parado: semMovimento, som: nome => Som.efeito(nome) });
     const ehTelhado = t => ehCobertura(t) || t === 'empena' || t === 'empenadomeio' || t === 'chamine';
 
     function incluir(p, animar) {
@@ -302,7 +319,7 @@
       if (animar && !semMovimento) p.nasceu = performance.now();
       mudouSombra();
     }
-    function excluir(p) { mapa.delete(chave(p)); casa.remove(p.obj); versao++; mudouSombra(); }
+    function excluir(p) { abre.esquecer(p); mapa.delete(chave(p)); casa.remove(p.obj); versao++; mudouSombra(); }
 
     // peças que ficariam no ar se "fora" sumisse (parte da fundação e vai subindo)
     function soltasSem(fora) {
@@ -363,7 +380,7 @@
     const v1 = new T.Vector3();
     const naTela = p => { v1.copy(alvo(p)).project(cam); return [(v1.x + 1) / 2 * innerWidth, (1 - v1.y) / 2 * innerHeight]; };
     const niveis = t => { const b = niveisPlano(t); if (!relevo.size) return b; const m = Math.max(...relevo.values()), v = new Set(b); for (const l of b) for (let n = 1; n <= m; n++) v.add(l + n); return [...v].sort((x, y) => x - y); };
-    const niveisPlano = t => BASES.includes(t) || t === 'degrau' ? [0] : t === 'piso' || t === 'pisotri' || t === 'meiopiso' || ehTelhado(t) ? [1, 2, 3, 4] : FAMILIA[t] === 'k' ? [-1] : SO_AGUA.includes(t) ? [-1] : Pecas.NA_GRAMA.includes(t) ? [-1, 0, 1, 2, 3] : [0, 1, 2, 3];
+    const niveisPlano = t => BASES.includes(t) || t === 'degrau' ? [0] : t === 'piso' || t === 'alcapao' || t === 'pisotri' || t === 'meiopiso' || ehTelhado(t) ? [1, 2, 3, 4] : FAMILIA[t] === 'k' ? [-1] : SO_AGUA.includes(t) ? [-1] : Pecas.NA_GRAMA.includes(t) ? [-1, 0, 1, 2, 3] : [0, 1, 2, 3];
     function avaliar(p) {
       p.motivo = foraDaArea(p) || ocupado(p, tem) || faltaApoio(p, tem); p.ok = !p.motivo; return p;
     }
@@ -456,7 +473,7 @@
         if (tirando) return api.tirarMarcada();
         if (!escolhida || !prev || !prev.ok) { naoDeu(); return avisar({ tremer: true }); }
         const p = { t: prev.t, i: prev.i, k: prev.k, l: prev.l, r: prev.r, m: prev.m }, antiga = tem(chave(p));
-        if (antiga) { p.r = antiga.r; excluir(antiga); }
+        if (antiga) { if (antiga.t === p.t) p.r = antiga.r; excluir(antiga); }
         const voo = semMovimento ? null : api.mestre.soltar();
         incluir(p, true); if (voo) p.voo = voo; else pousou(p); historico.push({ pos: p, antiga }); api.cao.colocou(alvo(p)); const salvou = guardar();
         procurar(!temPonteiro); mostrar(); avisar(salvou ? {} : { erro: 'Peça colocada, mas este navegador não deixou salvar.' });
@@ -475,6 +492,7 @@
         guardar();
         marcar(null); procurar(!temPonteiro); mostrar(); avisar();
       },
+      abre, soltar, assentar,
       guia: (...a) => api_guia(...a), planta: c => api_planta(c), versao: () => versao, chave, mapa,
       passa: (i, k, l, r) => fechado(tem, i, k, l, r) !== 3, // dá para atravessar essa borda? meia aberta conta
       motivo: p => foraDaArea(p) || faltaApoio(p, tem) || ocupado(p, tem),
@@ -608,7 +626,7 @@
       } else if (escolhida) {
         procurar(); mostrar(); avisar();
         if (mouse) api.colocar();
-      } else { ray.setFromCamera(ponteiro, cam); if (ray.intersectObject(cao.grupo, true).length) { cao.carinho(); Som.voz('carinho'); } else if (ray.intersectObject(mestre.grupo, true).length) mestre.acenar(); }
+      } else { ray.setFromCamera(ponteiro, cam); if (ray.intersectObject(cao.grupo, true).length) { cao.carinho(); Som.voz('carinho'); } else if (ray.intersectObject(mestre.grupo, true).length) mestre.acenar(); else { const p = pecaNoPonteiro(); if (abre.pode(p)) abre.alternar(p); } } // com peça na mão ou tirando, o toque é da obra
     });
     addEventListener('keydown', e => {
       if (e.key === 'r' || e.key === 'R') { if (!e.ctrlKey) api.girar(); }
@@ -651,6 +669,7 @@
         if (x === 1) { p.obj.scale.setScalar(1); p.nasceu = 0; }
         mudouSombra();
       }
+      abre.quadro(agora);
       if (fantasma.visible && !semMovimento) matFantasma.opacity = 0.66 + Math.sin(agora / 260) * 0.08;
       if (anima) anima(semMovimento ? 0 : agora / 1000, cam);
       mestre.quadro(agora / 1000, naMao(), marcada ? alvo(marcada) : null);
