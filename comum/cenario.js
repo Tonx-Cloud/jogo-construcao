@@ -38,6 +38,15 @@ vec4 nevoa(vec3 w) {
   float s = pow(max(0., dot(p / max(r, .01), normalize(uSol.xz))), 5.);
   return vec4(mix(uNev, uNevS, s * .75), f);
 }`;
+  // a sombra é desenhada uma vez e guardada: só refaz quando uma árvore de perto some ou volta (uCamS é a câmera daquela hora)
+  const uCamS = { value: new T.Vector3(20, 9, 30) };
+  const tetoDe = (x, z, c) => { const cx = c.x - 4, cz = c.z - 4, R = Math.max(0.01, Math.hypot(cx, cz)), dx = cx / R, dz = cz / R, al = x * dx + z * dz, la = Math.abs(x * dz - z * dx), w = U.uRecuo.value * pr(12, 18, R) * (1 - pr(14, 22, la)) * pr(1, 7, al) * (1 - pr(R + 1, R + 9, al)); return mix(70, c.y * al / Math.max(R, 1) * 0.6 - 0.7, w); };
+  const matSombra = new T.MeshDepthMaterial();
+  matSombra.onBeforeCompile = s => { Object.assign(s.uniforms, U, { uCam: uCamS }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + COMUM + '\nattribute vec3 pv;').replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+vec3 pe = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz;
+transformed *= step(.55, (teto(pe.xz - vec2(4.)) - pe.y) / (pv.z * length(instanceMatrix[1].xyz)));
+#endif`); };
   function material({ duplo = false, chao = null, nome }) {
     const m = new T.MeshLambertMaterial({ vertexColors: true, side: duplo ? T.DoubleSide : T.FrontSide });
     m.customProgramCacheKey = () => 'cenario-' + nome;
@@ -242,10 +251,11 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz;`);
     // ---------- plantas ----------
     const M4 = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), E = new T.Vector3(), CIMA = new T.Vector3(0, 1, 0), matCopa = material({ nome: 'copa' }), matFolha = material({ nome: 'folha', duplo: true }), mudas = [];
     const longeDe = (ps, x, z, d) => ps.every(p => (p.x - x) ** 2 + (p.z - z) ** 2 > d * d);
+    const sombras = []; let refaz = false, antes = '', olhou = 0; uCamS.value.copy(U.uCam.value);
     function plantar(tipo, perto2, lista, sombra) { // lista de [x, z, y, tamanho, giro, cor]
       if (!lista.length) return; const [t, neve] = tipo.split('-'), g = MOLDES[t](perto2, !!neve), im = new T.InstancedMesh(g, DUPLAS.includes(t) ? matFolha : matCopa, lista.length);
       lista.forEach(([x, z, y, s, giro, c], j) => { im.setMatrixAt(j, M4.compose(V.set(x + CX, y, z + CZ), Q.setFromAxisAngle(CIMA, giro), Array.isArray(s) ? E.set(...s) : E.setScalar(s))); im.setColorAt(j, tmp.set(c)); });
-      im.frustumCulled = false; im.castShadow = !!sombra; im.receiveShadow = false; im.userData = { total: lista.length, tipo, perto: !!perto2 }; por(im); mudas.push(im); return im;
+      im.frustumCulled = false; im.castShadow = !!sombra; if (sombra) { im.customDepthMaterial = matSombra; const alto = g.attributes.pv.array[2]; for (const [x, z, y, s] of lista) sombras.push([x, z, y, alto * (Array.isArray(s) ? s[1] : s)]); im.onBeforeRender = r => { if (refaz) { refaz = false; r.shadowMap.needsUpdate = true; } }; } im.receiveShadow = false; im.userData = { total: lista.length, tipo, perto: !!perto2 }; por(im); mudas.push(im); return im;
     }
     // árvores que o próprio mapa colocou no terreno
     const juntas = {}; for (const [tipo, x, z, s, cores, y = 0] of perto) (juntas[tipo] = juntas[tipo] || []).push([x - CX, z - CZ, y, s, x * 1.7 + z, (cores && cores[Math.floor(acaso(x * 9, z * 7) * cores.length)]) || '#6fae7a']);
@@ -355,7 +365,9 @@ void main() { vec3 d = normalize(vD); float h = max(d.y, 0.), s = pow(max(0., do
     qualidade(); marca('resto');
     return { tempos,
       altura: (x, z) => altura(x - CX, z - CZ), qualidade, grupo,
-      quadro(t, cam) { U.uT.value = t; U.uCam.value.copy(cam.position); for (const [o, v] of giros) o.rotation.y = t * v; for (const f of mexe) f(t, cam); if (vida) vida(t, cam); },
+      quadro(t, cam) { U.uT.value = t; U.uCam.value.copy(cam.position);
+        if (sombras.length && Math.abs(t - olhou) > 0.4) { olhou = t; let k = ''; for (const [x, z, y, h] of sombras) k += (tetoDe(x, z, cam.position) - y) / h > 0.55 ? 1 : 0; if (k !== antes) { antes = k; uCamS.value.copy(cam.position); refaz = true; } }
+        for (const [o, v] of giros) o.rotation.y = t * v; for (const f of mexe) f(t, cam); if (vida) vida(t, cam); },
     };
   }
 
