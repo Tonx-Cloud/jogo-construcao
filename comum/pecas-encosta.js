@@ -184,7 +184,8 @@
 
   Object.assign(FORMAS, { terra, portaonda: porta, arcosonda: arcos, pontaonda: frente('pontaonda', []), curvaonda: curva, fundoonda: fundo, tetoonda: teto, chamineonda: chamine });
   Object.assign(PECAS, { portaonda: 'Frente com porta em arco', arcosonda: 'Frente com duas janelas em arco', pontaonda: 'Ponta que nasce do chão', curvaonda: 'Curva que abraça o jardim', fundoonda: 'Parede de trás curva', tetoonda: 'Teto de grama em cúpula', chamineonda: 'Chaminé torta' }); // a terra não é peça: fica num mapa à parte
-  CATEGORIAS.push({ nome: 'Colina', pecas: ['portaonda', 'arcosonda', 'pontaonda', 'curvaonda', 'fundoonda', 'tetoonda', 'chamineonda'], cidade: true });
+  CATEGORIAS.push({ nome: 'Colina', pecas: ['portaonda', 'arcosonda', 'pontaonda', 'curvaonda', 'fundoonda', 'tetoonda', 'chamineonda', 'levantarterra', 'abaixarterra'] });
+  FORMAS.levantarterra = terra; FORMAS.abaixarterra = o => relva(o, plano(BLOCO / 3), 0, 0); Object.assign(PECAS, { levantarterra: 'Levantar terra', abaixarterra: 'Abaixar terra' }); // figuras da estante: ligam o modo, não são peças
   Pecas.PAREDES_NOVAS.push('portaonda', 'arcosonda', 'pontaonda'); (Pecas.PASSAGENS_NOVAS ||= []).push('portaonda'); (Pecas.PORTAS_NOVAS ||= []).push('portaonda'); (Pecas.FOLHAS_NOVAS ||= {}).portaonda = [[-0.62, 1, 0.62, 90], [0.62, -1, 0.62, 90]];
   Object.assign(Pecas.FAMILIAS, { curvaonda: 'd', fundoonda: 'd', tetoonda: 't', chamineonda: 'h' }); Object.assign(Pecas.IGUAIS, { tetoonda: 'piramide' });
   Object.assign(Pecas.ALTURAS, { portaonda: 1.1, arcosonda: 1.1, pontaonda: 0.8, curvaonda: 1.1, fundoonda: 1.1, tetoonda: 0.6, chamineonda: 1.5 });
