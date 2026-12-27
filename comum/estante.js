@@ -22,7 +22,7 @@
       const mats = !!vendo, material = L.material(), bs = L.botoes();
       abas.innerHTML = L.paginas().map(p => `<button type="button" role="tab" data-p="${p.n}" aria-selected="${p.sim}">${p.nome}</button>`).join('');
       corpo.innerHTML = mats ? `<section class="prat solta"><h3>${vendo === 'e' ? 'Estilo' : 'Material'}</h3><div class="ps">${(vendo === 'e' ? L.modelos() : L.materiais()).map(peca).join('')}</div></section>` : L.prateleiras().map(q => `<section class="prat"><h3>${q.nome}</h3><div class="ps">${q.pecas.map(peca).join('')}</div></section>`).join('');
-      pe.innerHTML = `${mats && !rapido ? '<button type="button" class="bl" data-v="p">Voltar às peças</button>' : !mats && material ? `<button type="button" class="bl" data-v="m">Material: ${material.toLowerCase()}</button>` : ''}${mats ? '' : bs.map(b => `<button type="button" class="bl" data-a="${b.n}">${b.nome}</button>`).join('')}<button type="button" class="bl fecha" data-f="1" aria-label="Fechar as peças"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>`;
+      pe.innerHTML = `${mats && !rapido ? '<button type="button" class="bl" data-v="p">Voltar às peças</button>' : !mats && material ? `<button type="button" class="bl" data-v="m">Material: ${material.toLowerCase()}</button>` : !mats && L.estilo() ? `<button type="button" class="bl" data-v="e">Estilo: ${L.estilo().toLowerCase()}</button>` : ''}${mats ? '' : bs.map(b => `<button type="button" class="bl" data-a="${b.n}">${b.nome}</button>`).join('')}<button type="button" class="bl fecha" data-f="1" aria-label="Fechar as peças"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>`;
       corpo.scrollTop = 0; figuras();
     }
     const afasta = () => { if (!veu.classList.contains('aberto')) return window.Cartela ? Cartela.medir() : J.folga(0, 0); const r = veu.firstElementChild, lado = r.offsetWidth < innerWidth - 2; J.folga(lado ? 0 : r.offsetHeight, lado ? r.offsetWidth : 0); };
@@ -34,7 +34,7 @@
       if (d.f) return fechar();
       if (d.m !== undefined && d.t) { vendo === 'e' ? L.variar(+d.m) : L.acabar(+d.m); if (rapido) return fechar(); vendo = ''; return desenhar(); }
       if (d.t) { L.escolher(d.t); return fechar(); }
-      if (d.p) { vendo = ''; L.irParaPagina(+d.p); } else if (d.v) vendo = d.v === 'm' ? 'm' : ''; else if (d.a) { fechar(); return L.acionar(+d.a); }
+      if (d.p) { vendo = ''; L.irParaPagina(+d.p); } else if (d.v) vendo = d.v === 'p' ? '' : d.v; else if (d.a) { fechar(); return L.acionar(+d.a); }
       desenhar();
     });
     corpo.addEventListener('scroll', figuras, true);
@@ -45,14 +45,29 @@
       const k = e.key.toLowerCase(); if (k === 'e') veu.classList.contains('aberto') ? fechar() : mostrar(''); else if (k === 's' && MODO && J.estado().escolhida) MODO.sugerir();
     });
     // ---------- coluna das próximas ----------
-    let antes = '';
-    const cabem = () => { const h = innerHeight, deitado = h < 500; return Math.max(1, Math.min(4, Math.floor((h - (deitado ? 84 : 246) - (deitado ? 112 : innerWidth < 700 ? 250 : 150)) / 64))); };
-    function proximas() {
-      const fila = MODO ? MODO.fila() : [], e = J.estado(), mao = e.escolhida && e.escolhida + L.jeito(e), ps = (fila.length ? fila : L.ultimas()).slice(0, cabem());
-      const h = ps.map(p => `<button type="button" class="${p.t + p.m === mao ? 'sim' : ''}${p.da === false ? ' espera' : ''}" data-t="${p.t}" data-m="${p.m}" aria-label="${J.PECAS[p.t]}${p.n ? `, ${p.n === 1 ? 'falta 1' : `faltam ${p.n}`}` : ''}"><img alt="" src="${L.figura(p.t, p.m)}">${p.n ? `<em>${p.n}</em>` : ''}<span>${J.PECAS[p.t]}</span></button>`).join('');
-      coluna.hidden = !ps.length; const obra = e.escolhida && L.estrutura(e.escolhida); el('material').hidden = !(obra || e.escolhida && L.estilos(e.escolhida).length > 1); el('material').lastElementChild.textContent = obra ? 'Material' : 'Estilo'; el('sugestao').hidden = !fila.length; if (h !== antes) { antes = h; coluna.innerHTML = h; }
+    let antes = ''; const parado = matchMedia('(prefers-reduced-motion: reduce)').matches, ANDA = { duration: 260, easing: 'ease-out' };
+    const cabem = () => { const h = innerHeight, deitado = h < 500; return Math.max(1, Math.min(4, Math.floor((h - (deitado ? 84 : 232) - (deitado ? 112 : 150)) / 60))); };
+    // a peça que acabou sai deslizando para cima, as outras sobem e a nova entra embaixo
+    function trocar(h, fila) {
+      const nome = b => b.dataset.t + ',' + b.dataset.m, velhas = new Map(); if (!parado) for (const b of coluna.children) if (b.dataset.t && !b.classList.contains('indo')) velhas.set(nome(b), [b, b.offsetTop]);
+      coluna.innerHTML = h; if (!velhas.size) return;
+      for (const b of [...coluna.children]) {
+        const v = velhas.get(nome(b)); velhas.delete(nome(b)); if (!v) { b.animate([{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], ANDA); continue; }
+        b.querySelector('img').replaceWith(v[0].querySelector('img')); if (v[1] !== b.offsetTop) b.animate([{ transform: `translateY(${v[1] - b.offsetTop}px)` }, { transform: 'none' }], ANDA); // a mesma figura, já pronta, não pisca
+      }
+      for (const [n, [b, y]] of velhas) {
+        if (fila.some(p => p.t + ',' + p.m === n)) continue; // só não coube na coluna
+        b.classList.add('indo'); b.style.top = y + 'px'; b.disabled = true; b.setAttribute('aria-hidden', 'true'); coluna.append(b);
+        b.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-46px)', opacity: 0 }], ANDA).onfinish = () => b.remove();
+      }
     }
-    coluna.onclick = e => { const b = e.target.closest('button'); if (!b) return; const { t, m } = b.dataset; if (MODO && MODO.fila().length) MODO.pegar(t, +m); else L.escolher(t, +m); };
+    function proximas() {
+      const fila = MODO ? MODO.fila() : [], e = J.estado(), pronta = !!MODO && MODO.pronta(), mao = e.escolhida && e.escolhida + L.jeito(e), ps = pronta ? [] : (fila.length ? fila : L.ultimas()).slice(0, cabem());
+      // obra completa: não há próxima peça, então no lugar da coluna fica só a entrada da estante
+      const h = pronta ? (e.escolhida || e.tirando ? '' : '<button type="button" class="bl todas" data-abrir="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18M3 20h18M5 11V5h5v6M14 11V7.5h5V11M6 20v-5h4v5M14 20l2.5-5 2.5 5"/></svg><span>Peças</span></button>') : ps.map(p => `<button type="button" class="${p.t + p.m === mao ? 'sim' : ''}${p.da === false ? ' espera' : ''}" data-t="${p.t}" data-m="${p.m}" aria-label="${J.PECAS[p.t]}${p.n ? `, ${p.n === 1 ? 'falta 1' : `faltam ${p.n}`}` : ''}" title="${J.PECAS[p.t]}"><img alt="" src="${L.figura(p.t, p.m)}">${p.n ? `<em>${p.n}</em>` : ''}</button>`).join('');
+      document.body.classList.toggle('completa', pronta); coluna.hidden = !h; const obra = e.escolhida && L.estrutura(e.escolhida); el('material').hidden = !!fila.length || !(obra || e.escolhida && L.estilos(e.escolhida).length > 1); /* com projeto a ponta fica para a Sugestão; material e estilo continuam no pé da estante */ el('material').lastElementChild.textContent = obra ? 'Material' : 'Estilo'; el('sugestao').hidden = !fila.length; if (h !== antes) { antes = h; trocar(h, fila); }
+    }
+    coluna.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.abrir) return mostrar(''); const { t, m } = b.dataset; if (MODO && MODO.fila().length) MODO.pegar(t, +m); else L.escolher(t, +m); };
     el('sugestao').onclick = () => MODO.sugerir();
     addEventListener('resize', () => { proximas(); afasta(); }); J.ouvir(proximas);
     window.Estante.vai = p => { vendo = ''; L.irParaPagina(p); veu.classList.add('aberto'); desenhar(); }; // para os testes chegarem numa aba

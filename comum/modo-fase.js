@@ -24,9 +24,9 @@
     return igual.find(da) || faltam.find(da) || null;
   }
 
-  const CSS = `#cartao{width:min(420px,92vw);padding:18px}#cartao h2{margin-bottom:2px}#cartao>p{margin-bottom:10px;opacity:.9}#cartao canvas{display:block;width:100%;height:auto;max-height:26vh;object-fit:contain;border-radius:14px;background:linear-gradient(#4b3f86,#a8628e)}#cartao [hidden]{display:none}
+  const CSS = `#cartao{width:min(420px,92vw)}#cartao .miolo>p{margin-bottom:10px;opacity:.9}#cartao canvas{display:block;width:100%;height:auto;max-height:26vh;object-fit:contain;border-radius:14px;background:linear-gradient(#4b3f86,#a8628e)}#cartao [hidden]{display:none}
 #cartao .op{display:block;width:100%;min-height:76px;margin-top:10px;padding:10px 16px;border-radius:16px;background:#46397c;text-align:left;line-height:1.25}#cartao .op b{display:block;font-size:20px}#cartao .op small{font-size:15px}#cartao .op.sim{background:var(--lume);color:var(--noite)}`;
-  const HTML = `<dialog id="cartao"><h2></h2><p></p><canvas width="560" height="420" role="img" aria-label="A casa do projeto"></canvas><button type="button" class="op"><b></b><small></small></button><button type="button" class="op"><b></b><small></small></button><button type="button" id="fecharcartao">Fechar</button></dialog>
+  const HTML = `<dialog id="cartao"><h2></h2><p></p><canvas width="560" height="420" role="img" aria-label="A casa do projeto"></canvas><button type="button" class="op"><b></b><small></small></button><button type="button" class="op"><b></b><small></small></button></dialog>
 <dialog id="pronto"><h2>Sua casa ficou pronta!</h2><p></p><button type="button" class="ok" id="passear">Passear pela casa</button><button type="button" id="seguinte">Próxima fase</button><button type="button" id="voltardicas">Seguir as dicas</button><button type="button" id="seguirobra">Continuar construindo</button></dialog>`;
 
   function confete() {
@@ -59,7 +59,7 @@
     }
 
     const api = {
-      pecas: inicio.pecas, pisos: inicio.pisos, tintas: inicio.tintas || {}, terra: inicio.terra, salvar: (pecas, pisos, tintas, terra) => salvar({ pecas, pisos, tintas, terra }), jeito: () => modo === JEITO, obra: () => modo === JEITO ? obra : null, fila: () => [], pegar() {}, sugerir() {}, conferiu() {},
+      pecas: inicio.pecas, pisos: inicio.pisos, tintas: inicio.tintas || {}, terra: inicio.terra, salvar: (pecas, pisos, tintas, terra) => salvar({ pecas, pisos, tintas, terra }), jeito: () => modo === JEITO, obra: () => modo === JEITO ? obra : null, fila: () => [], pronta: () => false, pegar() {}, sugerir() {}, conferiu() {},
       ligar({ J, GAL, refaz, abrirProjeto, seguir, ultima }) {
         const el = id => document.getElementById(id), cartao = el('cartao'), ops = [...cartao.querySelectorAll('.op')], tela = () => ({ pecas: [...J.mapa.values()].map(crua), pisos: J.pisos(), tintas: J.tintas ? J.tintas() : {}, terra: J.terras ? J.terras() : {} }), risco = J._.ajudas[J._.ajudas.length - 1];
         const pecaVez = document.createElement('button'), fim = document.createElement('button'); let estado = null, quis = null, entregar = false, etapa = -1, quadro = false;
@@ -92,7 +92,7 @@
           J.apontar({ ...p, m: p.m || 0 });
           if (!falhou) J.recado(aviso || `${nova ? 'Etapa pronta! ' : ''}${e.nome}: ${J.PECAS[p.t].toLowerCase()}. ${J.toque ? 'Toque em Confirmar.' : 'Clique pra confirmar.'}`);
         }
-        api.fila = () => proximas;
+        api.fila = () => proximas; api.pronta = () => !!estado && estado.pronta && modo !== JEITO;
         api.pegar = (t, m) => {
           const ps = todas().filter(p => mesma(p, { t, m })); if (!ps.length) return; if (!proxima(ps, null, J)) return J.recado(`${J.PECAS[t]} fica pra depois: ${J.motivo(ps[0]) || 'tem outra peça no lugar'}.`);
           if (modo !== DICAS) aplicar(DICAS, { pegar: false }); quis = { t, m }; entrega();
@@ -147,7 +147,7 @@
             { nome: 'Esta aqui', diz: 'As dicas mostram o que falta e o que sobra nela.', sim: true, faz: () => irDicas('tela') },
             { nome: 'A que eu tinha nas dicas', diz: feita() ? 'A casa pronta do projeto.' : 'Continua de onde parou.', faz: () => irDicas('fase') });
         }
-        el('modo').onclick = escolher; el('fecharcartao').onclick = () => cartao.close();
+        el('modo').onclick = escolher;
 
         // ---------- terminei ----------
         fim.onclick = () => {

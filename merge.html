@@ -9,6 +9,7 @@
 <link rel="icon" href="icones/192.png">
 <link rel="stylesheet" href="comum/fonte-averia-serif-libre.css">
 <link rel="stylesheet" href="comum/base.css">
+<link rel="stylesheet" href="comum/janelas.css">
 <style>
 :root{--noite:#2a2350;--lua:#fff0dc;--lume:#ffc46b}
 body{font-family:"Averia Serif Libre",serif;color:var(--lua);background:linear-gradient(#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%);
@@ -36,11 +37,6 @@ body{font-family:"Averia Serif Libre",serif;color:var(--lua);background:linear-g
 #corrente{grid-area:corrente;list-style:none;padding:0;display:flex;justify-content:center;gap:4px}
 #corrente li{flex:0 1 40px;opacity:.55}#corrente li.feita{opacity:1}
 #corrente img{display:block;width:100%;aspect-ratio:1;border-radius:50%;padding:12%}
-dialog{margin:auto;border:0;border-radius:20px;background:var(--noite);color:var(--lua);padding:22px;width:min(400px,92vw);max-height:92vh;overflow:auto;overscroll-behavior:contain;font-size:17px;line-height:1.4}
-dialog::backdrop{background:#1a1538a6}
-dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:10px}
-dialog>button,dialog>a{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:8px;border-radius:14px;background:#46397c}
-dialog>.ok{background:var(--lume);color:var(--noite);font-weight:700}
 #ganhou{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:700;color:#ffe08a}#ganhou .moeda{width:36px;height:36px}
 #loja{width:min(700px,94vw)}
 .cabeca{display:flex;justify-content:space-between;align-items:center;gap:10px}#saldo{display:flex;align-items:center;gap:6px;font-size:21px;font-weight:700;color:#ffe08a}
@@ -80,7 +76,7 @@ dialog>.ok{background:var(--lume);color:var(--noite);font-weight:700}
 <dialog id="loja"><div class="cabeca"><h2>Loja de materiais</h2><span id="saldo"></span></div>
   <p>Comprou, é seu pra sempre na construção livre. Madeira, Pedra, Oriental e Ferro já vêm com você.</p>
   <p id="comprou" role="status"></p><p id="semsalvar" hidden>Este navegador não deixa salvar. As moedas somem quando você fechar a página.</p>
-  <ul id="materiais"></ul><button type="button" class="ok" id="fecharloja">Fechar</button></dialog>
+  <ul id="materiais"></ul></dialog>
 <script src="comum/three.js"></script>
 <script src="comum/pecas.js"></script>
 <script src="comum/mais-pecas.js"></script>
@@ -91,6 +87,7 @@ dialog>.ok{background:var(--lume);color:var(--noite);font-weight:700}
 <script src="comum/estilo.js"></script>
 <script src="comum/som.js"></script>
 <script src="comum/merge.js"></script>
-<script>Merge.ligar();</script>
+<script src="comum/janelas.js"></script>
+<script>Janelas.arrumar(); Merge.ligar();</script>
 </body>
 </html>

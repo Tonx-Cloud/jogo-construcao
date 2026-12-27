@@ -27,6 +27,7 @@
       },
       figura: (t, m) => J.miniatura(t, m), // cada peça é desenhada uma vez por material e fica guardada; a coluna da direita usa esta mesma figura
       material: () => pagina ? '' : Pecas.ACABAMENTOS[J.estado().acabamento].nome,
+      estilo() { const e = J.estado(), v = e.escolhida ? estilos(e.escolhida) : []; return v.length > 1 ? v[jeito(e)].nome : ''; }, // nome do estilo do móvel que está na mão
       materiais() { const e = J.estado(), t = e.escolhida && estrutura(e.escolhida) ? e.escolhida : 'parede'; return Pecas.ACABAMENTOS.map((a, m) => ({ t, m, nome: a.nome, sim: m === e.acabamento, falta: !FASE && !Carteira.tem(m) })); }, // na fase o material é emprestado
       modelos() { const e = J.estado(), t = e.escolhida; return estilos(t).map((v, m) => ({ t, m, nome: v.nome, sim: m === jeito(e) })); }, // o mesmo móvel em cada estilo
       botoes: () => acoes.map((a, n) => ({ n, nome: a.nome(PAGINAS[pagina][0]) })).filter(b => b.nome),
