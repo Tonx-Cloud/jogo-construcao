@@ -2,9 +2,22 @@
 dialog{margin:auto;border:0;border-radius:20px;background:var(--noite);color:var(--lua);padding:0;width:min(400px,92vw);max-height:90vh;max-height:90dvh;overflow:hidden;font-size:17px;line-height:1.4}
 dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:#1a1538a6}
-.jtopo{flex:none;display:flex;align-items:center;min-height:60px;padding:8px 64px 8px 20px;border-bottom:1px solid #fff0dc26}.jtopo h2{min-width:0;font-size:22px;line-height:1.15;overflow-wrap:anywhere}.jtopo .cabeca{flex:1}
-.xis{position:absolute;top:8px;right:8px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#46397c}
+.jtopo{flex:none;display:flex;align-items:center;min-height:60px;padding:8px 68px 8px 20px;border-bottom:1px solid #fff0dc26}.jtopo h2{min-width:0;font-size:22px;line-height:1.15;overflow-wrap:anywhere}.jtopo .cabeca{flex:1}
+.xis{position:absolute;top:6px;right:8px;width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:#46397c}
 .miolo{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 20px 20px}
 .miolo>p{margin-bottom:12px}
 .miolo>:is(button,a){display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:8px;border-radius:14px;background:#46397c}.miolo>[hidden]{display:none}
 .miolo>.ok{background:var(--lume);color:var(--noite);font-weight:700}.miolo>.perigo{background:#8f2340;font-weight:700}
+.jpe{flex:none;display:flex;border-top:1px solid #fff0dc26;padding:4px 8px calc(6px + var(--sb))}.jpe button{flex:1;min-height:50px;font-size:15px}
+.passos{list-style:none;padding:0;margin-bottom:12px}.passos li{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #fff0dc26}.passos li:first-child{border-top:0}.passos img{flex:none;width:64px;height:64px;object-fit:contain}.passos b{display:block;font-size:18px;line-height:1.2}.passos small{font-size:14px;opacity:.85}
+/* tela inicial: a cena fica atrás, inteira; a folha embaixo em pé, à direita deitado e no computador */
+#inicio{display:none;position:fixed;inset:0;z-index:4}body.inicio #inicio{display:block}body.inicio :is(.placa,.lado,.base,#fps){display:none}body.inicio #semsalvar{z-index:6}
+#inicio h1{position:absolute;left:0;right:0;top:calc(9vh + var(--st));text-align:center;font-size:min(62px,15.5vw);line-height:1;color:var(--lua);transition:color .3s}#inicio.dia h1{color:var(--noite)}
+#inicio h1 i{display:inline-block;font-style:normal;transform-origin:50% 100%;animation:pousa .5s calc(var(--n)*60ms) both}@keyframes pousa{0%{transform:translateY(-34vh);opacity:0}62%{transform:none;opacity:1}76%{transform:scale(1.12,.8)}90%{transform:scale(.97,1.06)}100%{transform:none}}
+#folhainicio{position:absolute;left:0;right:0;bottom:0;max-height:62dvh;overflow-y:auto;padding:18px 20px calc(8px + var(--sb));border-radius:24px 24px 0 0;background:var(--noite);color:var(--lua);visibility:hidden}#inicio.pronto #folhainicio{visibility:visible;animation:sobe .3s ease-out}
+#jogar{display:block;width:100%;min-height:64px;padding:8px 20px;border-radius:18px;background:var(--lume);color:var(--noite);text-align:left}#jogar b{display:block;font-size:23px;line-height:1.15}#jogar small{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#jogar small:empty{display:none}
+.linha-menu{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;font-size:18px;text-align:left;border-top:1px solid #fff0dc26}#jogar+.linha-menu,#jogar+[hidden]+[hidden]+.linha-menu{border-top:0;margin-top:6px}.linha-menu[hidden]{display:none}.linha-menu span{flex:1}.linha-menu em{font-style:normal;font-size:15px;opacity:.85}
+.quietos{display:flex;justify-content:space-between;border-top:1px solid #fff0dc26}.quietos button{min-height:48px;padding:0 4px;font-size:15px;white-space:nowrap}
+.nova:after{content:"";display:inline-block;width:9px;height:9px;margin-left:5px;border-radius:50%;background:#ff9d3c;vertical-align:super}
+@media(min-width:700px),(max-height:499px){#folhainicio{left:auto;right:calc(16px + var(--sd));bottom:calc(16px + var(--sb));width:min(380px,46vw);max-height:calc(100dvh - 32px);border-radius:24px;padding-bottom:8px}#inicio h1{right:calc(min(380px,46vw) + 16px);font-size:min(72px,8vw)}}
+@media(prefers-reduced-motion:reduce){#inicio h1 i,#inicio.pronto #folhainicio{animation:none}}

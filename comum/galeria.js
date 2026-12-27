@@ -66,11 +66,11 @@
 dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:block;width:100%;min-height:48px;margin-top:4px;padding:6px 14px;border-radius:12px;border:2px solid #6b5fa3;background:#1f1942;color:inherit;font:inherit}.miolo>.ruim{background:#8e1f3c;color:#fff;border-radius:12px;padding:9px 14px}.miolo>.ruim[hidden]{display:none}
 #nova{width:min(560px,94vw)}#pergunta .perigo{background:#a3264a;color:#fff;font-weight:700}#gravado video{display:block;width:100%;max-height:50vh;border-radius:12px;background:#1f1942}#gravado a{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:8px;border-radius:14px;background:var(--lume);color:var(--noite);font-weight:700}
 #semsalvar{position:fixed;left:50%;transform:translateX(-50%);top:calc(122px + env(safe-area-inset-top));width:min(420px,92vw);min-height:48px;padding:9px 16px;border-radius:12px;background:#8e1f3c;color:#fff;font-size:15.5px;line-height:1.25}#semsalvar[hidden]{display:none}`;
-  const HTML = `<dialog id="obras"><h2>Minhas construções</h2><p class="ruim" hidden></p><button type="button" class="ok" id="obranova">Nova construção</button><p id="semobras" style="margin:14px 0 4px">Quando você construir alguma coisa, ela aparece aqui.</p><h3 id="tlivres">Construção livre</h3><div class="obras" id="livres"></div><h3 id="tfases">Fases concluídas</h3><div class="obras" id="prontas"></div><button type="button" id="fecharobras">Fechar</button></dialog>
+  const HTML = `<dialog id="obras"><h2>Minhas construções</h2><p class="ruim" hidden></p><button type="button" class="ok" id="obranova">Nova construção</button><p id="semobras" style="margin:14px 0 4px">Quando você construir alguma coisa, ela aparece aqui.</p><h3 id="tlivres">Construção livre</h3><div class="obras" id="livres"></div><h3 id="tfases">Fases concluídas</h3><div class="obras" id="prontas"></div></dialog>
 <dialog id="nova"><h2>Nova construção</h2><p class="ruim" hidden></p><label class="campo">Nome<input id="nomenova" maxlength="40" autocomplete="off" enterkeyhint="done"></label><p style="margin:0">Paisagem</p><div id="paisagens"></div><button type="button" class="ok" id="criar">Criar</button><button type="button" id="fecharnova">Cancelar</button></dialog>
 <dialog id="pergunta"><h2></h2><p></p><label class="campo">Nome<input maxlength="40" autocomplete="off" enterkeyhint="done"></label><button type="button" class="ok" id="sim"></button><button type="button" id="nao">Cancelar</button></dialog>
 <dialog id="filme"><h2></h2><p></p><button type="button" class="ok" id="editar">Continuar construindo</button><button type="button" id="gravar">Salvar ou compartilhar o vídeo</button><button type="button" id="denovo">Ver de novo</button><button type="button" id="outrofilme"></button></dialog>
-<dialog id="gravado"><h2>Vídeo pronto</h2><video controls playsinline></video><a>Salvar vídeo</a><button type="button" id="mandar" hidden>Compartilhar</button><button type="button" id="fechargravado">Fechar</button></dialog>
+<dialog id="gravado"><h2>Vídeo pronto</h2><video controls playsinline></video><a>Salvar vídeo</a><button type="button" id="mandar" hidden>Compartilhar</button></dialog>
 <button type="button" id="semsalvar" role="alert" hidden></button>`;
   const MOTIVO = { cheio: 'Não deu pra salvar: o espaço deste navegador acabou. Apague uma construção que você não quer mais.', bloqueado: 'Este navegador não está deixando salvar. Se for uma aba anônima, abra o jogo numa aba normal.' };
   const icone = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, VIDEO = icone('M4 6.5h11v11H4zM15 11l5.5-3.5v9L15 13'), MAIS = icone('M5.5 12h.01M12 12h.01M18.5 12h.01');
@@ -118,7 +118,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
       let pode = false; try { pode = J.toque && navigator.canShare && navigator.canShare({ files: [arq] }); } catch {} el('mandar').hidden = !pode; el('mandar').onclick = () => navigator.share({ files: [arq], title: nomeAtual() }).catch(() => {}); abre(d);
     }
     el('gravado').addEventListener('close', () => { const v = el('gravado').querySelector('video'); v.pause(); v.removeAttribute('src'); v.load(); setTimeout(() => URL.revokeObjectURL(endereco), 60000); }); // o download pode ainda estar lendo o arquivo
-    el('fechargravado').onclick = () => el('gravado').close(); el('editar').onclick = () => el('filme').close(); el('denovo').onclick = () => assistir(false, filme); el('gravar').onclick = () => assistir(true, filme); el('outrofilme').onclick = () => assistir(false, filme === 'obra' ? 'passeio' : 'obra');
+    el('editar').onclick = () => el('filme').close(); el('denovo').onclick = () => assistir(false, filme); el('gravar').onclick = () => assistir(true, filme); el('outrofilme').onclick = () => assistir(false, filme === 'obra' ? 'passeio' : 'obra');
 
     // ---------- pergunta (nome ou confirmação) ----------
     let responde = null;
@@ -131,6 +131,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
     el('pergunta').querySelector('input').onkeydown = e => { if (e.key === 'Enter') el('sim').click(); };
 
     // ---------- galeria ----------
+    const continuar = () => { el('obras').close(); Inicio.entrar(); };
     const ir = q => { fotografar(); location.search = q; };
     function cartao({ nome, detalhe, fundo, aberta, video, opcoes, abrir }) {
       const d = document.createElement('article'); d.className = 'obra' + (aberta ? ' aberta' : '');
@@ -145,7 +146,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
       el('livres').replaceChildren(...todas.map(o => {
         const aberta = o.id === daVez()?.id, viva = aberta ? daVez() : o, foto = pega(CAPA + o.id);
         return cartao({ nome: o.nome, detalhe: `${mapaDe(o.mapa)?.nome || 'Fim de tarde'}, ${quantas(o.pecas.length)}${dia(o.mudou)}`, fundo: foto ? `url(${foto})` : paisagem(o.mapa), aberta,
-          abrir: () => aberta ? el('obras').close() : ir(`?livre&obra=${o.id}`), video: o.pecas.length ? qual => aberta ? assistir(false, qual) : ir(`?livre&obra=${o.id}&video${qual === 'obra' ? '=obra' : ''}`) : null,
+          abrir: () => aberta ? continuar() : ir(`?livre&obra=${o.id}`), video: o.pecas.length ? qual => aberta ? (Inicio.entrar(true), assistir(false, qual)) : ir(`?livre&obra=${o.id}&video${qual === 'obra' ? '=obra' : ''}`) : null,
           opcoes: {
             async renomear() { const n = await perguntar({ titulo: 'Renomear', campo: o.nome, sim: 'Salvar nome' }); if (typeof n !== 'string') return; viva.nome = n; salvar(viva, aberta ? pecasDe() : undefined); titulo(); listar(); },
             duplicar() { const c = { ...viva, id: idNovo(), nome: `${o.nome.slice(0, 32)} (cópia)`, criada: 0, pecas: aberta ? pecasDe() : viva.pecas, pisos: aberta ? J.pisos() : viva.pisos, tintas: aberta ? J.tintas() : viva.tintas }; if (salvar(c)) for (const [k, v] of [[CAPA, foto], [ORDEM, pega(ORDEM + o.id)]]) if (v) { try { localStorage.setItem(k + c.id, v); } catch {} } listar(); },
@@ -155,12 +156,11 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
       el('semobras').hidden = todas.length + f.length > 0; el('tlivres').hidden = !todas.length; el('tfases').hidden = !f.length;
       el('prontas').replaceChildren(...f.map(n => {
         const F = Fases.FASES[n - 1], foto = pega(CAPA + 'fase-' + n), aberta = n === fase && !daVez(), ps = json(`${RAIZ}fase:${n}`)?.length || 0;
-        return cartao({ nome: `${n}. ${F.nome}`, detalhe: `${F.mapa.nome}, ${quantas(ps)}`, fundo: foto ? `url(${foto})` : `url(mapas/${n}.jpg),linear-gradient(${F.mapa.ceu})`, aberta, abrir: () => aberta ? el('obras').close() : ir(`?fase=${n}&modo=projeto`), video: ps ? qual => aberta ? assistir(false, qual) : ir(`?fase=${n}&modo=projeto&video${qual === 'obra' ? '=obra' : ''}`) : null });
+        return cartao({ nome: `${n}. ${F.nome}`, detalhe: `${F.mapa.nome}, ${quantas(ps)}`, fundo: foto ? `url(${foto})` : `url(mapas/${n}.jpg),linear-gradient(${F.mapa.ceu})`, aberta, abrir: () => aberta ? continuar() : ir(`?fase=${n}&modo=projeto`), video: ps ? qual => aberta ? (Inicio.entrar(true), assistir(false, qual)) : ir(`?fase=${n}&modo=projeto&video${qual === 'obra' ? '=obra' : ''}`) : null });
       }));
     }
     const pecasDe = () => [...J.mapa.values()].map(p => [p.t, p.i, p.k, p.l, p.r, p.m || 0]);
     function mostrar() { J.cancelar(); fotografar(); document.querySelectorAll('dialog[open]').forEach(d => d.close()); listar(); abre(el('obras')); Janelas.aoTopo(el('obras')); }
-    el('fecharobras').onclick = () => el('obras').close();
 
     // ---------- nova ----------
     let escolhido = '', digitou = false;
