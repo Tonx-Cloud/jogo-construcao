@@ -24,7 +24,24 @@
     o.connect(f).connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.18);
   }
 
-  Pecas.cachorro = function (cena, { est, material, tem, cam, obstaculos, fixos: lista, parado }) {
+  // por onde dá para andar: grama livre, dentro da área, sem nada construído
+  Pecas.caminhos = function (tem, obstaculos, lista) {
+    const P = Pecas.PAISAGEM, fixos = new Set((lista || [...obstaculos, ...P.arvores, ...P.moitas, ...P.pedras]).map(([x, z]) => `${Math.floor(x / S)},${Math.floor(z / S)}`));
+    const livre = (i, k) => i >= MIN && i <= MAX && k >= MIN && k <= MAX && !fixos.has(`${i},${k}`) && !tem(`c,${i},${k},0`) && !tem(`m,${i},${k},-1`);
+    const celula = v => [Math.floor(v.x / S), Math.floor(v.z / S)];
+    function alcance(pos) { // todas as casas aonde se chega a partir daqui
+      const [i0, k0] = celula(pos), veio = new Map([[`${i0},${k0}`, null]]), fila = [[i0, k0, 0]], out = [];
+      while (fila.length) {
+        const [i, k, d] = fila.shift(); if (livre(i, k)) out.push([i, k, d]);
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = `${i + a},${k + b}`; if (!veio.has(c) && livre(i + a, k + b)) { veio.set(c, [i, k]); fila.push([i + a, k + b, d + 1]); } }
+      }
+      return { out, veio };
+    }
+    function rota(veio, destino) { const r = []; for (let c = destino; c; c = veio.get(`${c[0]},${c[1]}`)) r.unshift(new T.Vector3((c[0] + 0.5) * S, 0, (c[1] + 0.5) * S)); r.shift(); return r; }
+    return { livre, celula, alcance, rota };
+  };
+
+  Pecas.cachorro = function (cena, { est, material, cam, caminhos, dono, parado }) {
     const parte = (pai, pos, fn) => {
       const o = new Obra({ ...est, contorno: null }); fn(o); const g = new T.Group(); g.position.set(...pos);
       const m = o.geos(); if (m.corpo) { const q = new T.Mesh(m.corpo, material); g.add(q); } pai.add(g); return g;
@@ -45,30 +62,21 @@
     const balao = desenho('Au!', '#2a2350', '#fff0dc'), amor = desenho('♥', '#ff6f8a'); cena.add(balao, amor);
 
     // ---------- por onde dá para andar ----------
-    const P = Pecas.PAISAGEM, fixos = new Set((lista || [...obstaculos, ...P.arvores, ...P.moitas, ...P.pedras]).map(([x, z]) => `${Math.floor(x / S)},${Math.floor(z / S)}`));
-    const livre = (i, k) => i >= MIN && i <= MAX && k >= MIN && k <= MAX && !fixos.has(`${i},${k}`) && !tem(`c,${i},${k},0`) && !tem(`m,${i},${k},-1`);
-    const celula = v => [Math.floor(v.x / S), Math.floor(v.z / S)];
-    function alcance() { // todas as casas aonde ele chega a partir daqui
-      const [i0, k0] = celula(raiz.position), veio = new Map([[`${i0},${k0}`, null]]), fila = [[i0, k0, 0]], out = [];
-      while (fila.length) {
-        const [i, k, d] = fila.shift(); if (livre(i, k)) out.push([i, k, d]);
-        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = `${i + a},${k + b}`; if (!veio.has(c) && livre(i + a, k + b)) { veio.set(c, [i, k]); fila.push([i + a, k + b, d + 1]); } }
-      }
-      return { out, veio };
-    }
+    const { livre, celula } = caminhos, alcance = () => caminhos.alcance(raiz.position);
     let rota = [], correndo = false, foco = null, focoAte = 0, proximaIda = 0, proximaGraca = 6, ultimaAcao = 0, latidos = [], pulo = -9, giraAte = 0, amorEm = -9, balaoEm = -9, olhaCam = 0, agora = 0, sent = 1, deit = 0, passo = 0;
     raiz.position.set(3, 0, 9); raiz.rotation.y = 2.6;
     function ir(alvo, correr, longe) { // procura um lugar com boa vista: nem em cima da obra nem longe demais
       const { out, veio } = alcance(); let melhor = null, nota = 1e9;
       const vc = new T.Vector3().subVectors(cam.position, alvo).setY(0).normalize();
+      const [di, dk] = dono.celula();
       for (const [i, k, d] of out) {
+        if (i === di && k === dk) continue;
         const x = (i + 0.5) * S, z = (k + 0.5) * S, dx = x - alvo.x, dz = z - alvo.z, dist = Math.hypot(dx, dz) || 0.01;
         const n = Math.abs(dist - longe) + d * 0.12 - (dx * vc.x + dz * vc.z) / dist * 1.6 + Math.random() * 0.8; // prefere o lado da câmera
         if (n < nota) { nota = n; melhor = [i, k]; }
       }
       if (!melhor) return;
-      rota = []; for (let c = melhor; c; c = veio.get(`${c[0]},${c[1]}`)) rota.unshift(new T.Vector3((c[0] + 0.5) * S, 0, (c[1] + 0.5) * S));
-      rota.shift(); correndo = correr; proximaIda = agora + 3.5;
+      rota = caminhos.rota(veio, melhor); correndo = correr; proximaIda = agora + 3.5;
     }
     const latir = n => { for (let j = 0; j < n; j++) latidos.push(agora + 0.35 + j * 0.34); olhaCam = agora + 1.6 + n * 0.34; };
     const olho = new T.Vector3(), dir = new T.Vector3();
@@ -88,10 +96,10 @@
         const atento = foco && t < focoAte, chao = Math.hypot((foco?.x ?? 0) - raiz.position.x, (foco?.z ?? 0) - raiz.position.z), aqui = livre(...celula(raiz.position));
         if (!parado) {
           if (!rota.length && !aqui) ir(foco || raiz.position, true, 4);
-          else if (atento && t > proximaIda && !rota.length && (chao < 2.4 || chao > 7)) ir(foco, true, 4.2);
+          else if (atento && t > proximaIda && !rota.length && (chao < 2.4 || dono.onde().distanceTo(raiz.position) > 4.6)) ir(dono.onde(), true, 2.4);
           else if (!atento && !rota.length && t > proximaGraca && t - ultimaAcao < 50) {
             proximaGraca = t + 7 + Math.random() * 6; const s = Math.random();
-            if (s < 0.5) latir(1 + Math.round(Math.random())); else if (s < 0.7) giraAte = t + 1.5; else ir(new T.Vector3(4, 0, 4), false, 6 + Math.random() * 2);
+            if (s < 0.5) latir(1 + Math.round(Math.random())); else if (s < 0.7) giraAte = t + 1.5; else ir(dono.onde(), false, 2.2 + Math.random() * 2.5);
           }
         }
         // andar

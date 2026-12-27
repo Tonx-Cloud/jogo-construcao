@@ -185,7 +185,7 @@
 
     const mapa = new Map(); // chave -> peça
     const casa = new T.Group(); cena.add(casa);
-    const historico = [];
+    const historico = [], saindo = [];
     let telhadoVisivel = true, versao = 0;
     const tem = c => mapa.get(c);
     const ehTelhado = t => ehCobertura(t) || t === 'empena' || t === 'chamine';
@@ -346,7 +346,8 @@
         if (!escolhida || !prev || !prev.ok) return avisar({ tremer: true });
         const p = { t: prev.t, i: prev.i, k: prev.k, l: prev.l, r: prev.r, m: prev.m }, antiga = tem(chave(p));
         if (antiga) { p.r = antiga.r; excluir(antiga); }
-        incluir(p, true); historico.push({ pos: p, antiga }); api.cao.colocou(alvo(p)); const salvou = guardar();
+        const voo = semMovimento ? null : api.mestre.soltar();
+        incluir(p, true); if (voo) p.voo = voo; historico.push({ pos: p, antiga }); api.cao.colocou(alvo(p)); const salvou = guardar();
         procurar(!temPonteiro); mostrar(); avisar(salvou ? {} : { erro: 'Peça colocada, mas este navegador não deixou salvar.' });
       },
       modoTirar() { const v = !tirando; escolhida = null; prev = null; tirando = v; marcar(null); mostrar(); avisar(); },
@@ -354,7 +355,7 @@
         if (!marcada) return avisar({ tremer: true });
         const soltas = soltasSem(marcada);
         if (soltas.length) return avisar({ tremer: true, erro: `Tem peça apoiada aqui (${PECAS[soltas[0].t].toLowerCase()}). Tire essa primeiro.` });
-        const p = marcada; api.cao.tirou(alvo(p)); excluir(p); historico.push({ tirou: p }); guardar(); marcar(null); avisar();
+        const p = marcada; api.cao.tirou(alvo(p)); api.mestre.tirou(alvo(p)); excluir(p); if (!semMovimento) { p.obj.visible = true; casa.add(p.obj); saindo.push([p.obj, performance.now()]); } historico.push({ tirou: p }); guardar(); marcar(null); avisar();
       },
       desfazer() {
         const h = historico.pop(); if (!h) return;
@@ -490,7 +491,7 @@
       } else if (escolhida) {
         procurar(); mostrar(); avisar();
         if (mouse) api.colocar();
-      } else { ray.setFromCamera(ponteiro, cam); if (ray.intersectObject(cao.grupo, true).length) cao.carinho(); }
+      } else { ray.setFromCamera(ponteiro, cam); if (ray.intersectObject(cao.grupo, true).length) cao.carinho(); else if (ray.intersectObject(mestre.grupo, true).length) mestre.acenar(); }
     });
     addEventListener('keydown', e => {
       if (e.key === 'r' || e.key === 'R') { if (!e.ctrlKey) api.girar(); }
@@ -500,7 +501,10 @@
     });
 
     // ---------- mascote ----------
-    const cao = api.cao = Pecas.cachorro(cena, { est, material, tem, cam, obstaculos, fixos: est.fixos, parado: semMovimento });
+    const caminhos = Pecas.caminhos(tem, obstaculos, est.fixos);
+    const mestre = api.mestre = Pecas.marceneiro(cena, { est, material, cam, caminhos, parado: semMovimento });
+    const cao = api.cao = Pecas.cachorro(cena, { est, material, cam, caminhos, dono: mestre, parado: semMovimento });
+    const naMao = () => escolhida && prev ? { chave: escolhida + prev.m, montar: () => { const g = montar(geosDe(prev.t, prev.m)); g.traverse(o => { o.castShadow = false; }); return g; }, lugar: lugar(prev), giro: prev.r * Math.PI / 2, centro: alvo(prev) } : null;
 
     // ---------- quadro a quadro ----------
     const anima = est.animar && est.animar(cena, casa);
@@ -510,7 +514,20 @@
         if (tirando) { const p = pecaNoPonteiro(); if (p !== marcada) { marcar(p); avisar(); } }
         else if (escolhida) { const a = prev && chave(prev) + prev.r + prev.ok; procurar(); mostrar(); if (a !== (prev && chave(prev) + prev.r + prev.ok)) avisar(); }
       }
-      for (const p of mapa.values()) if (p.nasceu) {
+      for (const s of [...saindo]) { // a peça tirada sobe e some
+        const x = Math.min(1, (agora - s[1]) / 380); s[0].position.y += 0.03 + x * 0.05; s[0].scale.setScalar(Math.max(0.01, 1 - x * x)); mudouSombra();
+        if (x === 1) { casa.remove(s[0]); saindo.splice(saindo.indexOf(s), 1); }
+      }
+      for (const p of mapa.values()) if (p.nasceu && p.voo) { // desce da mão do marceneiro até o encaixe
+        const x = Math.max(0, Math.min(1, (agora - p.nasceu) / 300)), q = x * x * (3 - 2 * x), fim = p.r * Math.PI / 2, volta = Math.atan2(Math.sin(p.voo.giro - fim), Math.cos(p.voo.giro - fim));
+        p.obj.position.lerpVectors(p.voo.pos, lugar(p), q); p.obj.rotation.y = fim + volta * (1 - q);
+        if (x === 1) { p.voo = null; p.nasceu = agora; p.pouso = true; }
+        mudouSombra();
+      } else if (p.nasceu && p.pouso) { // assenta com um amassadinho
+        const x = Math.min(1, (agora - p.nasceu) / 220), a = Math.sin(x * Math.PI) * 0.09; p.obj.scale.set(1 + a, 1 - a, 1 + a);
+        if (x === 1) { p.obj.scale.setScalar(1); p.nasceu = 0; p.pouso = false; }
+        mudouSombra();
+      } else if (p.nasceu) {
         const x = Math.min(1, (agora - p.nasceu) / 320), q = 1 - Math.pow(1 - x, 3), pulo = Math.sin(x * Math.PI) * 0.14;
         p.obj.scale.set(q * (1 + pulo) + (1 - q) * 0.6, q * (1 - pulo) + (1 - q) * 0.3, q * (1 + pulo) + (1 - q) * 0.6);
         if (x === 1) { p.obj.scale.setScalar(1); p.nasceu = 0; }
@@ -518,6 +535,7 @@
       }
       if (fantasma.visible && !semMovimento) matFantasma.opacity = 0.66 + Math.sin(agora / 260) * 0.08;
       if (anima) anima(semMovimento ? 0 : agora / 1000, cam);
+      mestre.quadro(agora / 1000, naMao(), marcada ? alvo(marcada) : null);
       cao.quadro(agora / 1000, escolhida && prev ? alvo(prev) : null);
       controles.update(); rend.render(cena, cam);
       if (api.aoVirar) api.aoVirar();
