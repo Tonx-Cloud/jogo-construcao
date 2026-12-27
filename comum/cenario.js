@@ -281,7 +281,7 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
     }
     if (W.vila) { plantar('casinha', false, W.vila.map(([x, z, giro, s, c]) => [x, z, altura(x, z) - 0.1, s, giro, c]), false).userData.fixo = true; for (const v of W.vila) mancha(v[0], v[1], 3.4 * v[3], W.sombra || '#3a4a6a', 0.3); }
     const mapa = new T.CanvasTexture(tela); mapa.colorSpace = T.SRGBColorSpace; mapa.flipY = false; mapa.anisotropy = 4;
-    const chao = new T.Mesh(gc, material({ nome: 'chao', chao: { mapa, grao: grao() } })); chao.receiveShadow = true; chao.frustumCulled = false; por(chao);
+    const chao = new T.Mesh(gc, material({ nome: 'chao', chao: { mapa, grao: grao() } })); chao.receiveShadow = true; chao.frustumCulled = false; chao.name = 'chao'; chao.renderOrder = 10; por(chao); // pinta depois da casa, das plantas e da água: o que está coberto nem é calculado
 
     marca('plantas');
     // ---------- marcos: moinho, farol, igreja, balão... tudo numa malha só ----------
@@ -313,7 +313,7 @@ outgoingLight += uBrilho * ris * uForca * (.34 + 1.1 * pow(max(meio.y, 0.), 40.)
 outgoingLight = mix(outgoingLight, vNv.rgb, vNv.a);
 #include <opaque_fragment>`);
       };
-      const o = new T.Mesh(T.mergeGeometries(gsA), mt); o.frustumCulled = false; por(o);
+      const o = new T.Mesh(T.mergeGeometries(gsA), mt); o.frustumCulled = false; o.name = 'agua'; o.renderOrder = 5; por(o);
     }
 
     marca('agua');
@@ -332,13 +332,13 @@ outgoingLight = mix(outgoingLight, vNv.rgb, vNv.a);
     U.uNev.value.copy(W.bruma ? cor(W.bruma) : doCeu(0.86)); U.uNevS.value.copy(W.brumaSol ? cor(W.brumaSol) : doCeu(1)); U.uNevP.value.set(...(W.neblina || [26, 95, 34])); U.uSol.value.copy(sol); { const l = (m.sol && m.sol[2]) || est.sol.de || [-10, 13, 9]; U.uLuz.value.set(l[0], Math.hypot(l[0], l[2]) * 0.45, l[2]).normalize(); U.uFace.value = W.face ?? ((W.picos || []).some(p => !p.liso && !p.ilha) ? 1 : 0.45); }
     const tc = new T.CanvasTexture(faixaCeu); tc.colorSpace = T.SRGBColorSpace; tc.generateMipmaps = false; tc.minFilter = T.LinearFilter;
     const FIM = 'vec3 dv = mat3(viewMatrix) * position; gl_Position = projectionMatrix * vec4(dv * 50., 1.); gl_Position.z = gl_Position.w * .99999;';
-    const ceu = new T.Mesh(new T.SphereGeometry(1, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: { uCeu: { value: tc }, uNev: U.uNev, uNevS: U.uNevS, uSol: U.uSol, uAstro: { value: cor(W.astro ? W.astro.cor : '#fff4d8') }, uTam: { value: W.astro ? Math.cos(W.astro.tam * Math.PI / 180) : 2 }, uHalo: { value: W.astro ? W.astro.halo ?? 0.55 : 0.4 } },
+    const ceu = new T.Mesh(new T.SphereGeometry(1, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: true, uniforms: { uCeu: { value: tc }, uNev: U.uNev, uNevS: U.uNevS, uSol: U.uSol, uAstro: { value: cor(W.astro ? W.astro.cor : '#fff4d8') }, uTam: { value: W.astro ? Math.cos(W.astro.tam * Math.PI / 180) : 2 }, uHalo: { value: W.astro ? W.astro.halo ?? 0.55 : 0.4 } },
       vertexShader: `varying vec3 vD; void main() { vD = position; ${FIM} }`,
       fragmentShader: `uniform sampler2D uCeu; uniform vec3 uNev, uNevS, uSol, uAstro; uniform float uTam, uHalo; varying vec3 vD;
 void main() { vec3 d = normalize(vD); float h = max(d.y, 0.), s = pow(max(0., dot(normalize(d.xz + 1e-5), normalize(uSol.xz))), 5.), a = max(0., dot(d, uSol));
   vec3 c = texture2D(uCeu, vec2(.5, pow(clamp(h / .8, 0., 1.), .62))).rgb, n = mix(uNev, uNevS, s * .75); c = mix(n, c, smoothstep(0., .13, d.y));
   c += uAstro * (pow(a, 90.) * .55 + pow(a, 9.) * .22) * uHalo * smoothstep(-.06, .05, d.y); c = mix(c, uAstro, smoothstep(uTam - .0005, uTam + .0004, a) * smoothstep(-.02, .0, d.y));
-  gl_FragColor = vec4(c, 1.);\n#include <colorspace_fragment>\n}` })); ceu.renderOrder = -20; ceu.frustumCulled = false; por(ceu);
+  gl_FragColor = vec4(c, 1.);\n#include <colorspace_fragment>\n}` })); ceu.name = 'ceu'; ceu.renderOrder = 20; /* por último entre os opacos, só onde sobrou céu */ ceu.frustumCulled = false; por(ceu);
     if (W.estrelas) {
       const p = [], c = []; for (let j = 0; j < W.estrelas * q; j++) { const via = W.via && j % 2, h = via ? 0.05 + acaso(j, 1) * 0.9 : Math.pow(acaso(j, 1), 0.8) * 0.96 + 0.03, a = via ? 3.9 + h * 0.9 + (acaso(j, 2) + acaso(j, 8) - 1) * 0.32 : acaso(j, 2) * TAU, r = Math.sqrt(1 - Math.min(0.99, h * h)); p.push(Math.cos(a) * r, h, Math.sin(a) * r); tmp.set(['#ffffff', '#ffe6bc', '#c4d8ff'][j % 3]).multiplyScalar(0.45 + acaso(j, 9) * 0.6); c.push(tmp.r, tmp.g, tmp.b); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
