@@ -46,7 +46,7 @@
     });
     // ---------- coluna das próximas ----------
     let antes = ''; const parado = matchMedia('(prefers-reduced-motion: reduce)').matches, ANDA = { duration: 260, easing: 'ease-out' };
-    const cabem = () => { const h = innerHeight, deitado = h < 500; return Math.max(1, Math.min(4, Math.floor((h - (deitado ? 84 : 232) - (deitado ? 112 : 150)) / 60))); };
+    const cabem = () => { const h = innerHeight, deitado = h < 500; return Math.max(1, Math.min(4, Math.floor((h - (deitado ? 84 : 244) - (deitado ? 112 : 150)) / 62))); };
     // a peça que acabou sai deslizando para cima, as outras sobem e a nova entra embaixo
     function trocar(h, fila) {
       const nome = b => b.dataset.t + ',' + b.dataset.m, velhas = new Map(); if (!parado) for (const b of coluna.children) if (b.dataset.t && !b.classList.contains('indo')) velhas.set(nome(b), [b, b.offsetTop]);

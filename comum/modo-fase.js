@@ -27,7 +27,7 @@
   const CSS = `#cartao{width:min(420px,92vw)}#cartao .miolo>p{margin-bottom:10px;opacity:.9}#cartao canvas{display:block;width:100%;height:auto;max-height:26vh;object-fit:contain;border-radius:14px;background:linear-gradient(#4b3f86,#a8628e)}#cartao [hidden]{display:none}
 #cartao .op{display:block;width:100%;min-height:76px;margin-top:10px;padding:10px 16px;border-radius:16px;background:#46397c;text-align:left;line-height:1.25}#cartao .op b{display:block;font-size:20px}#cartao .op small{font-size:15px}#cartao .op.sim{background:var(--lume);color:var(--noite)}`;
   const HTML = `<dialog id="cartao"><h2></h2><p></p><canvas width="560" height="420" role="img" aria-label="A casa do projeto"></canvas><button type="button" class="op"><b></b><small></small></button><button type="button" class="op"><b></b><small></small></button></dialog>
-<dialog id="pronto"><h2>Sua casa ficou pronta!</h2><p></p><button type="button" class="ok" id="passear">Passear pela casa</button><button type="button" id="seguinte">Próxima fase</button><button type="button" id="voltardicas">Seguir as dicas</button><button type="button" id="seguirobra">Continuar construindo</button><button type="button" data-i="inicio">Início</button></dialog>`;
+<dialog id="pronto"><h2>Sua casa ficou pronta!</h2><p></p><button type="button" id="seguinte">Próxima fase</button><button type="button" class="ok" id="erguer">Ver a construção</button><button type="button" id="passear">Passear pela casa</button><div class="quietos"><button type="button" id="voltardicas">Seguir as dicas</button><button type="button" id="seguirobra">Continuar construindo</button><button type="button" data-i="inicio">Início</button></div></dialog>`;
 
   function confete() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -152,10 +152,10 @@
         // ---------- terminei ----------
         fim.onclick = () => {
           if (!salvar(tela(), true)) return naoSalvou(); J.cancelar(); J.cao.festa(); J.mestre.festa(); confete();
-          const f = feita(); el('pronto').querySelector('p').textContent = `Ela está em Minhas construções.${f ? '' : ' Pra abrir a próxima fase, siga as dicas: o que já combina com o projeto conta.'}`; el('seguinte').hidden = !f; el('seguinte').textContent = ultima ? 'Ver as fases' : 'Próxima fase'; el('voltardicas').hidden = f;
+          const f = feita(); el('pronto').querySelector('p').textContent = `Ela está em Minhas construções.${f ? '' : ' Pra abrir a próxima fase, siga as dicas: o que já combina com o projeto conta.'}`; el('seguinte').hidden = !f; el('seguinte').classList.toggle('ok', f); el('erguer').classList.toggle('ok', !f); el('seguinte').textContent = ultima ? 'Ver as fases' : 'Próxima fase'; el('voltardicas').hidden = f;
           setTimeout(() => { if (modo === JEITO && !document.querySelector('dialog[open]') && !Inicio.aberto()) el('pronto').showModal(); }, 1700);
         };
-        el('passear').onclick = () => { el('pronto').close(); GAL.assistir(false); }; el('seguirobra').onclick = () => el('pronto').close(); el('voltardicas').onclick = () => { el('pronto').close(); irDicas(); }; el('seguinte').onclick = () => { el('pronto').close(); seguir(); };
+        el('passear').onclick = () => { el('pronto').close(); GAL.assistir(false); }; el('erguer').onclick = () => { el('pronto').close(); GAL.assistir(false, 'obra'); }; el('seguirobra').onclick = () => el('pronto').close(); el('voltardicas').onclick = () => { el('pronto').close(); irDicas(); }; el('seguinte').onclick = () => { el('pronto').close(); seguir(); };
 
         api.dicas = liga => { if (liga) irDicas(); else aplicar(QUIETO); };
         api.entrar = () => {

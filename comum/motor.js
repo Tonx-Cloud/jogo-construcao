@@ -649,6 +649,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       modoTerra, cobrir: cobrirCasa, terra: terraDe, terras: terraTem, guia: (...a) => api_guia(...a), planta: c => api_planta(c), versao: () => versao, chave, mapa,
       passa: (i, k, l, r) => fechado(tem, i, k, l, r) !== 3, // dá para atravessar essa borda? meia aberta conta
       motivo: p => foraDaArea(p) || faltaApoio(p, tem) || ocupado(p, tem),
+      apoiada: (p, com) => !faltaApoio(p, com), // com(vaga) = a peça que já está lá
       nivel: nivelDo, area: { ...AREA }, centro: CENTRO.clone(),
       variar(n) { cor = n; Som.efeito('toque'); if (escolhida) noLugar(); mostrar(); avisar(); },
       acabar(m) { acabamento = m; Som.efeito('toque'); if (escolhida) noLugar(true); mostrar(); avisar(); },

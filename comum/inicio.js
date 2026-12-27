@@ -28,10 +28,9 @@
   }
 
   let api = null, camera = null;
-  function ligar({ J, GAL, MODO, FASE, fase, OBRA, dia, abrirFase, mostrarFases, prontas, som }) {
+  function ligar({ J, GAL, MODO, FASE, fase, OBRA, abrirFase, mostrarFases, prontas, som }) {
     const el = id => document.getElementById(id), tela = el('inicio'), folha = el('folhainicio'), parado = matchMedia('(prefers-reduced-motion: reduce)').matches, C = () => J._.controles;
     const anota = () => { if (!moldura) grava(ULTIMA, FASE ? 'fase:' + fase : 'obra:' + OBRA.id); }, nova = () => (window.NOVIDADES[0] || {}).id;
-    tela.classList.toggle('dia', !!dia);
     const afasta = () => { if (!aberto) return; const lado = folha.offsetWidth < innerWidth - 2; J.folga(lado ? 0 : folha.offsetHeight, lado ? folha.offsetWidth : 0); };
     const bolinha = () => { for (const b of document.querySelectorAll('[data-i=novidades]')) b.classList.toggle('nova', pega(VISTA) !== nova()); };
 
@@ -45,7 +44,7 @@
       requestAnimationFrame(function passo(t) { if (larga || aberto || Passeio.atual) return; ini = ini || t; const u = Math.min(1, (t - ini) / 600); poe(1 - (1 - u) ** 3); if (u < 1) requestAnimationFrame(passo); else removeEventListener('pointerdown', solta, { capture: true }); });
     }
     function mostrar() {
-      aberto = true; document.body.classList.add('inicio'); tela.classList.add('pronto');
+      aberto = true; document.body.classList.add('inicio'); tela.classList.add('pronto'); tela.classList.toggle('novo', novo);
       const nome = el('nomeobra').textContent, conta = el('placar').textContent.replace(/^Fase \d+, /, ''), n = prontas();
       el('jogar').firstElementChild.textContent = novo ? 'Jogar' : 'Continuar'; el('jogar').lastElementChild.textContent = novo ? '' : `${nome}, ${conta}`; el('quantasfases').textContent = n ? n === 1 ? '1 pronta' : `${n} prontas` : '';
       for (const b of tela.querySelectorAll('.so-volta')) b.hidden = novo; if (novo) grava(VISTA, nova()); bolinha(); // quem chega agora não tem novidade
