@@ -22,12 +22,14 @@
     const c = o.est.c; cil(o, r, r * 0.94, 0.04, c.movel, { x, y, z, lados: 16, base: c.movel2 }); cil(o, 0.028, 0.034, y, c.movel2, { x, y: y / 2, z }); cil(o, 0.05, r * 0.72, 0.045, c.movel2, { x, y: 0.024, z, lados: 12 });
   }
 
+  Object.assign(Pecas.FERRAMENTAS, { abajur, livro, caneca, criado });
+
   // ---------- quem ganhou variante ----------
   const LADOS = [{ nome: 'Simples' }, { nome: 'Mesinha à direita', lado: 1 }, { nome: 'Mesinha à esquerda', lado: -1 }];
   Object.assign(V, {
     cama: [...LADOS, { nome: 'Duas mesinhas', lado: 2 }], beliche: LADOS, poltrona: LADOS, sofa: LADOS,
     luminaria: [{ nome: 'Coluna' }, { nome: 'Tripé', pe: 'tripe' }, { nome: 'Arco de leitura', pe: 'arco' }],
-    escrivaninha: [{ nome: 'Da casa' }, { nome: 'Clara', corpo: '#e6bd90', topo: '#f2d6b0', frente: '#fff0dc', assento: '#6fa8a0' }, { nome: 'Escura', corpo: '#5b382c', topo: '#7a4c38', frente: '#8d5747', assento: '#7d2a42' }, { nome: 'Branca', corpo: '#e9e4f0', topo: '#c98a5f', frente: '#f7f4fb', assento: '#5b86c9' }],
+    escrivaninha: [{ nome: 'Gaveteiro' }], // os outros modelos estão em moveis-quarto.js
     mesinhalateral: [{ nome: 'Abajur e café', em: 'abajur' }, { nome: 'Gaveta e livro', em: 'gaveta' }, { nome: 'Planta e livros', em: 'planta' }],
   });
   const antes = {}, com = (t, fn) => { antes[t] = FORMAS[t]; FORMAS[t] = o => { const v = o.variante; if (v && v !== V[t][0]) fn(o, v); else antes[t](o); }; };
@@ -48,7 +50,7 @@
   // ---------- peças novas ----------
   const N = {
     escrivaninha(o) { // encosta em -z; a cadeira fica do lado de quem usa
-      const v = var_(o, 'escrivaninha'), c = o.est.c, corpo = v.corpo || c.movel, topo = v.topo || c.movel, frente = v.frente || c.piso, z = -0.58, y = 0.76;
+      const c = o.est.c, corpo = c.movel, topo = c.movel, frente = c.piso, z = -0.58, y = 0.76;
       tampo(o, 1.6, 0.56, 0.05, topo, { y, z, r: 0.05, base: escuro(topo) }); cx(o, 0.44, 0.68, 0.48, corpo, { x: 0.53, y: 0.4, z, base: escuro(corpo) }); cx(o, 0.05, 0.72, 0.48, corpo, { x: -0.72, y: 0.37, z, base: escuro(corpo) }); cx(o, 1.02, 0.3, 0.03, corpo, { x: -0.2, y: 0.57, z: -0.8, base: escuro(corpo) });
       for (let j = 0; j < 3; j++) { cx(o, 0.38, 0.19, 0.025, frente, { x: 0.53, y: 0.17 + j * 0.215, z: -0.335 }); cx(o, 0.12, 0.022, 0.022, c.metal, { x: 0.53, y: 0.19 + j * 0.215, z: -0.315 }); }
       const Y = y + 0.026; cx(o, 0.62, 0.008, 0.36, c.tecido2, { x: -0.16, y: Y + 0.004, z: -0.52 }); em(o, { x: -0.2, y: Y + 0.012, z: -0.51, ry: 0.12 }, () => { cx(o, 0.23, 0.006, 0.3, '#fffaf0'); for (let j = 0; j < 4; j++) cx(o, j === 3 ? 0.1 : 0.17, 0.002, 0.012, '#8a84a8', { x: j === 3 ? -0.035 : 0, y: 0.004, z: -0.09 + j * 0.045 }); });
@@ -56,7 +58,7 @@
       const x = -0.63, a = o.est.acesa; cil(o, 0.085, 0.095, 0.025, c.metal, { x, y: Y + 0.012, z: -0.7, lados: 12 }); vara(o, [x, Y + 0.02, -0.7], [x - 0.04, Y + 0.24, -0.76], 0.011, c.metal); vara(o, [x - 0.04, Y + 0.24, -0.76], [x + 0.12, Y + 0.4, -0.62], 0.011, c.metal); redondo(o, 0.02, c.metal, { x: x - 0.04, y: Y + 0.24, z: -0.76 });
       em(o, { x: x + 0.15, y: Y + 0.37, z: -0.595, rx: -0.35, rz: 0.4 }, () => { cil(o, 0.035, 0.105, 0.12, c.tecido, { lados: 12 }); cil(o, 0.095, 0.095, 0.012, c.lampada, { y: -0.06, lados: 12, luz: a }); redondo(o, 0.045, c.lampada, { y: -0.07, luz: a }); }); brilho(o, x + 0.18, Y + 0.28, -0.56, 0.9);
       [[c.tecido, 0.25], [c.tecido2, 0.22], [c.flor, 0.26], [mistura(c.tecido2, '#ffffff', 0.4), 0.2]].forEach(([k, h], j) => cx(o, 0.05, h, 0.17, k, { x: 0.5 + j * 0.056, y: Y + h / 2, z: -0.72 })); cx(o, 0.03, 0.14, 0.15, c.metal, { x: 0.735, y: Y + 0.07, z: -0.72 });
-      cadeira(o, { pe: escuro(corpo, 0.12), assento: v.assento || c.tecido, encosto: 'ripa' }, { x: -0.18, z: 0.08, ry: PI + 0.18 });
+      cadeira(o, { pe: escuro(corpo, 0.12), assento: c.tecido, encosto: 'ripa' }, { x: -0.18, z: 0.08, ry: PI + 0.18 });
     },
     mesinhalateral(o) { // fica no canto -x -z da vaga: girando, encosta no sofá, na poltrona ou na cama do lado
       const v = var_(o, 'mesinhalateral'), c = o.est.c, x = -0.62, z = -0.6;
