@@ -99,7 +99,7 @@
         };
         api.conferiu = e => { // só no caminho do projeto, e só quando a construção mudou
           estado = e; figura = '';
-          if (modo === DICAS && !e.pronta && !J.estado().tirando && J.estado().revestindo == null && (entregar || J.estado().escolhida)) entrega(); entregar = false; mostraVez();
+          if (modo === DICAS && !e.pronta && !J.estado().tirando && J.estado().revestindo == null && !J.estado().cavando && (entregar || J.estado().escolhida)) entrega(); entregar = false; mostraVez();
         };
         J.ouvir(() => { fim.hidden = modo !== JEITO || !J.mapa.size; });
         pecaVez.onclick = api.sugerir = () => { quis = null; modo === DICAS ? entrega() : aplicar(DICAS); };
