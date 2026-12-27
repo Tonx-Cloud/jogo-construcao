@@ -46,7 +46,7 @@
     });
     // ---------- coluna das próximas ----------
     let antes = ''; const parado = matchMedia('(prefers-reduced-motion: reduce)').matches, ANDA = { duration: 260, easing: 'ease-out' };
-    const cabem = () => { const h = innerHeight, deitado = h < 500; return Math.max(1, Math.min(4, Math.floor((h - (deitado ? 84 : 232) - (deitado ? 112 : innerWidth < 700 ? 250 : 150)) / 60))); };
+    const cabem = () => { const h = innerHeight, deitado = h < 500; return Math.max(1, Math.min(4, Math.floor((h - (deitado ? 84 : 232) - (deitado ? 112 : 150)) / 60))); };
     // a peça que acabou sai deslizando para cima, as outras sobem e a nova entra embaixo
     function trocar(h, fila) {
       const nome = b => b.dataset.t + ',' + b.dataset.m, velhas = new Map(); if (!parado) for (const b of coluna.children) if (b.dataset.t && !b.classList.contains('indo')) velhas.set(nome(b), [b, b.offsetTop]);
@@ -65,7 +65,7 @@
       const fila = MODO ? MODO.fila() : [], e = J.estado(), pronta = !!MODO && MODO.pronta(), mao = e.escolhida && e.escolhida + (L.estrutura(e.escolhida) ? e.acabamento : 0), ps = pronta ? [] : (fila.length ? fila : L.ultimas()).slice(0, cabem());
       // obra completa: não há próxima peça, então no lugar da coluna fica só a entrada da estante
       const h = pronta ? (e.escolhida || e.tirando ? '' : '<button type="button" class="bl todas" data-abrir="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18M3 20h18M5 11V5h5v6M14 11V7.5h5V11M6 20v-5h4v5M14 20l2.5-5 2.5 5"/></svg><span>Peças</span></button>') : ps.map(p => `<button type="button" class="${p.t + p.m === mao ? 'sim' : ''}${p.da === false ? ' espera' : ''}" data-t="${p.t}" data-m="${p.m}" aria-label="${J.PECAS[p.t]}${p.n ? `, ${p.n === 1 ? 'falta 1' : `faltam ${p.n}`}` : ''}" title="${J.PECAS[p.t]}"><img alt="" src="${L.figura(p.t, p.m)}">${p.n ? `<em>${p.n}</em>` : ''}</button>`).join('');
-      document.body.classList.toggle('completa', pronta); coluna.hidden = !h; el('material').hidden = !(e.escolhida && L.estrutura(e.escolhida)); el('sugestao').hidden = !fila.length; if (h !== antes) { antes = h; trocar(h, fila); }
+      document.body.classList.toggle('completa', pronta); coluna.hidden = !h; el('material').hidden = !!fila.length || !(e.escolhida && L.estrutura(e.escolhida)); /* com projeto o material já vem certo; a ponta fica para a Sugestão */ el('sugestao').hidden = !fila.length; if (h !== antes) { antes = h; trocar(h, fila); }
     }
     coluna.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.abrir) return mostrar(''); const { t, m } = b.dataset; if (MODO && MODO.fila().length) MODO.pegar(t, +m); else L.escolher(t, +m); };
     el('sugestao').onclick = () => MODO.sugerir();
