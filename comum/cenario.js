@@ -22,6 +22,9 @@
   const polar = (grau, d) => [Math.cos(grau * Math.PI / 180) * d, Math.sin(grau * Math.PI / 180) * d];
   const cor = c => new T.Color(c);
 
+  // desenho feito em canvas vai para a placa como bytes: em alguns aparelhos (Chrome com Vulkan) a cópia direta do canvas chega vazia e o chão e o céu saem pretos
+  const LEITURA = { willReadFrequently: true };
+  const pintura = (x, vira = true) => { const { width: w, height: h } = x.canvas, t = new T.DataTexture(null, w, h); t.colorSpace = T.SRGBColorSpace; t.flipY = vira; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.pronta = () => { t.image.data = new Uint8Array(x.getImageData(0, 0, w, h).data.buffer); t.needsUpdate = true; return t; }; return t; };
   // ---------- material: neblina da distância, vento e o recuo do que ficaria na frente da casa ----------
   const U = { uT: { value: 0 }, uCam: { value: new T.Vector3(20, 9, 30) }, uVento: { value: 1 }, uNev: { value: cor('#cfe0f0') }, uNevS: { value: cor('#ffe8c8') }, uNevP: { value: new T.Vector3(24, 90, 30) }, uSol: { value: new T.Vector3(0.6, 0.4, 0.5) }, uRecuo: { value: 1 }, uLuz: { value: new T.Vector3(-0.6, 0.6, 0.4) }, uFace: { value: 0 } };
   const COMUM = `
@@ -73,8 +76,8 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vNv; varying vec2 vP; varying vec3 vM;${chao ? '\nuniform sampler2D uChao, uGrao; uniform vec3 uLuz; uniform float uFace;' : ''}`)
         .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vNv.rgb, vNv.a);\n#include <opaque_fragment>');
       if (chao) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-{ vec2 q = vP - vec2(4.); float r = max(abs(q.x), abs(q.y)); vec4 g = texture2D(uGrao, vP * .19);
-  diffuseColor.rgb = mix(texture2D(uChao, q / ${(2 * L).toFixed(1)} + .5).rgb, diffuseColor.rgb, smoothstep(${(L * 0.8).toFixed(1)}, ${(L * 0.97).toFixed(1)}, r));
+{ vec2 q = vP - vec2(4.); float r = max(abs(q.x), abs(q.y)); vec4 g = texture2D(uGrao, vP * .19); vec3 tinta = texture2D(uChao, q / ${(2 * L).toFixed(1)} + .5).rgb; tinta = mix(diffuseColor.rgb, tinta, step(.0005, tinta.r + tinta.g + tinta.b)); // textura vazia: fica a cor da malha, nunca preto
+  diffuseColor.rgb = mix(tinta, diffuseColor.rgb, smoothstep(${(L * 0.8).toFixed(1)}, ${(L * 0.97).toFixed(1)}, r));
   diffuseColor.rgb *= 1. + (g.g - .5) * .26 * (1. - smoothstep(20., 60., r));
   vec3 fn = normalize(cross(dFdx(vM), dFdy(vM))); fn *= sign(fn.y + 1e-4); // serra talhada: cada face pega a luz inteira ou fica na sombra
   float fl = smoothstep(-.12, .42, dot(fn, uLuz)), fk = uFace * smoothstep(48., 72., length(q)) * smoothstep(.1, .4, 1. - fn.y);
@@ -228,8 +231,8 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
     const naGrade = (x, z) => Math.abs(x) < L - 2 && Math.abs(z) < L - 2, rapida = (x, z) => naGrade(x, z) ? lida(x, z) : altura(x, z); // a grade já calculada serve para quase tudo
     const inclina = (x, z) => Math.hypot(lida(x + 1, z) - lida(x - 1, z), lida(x, z + 1) - lida(x, z - 1)) / 2;
     marca('grade');
-    const tela = document.createElement('canvas'); tela.width = tela.height = N; const pin = tela.getContext('2d'), peq = document.createElement('canvas'), K = nivel === 'baixa' ? 128 : alta ? 256 : 192; peq.width = peq.height = K;
-    { const x = peq.getContext('2d'), im = x.createImageData(K, K); for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { const a = (i + 0.5) / K * 2 * L - L, b = (j + 0.5) / K * 2 * L - L, c = corDe(a, b, lida(a, b), inclina(a, b), true), k = (j * K + i) * 4, h = c.getHex(); im.data[k] = h >> 16; im.data[k + 1] = h >> 8 & 255; im.data[k + 2] = h & 255; im.data[k + 3] = 255; } x.putImageData(im, 0, 0); pin.imageSmoothingQuality = 'high'; pin.drawImage(peq, 0, 0, N, N); }
+    const tela = document.createElement('canvas'); tela.width = tela.height = N; const pin = tela.getContext('2d', LEITURA), peq = document.createElement('canvas'), K = nivel === 'baixa' ? 128 : alta ? 256 : 192; peq.width = peq.height = K;
+    { const x = peq.getContext('2d', LEITURA), im = x.createImageData(K, K); for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { const a = (i + 0.5) / K * 2 * L - L, b = (j + 0.5) / K * 2 * L - L, c = corDe(a, b, lida(a, b), inclina(a, b), true), k = (j * K + i) * 4, h = c.getHex(); im.data[k] = h >> 16; im.data[k + 1] = h >> 8 & 255; im.data[k + 2] = h & 255; im.data[k + 3] = 255; } x.putImageData(im, 0, 0); pin.imageSmoothingQuality = 'high'; pin.drawImage(peq, 0, 0, N, N); }
     marca('tinta');
     const px = v => (v + L) / (2 * L) * N, u1 = N / (2 * L);
     const mancha = (x, z, r, c, op) => { const g = pin.createRadialGradient(px(x), px(z), 0, px(x), px(z), r * u1); g.addColorStop(0, c); g.addColorStop(0.45, c); g.addColorStop(1, c.slice(0, 7) + '00'); pin.globalAlpha = op; pin.fillStyle = g; pin.fillRect(px(x - r), px(z - r), r * 2 * u1, r * 2 * u1); pin.globalAlpha = 1; };
@@ -280,7 +283,7 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
       for (const [q2, ls] of corte ? [['meia', l.filter(a => d(a) < corte)], [false, l.filter(a => d(a) >= corte)]] : [[false, l]]) { const im = plantar(p.t, q2, ls, false); if (im) { im.userData.some = p.some; im.userData.perto = false; if (p.chao) im.userData.pe = ls.map(a => [a[0], a[1], p.chao * a[3]]); } }
     }
     if (W.vila) { plantar('casinha', false, W.vila.map(([x, z, giro, s, c]) => [x, z, altura(x, z) - 0.1, s, giro, c]), false).userData.fixo = true; for (const v of W.vila) mancha(v[0], v[1], 3.4 * v[3], W.sombra || '#3a4a6a', 0.3); }
-    const mapa = new T.CanvasTexture(tela); mapa.colorSpace = T.SRGBColorSpace; mapa.flipY = false; mapa.anisotropy = 4;
+    const mapa = pintura(pin, false); mapa.anisotropy = 4;
     const chao = new T.Mesh(gc, material({ nome: 'chao', chao: { mapa, grao: grao() } })); chao.receiveShadow = true; chao.frustumCulled = false; chao.name = 'chao'; chao.renderOrder = 10; por(chao); // pinta depois da casa, das plantas e da água: o que está coberto nem é calculado
 
     marca('plantas');
@@ -326,17 +329,17 @@ outgoingLight = mix(outgoingLight, vNv.rgb, vNv.a);
 
     // ---------- céu ----------
     const paradas = (W.ceu || m.ceu).split(',').map(s => { const [c, p] = s.trim().split(/\s+/); return [parseFloat(p) / 100, c]; });
-    const faixaCeu = document.createElement('canvas'); faixaCeu.width = 2; faixaCeu.height = 128; { const x = faixaCeu.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128); for (const [p, c] of paradas) g.addColorStop(p, c); x.fillStyle = g; x.fillRect(0, 0, 2, 128); }
+    const faixaCeu = document.createElement('canvas'); faixaCeu.width = 2; faixaCeu.height = 128; const xCeu = faixaCeu.getContext('2d', LEITURA); { const x = xCeu, g = x.createLinearGradient(0, 0, 0, 128); for (const [p, c] of paradas) g.addColorStop(p, c); x.fillStyle = g; x.fillRect(0, 0, 2, 128); }
     const doCeu = p => { for (let j = 1; j < paradas.length; j++) if (p <= paradas[j][0]) return cor(paradas[j - 1][1]).lerp(cor(paradas[j][1]), (p - paradas[j - 1][0]) / (paradas[j][0] - paradas[j - 1][0])); return cor(paradas[paradas.length - 1][1]); };
     const sol = W.astro ? new T.Vector3(...polar(W.astro.a, 1), 0).set(polar(W.astro.a, 1)[0], Math.tan(W.astro.alto * Math.PI / 180), polar(W.astro.a, 1)[1]).normalize() : new T.Vector3(...(m.sol[2] || est.sol.de)).normalize();
     U.uNev.value.copy(W.bruma ? cor(W.bruma) : doCeu(0.86)); U.uNevS.value.copy(W.brumaSol ? cor(W.brumaSol) : doCeu(1)); U.uNevP.value.set(...(W.neblina || [26, 95, 34])); U.uSol.value.copy(sol); { const l = (m.sol && m.sol[2]) || est.sol.de || [-10, 13, 9]; U.uLuz.value.set(l[0], Math.hypot(l[0], l[2]) * 0.45, l[2]).normalize(); U.uFace.value = W.face ?? ((W.picos || []).some(p => !p.liso && !p.ilha) ? 1 : 0.45); }
-    const tc = new T.CanvasTexture(faixaCeu); tc.colorSpace = T.SRGBColorSpace; tc.generateMipmaps = false; tc.minFilter = T.LinearFilter;
+    const tc = pintura(xCeu).pronta(); tc.generateMipmaps = false; tc.minFilter = T.LinearFilter;
     const FIM = 'vec3 dv = mat3(viewMatrix) * position; gl_Position = projectionMatrix * vec4(dv * 50., 1.); gl_Position.z = gl_Position.w * .99999;';
     const ceu = new T.Mesh(new T.SphereGeometry(1, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: true, uniforms: { uCeu: { value: tc }, uNev: U.uNev, uNevS: U.uNevS, uSol: U.uSol, uAstro: { value: cor(W.astro ? W.astro.cor : '#fff4d8') }, uTam: { value: W.astro ? Math.cos(W.astro.tam * Math.PI / 180) : 2 }, uHalo: { value: W.astro ? W.astro.halo ?? 0.55 : 0.4 } },
       vertexShader: `varying vec3 vD; void main() { vD = position; ${FIM} }`,
       fragmentShader: `uniform sampler2D uCeu; uniform vec3 uNev, uNevS, uSol, uAstro; uniform float uTam, uHalo; varying vec3 vD;
 void main() { vec3 d = normalize(vD); float h = max(d.y, 0.), s = pow(max(0., dot(normalize(d.xz + 1e-5), normalize(uSol.xz))), 5.), a = max(0., dot(d, uSol));
-  vec3 c = texture2D(uCeu, vec2(.5, pow(clamp(h / .8, 0., 1.), .62))).rgb, n = mix(uNev, uNevS, s * .75); c = mix(n, c, smoothstep(0., .13, d.y));
+  vec3 c = texture2D(uCeu, vec2(.5, pow(clamp(h / .8, 0., 1.), .62))).rgb, n = mix(uNev, uNevS, s * .75); c = mix(n, c, smoothstep(0., .13, d.y) * step(.0005, c.r + c.g + c.b));
   c += uAstro * (pow(a, 90.) * .55 + pow(a, 9.) * .22) * uHalo * smoothstep(-.06, .05, d.y); c = mix(c, uAstro, smoothstep(uTam - .0005, uTam + .0004, a) * smoothstep(-.02, .0, d.y));
   gl_FragColor = vec4(c, 1.);\n#include <colorspace_fragment>\n}` })); ceu.name = 'ceu'; ceu.renderOrder = 20; /* por último entre os opacos, só onde sobrou céu */ ceu.frustumCulled = false; por(ceu);
     if (W.estrelas) {
@@ -346,11 +349,11 @@ void main() { vec3 d = normalize(vD); float h = max(d.y, 0.), s = pow(max(0., do
     }
     const giros = [];
     if (W.nuvens !== false) { // nuvens pintadas: três desenhos num canvas, em placas viradas para o meio
-      const w = W.nuvens || {}, c = document.createElement('canvas'); c.width = 1024; c.height = 256; const x = c.getContext('2d'), luz = w.cor || '#ffffff', som = w.base || '#c6d8ee';
+      const w = W.nuvens || {}, c = document.createElement('canvas'); c.width = 1024; c.height = 256; const x = c.getContext('2d', LEITURA), luz = w.cor || '#ffffff', som = w.base || '#c6d8ee';
       for (let k = 0; k < 4; k++) { const bs = []; for (let j = 0; j < 15; j++) { const u = (j + 0.5) / 15 * 2 - 1, r = (1 - u * u * 0.8) * (26 + acaso(j, k) * 30); bs.push([k * 256 + 128 + u * 92, 176 - r * 0.75 - acaso(j, k + 9) * 34 * (1 - u * u), r]); }
         x.save(); x.beginPath(); x.rect(k * 256 + 2, 0, 252, 190); x.clip(); for (const [dy, a, b] of [[0, som, som], [-7, luz, som]]) for (const [bx, by, r] of bs) { const g = x.createLinearGradient(0, by - r, 0, by + r * 1.1); g.addColorStop(0, a); g.addColorStop(0.45, a); g.addColorStop(1, b); x.fillStyle = g; x.beginPath(); x.arc(bx, by + dy, r * (dy ? 0.95 : 1), 0, 7); x.fill(); } x.restore();
         x.globalCompositeOperation = 'destination-out'; const g = x.createLinearGradient(0, 150, 0, 192); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(k * 256, 150, 256, 106); x.globalCompositeOperation = 'source-over'; }
-      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const n = w.n ?? 11, p = [], uv = [], id = [], op = [];
+      const t = pintura(x).pronta(), n = w.n ?? 11, p = [], uv = [], id = [], op = [];
       for (let j = 0; j < n; j++) { const a = j / n * TAU + acaso(j, 41) * 0.5, y = (w.y ?? 30) + acaso(j, 42) * (w.dy ?? 26), s = (w.s ?? 26) * (0.7 + acaso(j, 43) * 0.8), d = 138, k = j % 4, ca = Math.cos(a), sa = Math.sin(a), b = p.length / 3; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { p.push(ca * d - sa * u * s, y + v * s, sa * d + ca * u * s); uv.push((k + (u + 1) / 2) / 4, v); } id.push(b, b + 1, b + 2, b, b + 2, b + 3); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(id);
       const o = new T.Mesh(g, new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: T.DoubleSide, opacity: w.op ?? 0.92 })); o.position.set(CX, 0, CZ); o.frustumCulled = false; o.renderOrder = -18; por(o); o.matrixAutoUpdate = true; giros.push([o, w.vel ?? 0.0022]);
@@ -370,7 +373,14 @@ void main() { vec3 d = normalize(vD); float h = max(d.y, 0.), s = pow(max(0., do
       for (const i of mudas) { const d = i.userData; i.count = d.fixo || d.perto ? d.total : Math.ceil(d.quer * f); }
     }
     qualidade(); for (const i of mudas) if (i.visible && i.userData.pe) for (const [x, z, r] of i.userData.pe.slice(0, i.count)) if (Math.abs(x) < L && Math.abs(z) < L) mancha(x, z, r, W.sombra || '#3a4a6a', 0.32); // sombra no pé só de quem aparece
+    mapa.pronta();
     marca('resto');
+    // rede de segurança: se um shader do cenário não compilar neste aparelho, troca por um material simples; sem o céu aparece o degradê da página
+    let olhadas = 0; chao.onBeforeRender = R => {
+      if (olhadas++ > 90 || R.getContext().isContextLost()) return;
+      grupo.traverse(o => { const p = o.material && !o.trocado && R.properties.get(o.material).currentProgram; if (!p || !p.diagnostics || p.diagnostics.runnable) return; o.trocado = true; Cenario.trocas++;
+        requestAnimationFrame(() => { if (o === ceu || o.isPoints || o.material.transparent || o.material.isShaderMaterial) o.visible = false; else o.material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); }); });
+    };
     return { tempos,
       altura: (x, z) => altura(x - CX, z - CZ), qualidade, grupo,
       quadro(t, cam) { U.uT.value = t; U.uCam.value.copy(cam.position);
@@ -389,7 +399,7 @@ void main() { vec3 d = normalize(vD); float h = max(d.y, 0.), s = pow(max(0., do
   }
 
   const Cenario = window.Cenario = {
-    MUNDOS: {}, get nivel() { return nivel; }, L, LONGE, ruido, soma, acaso, pr, mix, polar, MOLDES, Molde,
+    MUNDOS: {}, trocas: 0, get nivel() { return nivel; }, L, LONGE, ruido, soma, acaso, pr, mix, polar, MOLDES, Molde,
     mundo: m => (m && (m.mundo || Cenario.MUNDOS[m.id])) || null,
     // mapas.js pergunta antes de desenhar cada árvore: true = já foi guardada aqui, com vento
     junta(tipo, x, z, s, cores, y) { if (!coleta) return false; coleta.push([tipo, x, z, s, cores, y]); return true; },
