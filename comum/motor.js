@@ -16,17 +16,19 @@
   const chaveBorda = (i, k, l, r) => r === 0 ? `e,z,${i},${k + 1},${l}` : r === 2 ? `e,z,${i},${k},${l}` : r === 1 ? `e,x,${i + 1},${k},${l}` : `e,x,${i},${k},${l}`;
   const ehBorda = t => PAREDES.includes(t) || CERCAS.includes(t) || t === 'empena' || t === 'rampa' || t === 'rampainv';
   const FAMILIA = { fundacao: 'c', fundtri: 'c', degrau: 'c', piso: 'c', pisotri: 'c', telhado: 't', canto: 't', vale: 't', piramide: 't', pilar: 'p', chamine: 'h', tapete: 'g', tapeteg: 'g', paredediag: 'd', cercadiag: 'd', calcada: 'k', calcadacurva: 'k', patio: 'k', palafita: 'c', casco: 'c', cascoproa: 'c', ponte: 'k', pontearco: 'k', ...Pecas.FAMILIAS };
+  // telhado novo se comporta como outro conhecido; anexo (família 'a') vai preso do lado de fora de uma parede
+  const igual = t => (Pecas.IGUAIS || {})[t] || t, ehAnexo = t => FAMILIA[t] === 'a', ehTorre = q => !!q && (q.t === 'torre' || q.t === 'torreporta'), SO_TORRE = ['cone', 'farol'];
   const ehCobertura = t => FAMILIA[t] === 't';
   function chave(p) {
     const { t, i, k, l, r } = p;
-    return ehBorda(t) ? chaveBorda(i, k, l, r) : `${FAMILIA[t] || 'm'},${i},${k},${l}`;
+    return ehBorda(t) ? chaveBorda(i, k, l, r) : ehAnexo(t) ? 'a' + chaveBorda(i, k, l, r) : `${FAMILIA[t] || 'm'},${i},${k},${l}`;
   }
   const alturaNivel = l => l < 0 ? 0 : F + l * H; // nível -1 = direto na grama
   function lugar(p) {
     const v = new T.Vector3((p.i + 0.5) * S, alturaNivel(p.l), (p.k + 0.5) * S);
     if (BASES.includes(p.t) || p.t === 'degrau') v.y = folgaChao;
-    if (p.t === 'pilar') v.set(p.i * S, v.y, p.k * S);
-    if (ehBorda(p.t)) { v.x += DIR[p.r][0]; v.z += DIR[p.r][1]; }
+    if (FAMILIA[p.t] === 'p') v.set(p.i * S, v.y, p.k * S);
+    if (ehBorda(p.t) || ehAnexo(p.t)) { v.x += DIR[p.r][0]; v.z += DIR[p.r][1]; }
     return v;
   }
   const MEIO = H / 2, TETO = R / 2;
@@ -44,10 +46,10 @@
   const temBorda = (q, g) => !!q && q.t !== 'degrau' && (!ehTri(q) || g === (q.r + 2) % 4 || g === (q.r + 3) % 4);
   // perfil de cada lado da cobertura: 'B' beiral, 'A' cumeeira, 'R<n>' subindo para a direção n
   function perfil(q, g) {
-    const d = (g - q.r + 4) % 4, r = q.r;
-    if (q.t === 'piramide') return 'B';
-    if (q.t === 'telhado') return d === 0 ? 'B' : d === 2 ? 'A' : 'R' + (r + 2) % 4;
-    if (q.t === 'canto') return d < 2 ? 'B' : 'R' + (d === 3 ? (r + 2) % 4 : (r + 3) % 4);
+    const d = (g - q.r + 4) % 4, r = q.r, t = igual(q.t);
+    if (t === 'piramide') return 'B';
+    if (t === 'telhado') return d === 0 ? 'B' : d === 2 ? 'A' : 'R' + (r + 2) % 4;
+    if (t === 'canto') return d < 2 ? 'B' : 'R' + (d === 3 ? (r + 2) % 4 : (r + 3) % 4);
     return d >= 2 ? 'A' : 'R' + (d === 1 ? (r + 2) % 4 : (r + 3) % 4);
   }
 
@@ -61,18 +63,26 @@
     if (noChao && SO_AGUA.includes(t) !== molhado) return molhado ? 'aqui é água. Use palafita, casco ou ponte' : 'essa peça vai na água';
     if (BASES.includes(t)) return '';
     if (t === 'degrau') return temBorda(chao(i - DIR[r][0], k - DIR[r][1], 0), r) ? '' : 'o degrau precisa encostar numa fundação. Tente girar';
+    if (ehAnexo(t)) {
+      const q = tem(chaveBorda(i, k, l, r)); if (!q || !PAREDES.includes(q.t)) return 'isso vai preso numa parede';
+      if ((Pecas.PAREDE_LISA || []).includes(t) && q.t !== 'parede') return 'precisa de uma parede lisa, sem porta nem janela';
+      if (temBorda(chao(i + DIR[r][0], k + DIR[r][1], l), (r + 2) % 4) && (t === 'sacada' || !temBorda(chao(i, k, l), r))) return 'o lado de fora precisa estar livre. Tente girar';
+      return t === 'sacada' && l < 1 ? 'a sacada vai no andar de cima' : '';
+    }
     if (ehBorda(t)) {
       const ladoI = i + DIR[r][0], ladoK = k + DIR[r][1];
       if (t === 'empena') return l > 0 && paredeEm(i, k, l - 1, r) ? '' : 'a lateral do telhado vai em cima de uma parede';
       if (temBorda(chao(i, k, l), r) || temBorda(chao(ladoI, ladoK, l), (r + 2) % 4) || (l > 0 && !CERCAS.includes(t) && paredeEm(i, k, l - 1, r))) return '';
       return `falta fundação ou piso embaixo da ${CERCAS.includes(t) ? 'cerca' : 'parede'}`;
     }
+    if (ehTorre(p)) { const q = chao(i, k, l); return (q && !ehTri(q)) || (l > 0 && ehTorre(tem(`d,${i},${k},${l - 1}`))) ? '' : 'a torre precisa de fundação, piso ou outra torre embaixo'; }
+    if (SO_TORRE.includes(t)) return l > 0 && ehTorre(tem(`d,${i},${k},${l - 1}`)) ? '' : 'isso vai em cima de uma torre';
     if (FAMILIA[t] === 'd') {
       const q = chao(i, k, l), d = l > 0 && tem(`d,${i},${k},${l - 1}`);
       if ((q && (!ehTri(q) || q.r % 2 === r % 2)) || (d && d.t === 'paredediag' && d.r % 2 === r % 2)) return '';
       return q ? 'a diagonal precisa seguir o corte do triângulo. Tente girar' : 'falta fundação ou piso embaixo';
     }
-    if (t === 'pilar') {
+    if (FAMILIA[t] === 'p') {
       // o pilar fica no encontro de quatro quadrados; no triângulo, o canto cortado não segura
       const segura = (a, b, x, z) => { const q = chao(a, b, l); if (!q || !ehTri(q)) return !!q; const m = [DIR[q.r][0] + DIR[(q.r + 1) % 4][0], DIR[q.r][1] + DIR[(q.r + 1) % 4][1]]; return m[0] !== x || m[1] !== z; };
       return segura(i, k, -1, -1) || segura(i - 1, k, 1, -1) || segura(i, k - 1, -1, 1) || segura(i - 1, k - 1, 1, 1) || (l > 0 && pilarEm(i, k, l - 1)) ? '' : 'falta fundação embaixo do pilar';
@@ -81,7 +91,7 @@
       if (l < 1) return 'precisa de parede ou pilar embaixo';
       // parede só do lado da cumeeira não segura o telhado: ele ficaria voando
       for (let g = 0; g < 4; g++) if (paredeEm(i, k, l - 1, g) && (ehCobertura(t) ? perfil(p, g) !== 'A' : temBorda(p, g))) return '';
-      const d = tem(`d,${i},${k},${l - 1}`); if (d && d.t === 'paredediag' && t !== 'telhado' && (t !== 'pisotri' || d.r % 2 === r % 2)) return '';
+      const d = tem(`d,${i},${k},${l - 1}`); if (ehTorre(d)) return ''; if (d && d.t === 'paredediag' && igual(t) !== 'telhado' && (t !== 'pisotri' || d.r % 2 === r % 2)) return '';
       for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (pilarEm(i + a, k + b, l - 1)) return '';
       for (let g = 0; g < 4; g++) {
         const [a, b] = DIR[g], o = (g + 2) % 4;
@@ -111,7 +121,7 @@
       const q1 = tem(`t,${i},${k},${l}`), q2 = tem(`t,${i + DIR[r][0]},${k + DIR[r][1]},${l}`);
       if ((q1 && perfil(q1, r) !== 'A') || (q2 && perfil(q2, (r + 2) % 4) !== 'A')) return telhadoAqui;
     }
-    if (t === 'pilar') for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) if (tem(`t,${i + a},${k + b},${l}`)) return telhadoAqui;
+    if (FAMILIA[t] === 'p') for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) if (tem(`t,${i + a},${k + b},${l}`)) return telhadoAqui;
     if (ehCobertura(t)) {
       for (let g = 0; g < 4; g++) { const q = tem(chaveBorda(i, k, l, g)); if (q && q.t !== 'empena' && perfil(p, g) !== 'A') return 'tem uma parede no caminho'; }
       for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (tem(`p,${i + a},${k + b},${l}`)) return 'tem um pilar no caminho';
@@ -126,7 +136,7 @@
     return '';
   }
   // mesma peça, mesmo lugar, outro acabamento: troca sem demolir
-  const podeTrocar = (p, q) => q.t === p.t && (q.m || 0) !== (p.m || 0) && (q.r === p.r || BASES.includes(p.t) || p.t === 'piso' || p.t === 'pilar' || p.t === 'piramide' || (ehBorda(p.t) && !['empena', 'rampa', 'rampainv'].includes(p.t)));
+  const podeTrocar = (p, q) => q.t === p.t && (q.m || 0) !== (p.m || 0) && (q.r === p.r || BASES.includes(p.t) || p.t === 'piso' || FAMILIA[p.t] === 'p' || igual(p.t) === 'piramide' || (ehBorda(p.t) && !['empena', 'rampa', 'rampainv'].includes(p.t)));
 
   // ---------- jogo ----------
   function criar(est) {
@@ -278,10 +288,10 @@
       const t = escolhida, px = (ponteiro.x + 1) / 2 * innerWidth, py = (1 - ponteiro.y) / 2 * innerHeight;
       cam.updateMatrixWorld(); casa.updateMatrixWorld(true); // na abertura nada foi desenhado ainda e o raio não acharia a casa
       const dist = cam.position.distanceTo(CENTRO), celPx = S * innerHeight / (2 * dist * Math.tan(cam.fov * Math.PI / 360));
-      const borda = ehBorda(t);
+      const borda = ehBorda(t) || ehAnexo(t);
       const livres = [];
       let melhor = null, nota = 1e9, perto = null, notaPerto = 1e9;
-      for (const l of niveis(t)) for (let i = AREA.i0; i <= AREA.i1 + (t === 'pilar' ? 1 : 0); i++) for (let k = AREA.k0; k <= AREA.k1 + (t === 'pilar' ? 1 : 0); k++)
+      for (const l of niveis(t)) for (let i = AREA.i0; i <= AREA.i1 + (FAMILIA[t] === 'p' ? 1 : 0); i++) for (let k = AREA.k0; k <= AREA.k1 + (FAMILIA[t] === 'p' ? 1 : 0); k++)
         for (const r of borda ? [0, 1, 2, 3] : [giro]) {
           const p = { t, i, k, l, r, m: acabDe(t) };
           const falta = faltaApoio(p, tem); if (falta) continue; // sem apoio nem disputa o ímã
@@ -332,7 +342,7 @@
     }
     function pecaNoPonteiro() {
       ray.setFromCamera(ponteiro, cam);
-      const alvos = casa.children.filter(o => o.visible).map(o => o.children[0]);
+      const alvos = casa.children.filter(o => o.visible).flatMap(o => o.children.filter(q => q.isMesh));
       const h = ray.intersectObjects(alvos, false)[0];
       return h ? h.object.parent.userData.peca : null;
     }
