@@ -279,6 +279,9 @@
     const cache = {};
     const geosDe = (t, m = 0) => cache[t + m] || (cache[t + m] = (() => { const o = new Obra(Pecas.comAcabamento(est, m)); FORMAS[t](o); return Pecas.enxuga(o.geos()); })());
 
+    const cacheLonge = {};
+    const geosLonge = (t, m = 0) => cacheLonge[t + m] || (cacheLonge[t + m] = (() => { Pecas.longe = true; try { const o = new Obra(Pecas.comAcabamento(est, m)); FORMAS[t](o); return Pecas.enxuga(o.geos()); } finally { Pecas.longe = false; } })());
+
     const cenario = new Obra(est); est.cenario(cenario); cena.add(montar(cenario.geos()));
 
     // malha de pontinhos que aparece só na hora de construir
@@ -290,8 +293,8 @@
     const mapa = new Map(); // chave -> peça
     const casa = new T.Group(); cena.add(casa);
     // poucas chamadas de desenho mesmo com a casa grande; ?solto na barra desenha peça por peça, para comparar
-    const lotes = window.Lotes && !matTraco && !/[?&]solto/.test(location.search) ? Lotes.criar(cena, casa, { corpo: material, luz: matLuz, vidro: matVidro, brilho: matBrilho, novo: k => k === 'corpo' ? est.material() : k === 'luz' ? matLuz.clone() : matVidro.clone() }) : null;
-    if (lotes) cena.onBeforeRender = () => lotes.prepara();
+    const lotes = window.Lotes && !matTraco && !/[?&]solto/.test(location.search) ? Lotes.criar(cena, casa, { corpo: material, luz: matLuz, vidro: matVidro, brilho: matBrilho, novo: k => k === 'corpo' ? est.material() : k === 'luz' ? matLuz.clone() : matVidro.clone(), longe: p => cacheLonge[p.t + (p.m || 0)], fazLonge: p => geosLonge(p.t, p.m) }) : null;
+    if (lotes) cena.onBeforeRender = (r, c, camera) => lotes.prepara(camera, r.domElement.height);
     const historico = [], saindo = [];
     let telhadoVisivel = true, versao = 0;
     const tem = c => mapa.get(c);

@@ -39,6 +39,7 @@
     constructor() { this.cores = new Map(); }
     v(cor, ...vs) { const a = this.cores.get(cor) || this.cores.set(cor, []).get(cor); a.push(...vs); }
     pad(q, cor, alt = 0.025, b = 0.03, z0 = 0) {
+      if (Pecas.longe) return this.plano(q, cor, z0 + alt);
       const n = q.length, cx = q.reduce((s, p) => s + p[0], 0) / n, cy = q.reduce((s, p) => s + p[1], 0) / n, d = q.map((p, i) => { const e = q[(i + 1) % n]; return Math.hypot(e[0] - p[0], e[1] - p[1]); });
       const dentro = q.map((p, i) => { // recuo paralelo às duas bordas do vértice
         const a = q[(i + n - 1) % n], c = q[(i + 1) % n], u = [p[0] - a[0], p[1] - a[1]], w = [c[0] - p[0], c[1] - p[1]], lu = Math.hypot(...u) || 1, lw = Math.hypot(...w) || 1, r = Math.min(b, (d[(i + n - 1) % n] || 1) * 0.35, (d[i] || 1) * 0.35);

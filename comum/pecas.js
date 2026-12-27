@@ -65,6 +65,9 @@
     }
   }
 
+  // Pecas.longe ligado: a peça sai na versão para ver de longe, em que quina e curva não passam de um ou dois pixels
+  const lados = (n, r) => Pecas.longe ? Math.min(n, 6 + Math.ceil(r * 9)) : n;
+
   class Obra {
     constructor(est) { this.est = est; this.partes = []; this.luzes = []; this.vidros = []; this.brilhos = []; }
 
@@ -107,23 +110,24 @@
       return this;
     }
     bloco(w, h, d, cor, o = {}) {
+      if (Pecas.longe) return this.por(new T.BoxGeometry(w, h, d), cor, { ...o, solido: [w / 2, h / 2, d / 2, 0.002] });
       const r = Math.min(o.r ?? this.est.raio, Math.min(w, h, d) / 2 * 0.98);
       return this.por(new T.RoundedBoxGeometry(w, h, d, o.seg ?? (r > 0.06 ? this.est.seg : 1), r), cor, { ...o, solido: [w / 2, h / 2, d / 2, r] }); // quina pequena com um chanfro só: a normal é redonda e na tela dá no mesmo
     }
-    cil(r1, r2, h, cor, o = {}) { return this.por(new T.CylinderGeometry(r1, r2, h, o.lados || 18), cor, o); }
-    bola(r, cor, o = {}) { return this.por(new T.SphereGeometry(r, o.lados || 18, Math.round((o.lados || 18) * 0.7)), cor, o); }
+    cil(r1, r2, h, cor, o = {}) { return this.por(new T.CylinderGeometry(r1, r2, h, lados(o.lados || 18, Math.max(r1, r2))), cor, o); }
+    bola(r, cor, o = {}) { const n = lados(o.lados || 18, r); return this.por(new T.SphereGeometry(r, n, Math.round(n * 0.7)), cor, o); }
     // perfil girado em volta do eixo Y: [raio, altura]
     torno(pts, cor, o = {}) {
       if (pts[0][1] > pts[pts.length - 1][1]) pts = [...pts].reverse(); // de baixo pra cima, senão sai do avesso
-      return this.por(new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), o.lados || 22), cor, o);
+      return this.por(new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), lados(o.lados || 22, Math.max(...pts.map(p => p[0])))), cor, o);
     }
     // contorno 2D com espessura, centrado em z
     chapa(pontos, e, cor, o = {}) {
       const sh = new T.Shape(pontos.map(p => new T.Vector2(p[0], p[1])));
       if (o.furo) sh.holes.push(new T.Path(o.furo.map(p => new T.Vector2(p[0], p[1]))));
       const b = Math.min(o.bisel ?? this.est.bisel, e * 0.45);
-      const g = new T.ExtrudeGeometry(sh, { depth: e - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: b > 0.04 ? this.est.seg : 1, curveSegments: 10 });
-      g.translate(0, 0, -(e - 2 * b) / 2);
+      const fundo = Pecas.longe ? e : e - 2 * b, g = new T.ExtrudeGeometry(sh, { depth: fundo, bevelEnabled: !Pecas.longe, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: b > 0.04 ? this.est.seg : 1, curveSegments: 10 });
+      g.translate(0, 0, -fundo / 2);
       return this.por(g, cor, { vinco: 0.9, ...o });
     }
     geos() {

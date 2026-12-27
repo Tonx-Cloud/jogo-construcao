@@ -19,8 +19,8 @@ vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); mvPosition.
 
     function lote(k) {
       if (lotes[k]) return lotes[k];
-      const m = new T.BatchedMesh(256, 6e4, 24e4, mats.novo(k)); m.frustumCulled = false; m.castShadow = m.receiveShadow = k === 'corpo'; m.matrixAutoUpdate = false; m.raycast = () => {}; if (k === 'vidro') m.renderOrder = 30; // depois da água e do céu, que o cenário pinta por último
-      pasta.add(m); return lotes[k] = { m, geos: new Map(), v: 0, i: 0, n: 0, cabeV: 6e4, cabeI: 24e4, cabeN: 256 };
+      const cabeV = k === 'corpo' ? 18e4 : 2e4, m = new T.BatchedMesh(256, cabeV, cabeV * 4, mats.novo(k)); m.frustumCulled = false; m.castShadow = m.receiveShadow = k === 'corpo'; m.matrixAutoUpdate = false; m.raycast = () => {}; if (k === 'vidro') m.renderOrder = 30; // depois da água e do céu, que o cenário pinta por último
+      pasta.add(m); return lotes[k] = { m, geos: new Map(), v: 0, i: 0, n: 0, cabeV, cabeI: cabeV * 4, cabeN: 256 };
     }
     function geometria(L, geo) {
       let id = L.geos.get(geo); if (id !== undefined) return id;
@@ -29,27 +29,40 @@ vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); mvPosition.
       L.v += v; L.i += i; id = L.m.addGeometry(geo); L.geos.set(geo, id); return id;
     }
     function ficha(g) { // g: grupo da peça
-      const f = { ids: [], brilhos: [], vis: null, e: new Float32Array(16).fill(NaN), volta: 0 };
+      const f = { ids: [], brilhos: [], vis: null, e: new Float32Array(16).fill(NaN), volta: 0, longe: false };
       g.children.forEach(o => {
         if (o.isSprite) return f.brilhos.push(o);
         const k = TIPOS.find(t => mats[t] === o.material); if (!k || !o.geometry.index) return;
         const L = lote(k), geo = geometria(L, o.geometry); if (L.n === L.cabeN) { L.cabeN *= 2; L.m.setInstanceCount(L.cabeN); }
-        const id = L.m.addInstance(geo); L.n++; L.m.setVisibleAt(id, false); o.matrixAutoUpdate = false; f.ids.push([L, id, o]);
+        const id = L.m.addInstance(geo); L.n++; L.m.setVisibleAt(id, false); o.matrixAutoUpdate = false; f.ids.push([L, id, o, k, geo]);
       });
       fichas.set(g, f); return f;
     }
     function solta(g, f) { for (const [L, id, o] of f.ids) { L.m.deleteInstance(id); L.n--; L.m.boundingSphere = null; o.visible = true; } for (const s of f.brilhos) s.visible = true; fichas.delete(g); }
 
-    function prepara() {
-      volta++; const luzes = [];
+    // de longe, a quina arredondada (5 cm) ocupa menos que LIMITE pixels: entra a versão simples. A folga evita ficar trocando na divisa
+    const LIMITE = 2.2, FOLGA = 1.12, olho = new T.Vector3();
+    function distancia(g, f, porPx, fazer) {
+      const e = g.matrixWorld.elements, d = Math.hypot(e[12] - olho.x, e[13] + 1 - olho.y, e[14] - olho.z), px = 0.05 * porPx / d, quer = f.longe ? px < LIMITE * FOLGA : px < LIMITE;
+      if (quer === f.longe) return; const p = g.userData.peca; let q = quer && mats.longe(p);
+      if (quer && !q) { if (!fazer) return; q = mats.fazLonge(p); }
+      f.longe = quer; for (const [L, id, , k, perto] of f.ids) L.m.setGeometryIdAt(id, quer && q[k] ? geometria(L, q[k]) : perto); 
+    }
+    function prepara(camera, altura) {
+      volta++; const luzes = [], t0 = performance.now(), porPx = camera.isPerspectiveCamera ? altura * camera.projectionMatrix.elements[5] / 2 : 0; let fazer = true; olho.setFromMatrixPosition(camera.matrixWorld);
       for (const g of casa.children) {
         const f = fichas.get(g) || ficha(g); f.volta = volta;
+        if (g.userData.peca.solta) { // porta abrindo: quem cuida das malhas é quem soltou a peça
+          if (!f.solta) { f.solta = true; f.vis = null; for (const [L, id] of f.ids) L.m.setVisibleAt(id, false); for (const s of f.brilhos) s.visible = true; } continue;
+        }
+        f.solta = false;
         const junto = g.children.every(o => originais.has(o.material)), vis = junto && g.visible && casa.visible;
         if (vis !== f.vis || f.junto !== junto) {
           f.vis = vis; f.junto = junto; for (const [L, id, o] of f.ids) { L.m.setVisibleAt(id, vis); o.visible = !junto; } for (const s of f.brilhos) s.visible = !junto;
         }
         if (!vis) continue;
         const e = g.matrixWorld.elements; let mudou = false; for (let i = 0; i < 16; i++) if (f.e[i] !== Math.fround(e[i])) { mudou = true; break; }
+        if (porPx && mats.longe) { distancia(g, f, porPx, fazer); if (fazer && performance.now() - t0 > 5) fazer = false; } // versões simples são feitas aos poucos, para não travar
         if (mudou) { f.e.set(e); for (const [L, id] of f.ids) { L.m.setMatrixAt(id, g.matrixWorld); L.m.boundingSphere = null; } }
         for (const s of f.brilhos) luzes.push(s);
       }
