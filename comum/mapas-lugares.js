@@ -1,6 +1,11 @@
 // Paisagens da série "casa em cada lugar". Carregar depois de mapas.js (usa Pecas.CENARIO). Mapa com `nivel(i, k)` tem relevo: o chão da célula fica n andares acima.
 (function () {
-  const T = THREE, { Obra, H } = Pecas, C = Pecas.CENARIO, { CX, CZ, RAIO, NIVEL, pedra, moita, copa, pinheiro, palmeira, longe, caindo, recorte, nuvens, cipreste, DENTRO } = C;
+  const T = THREE, { Obra, H } = Pecas, C = Pecas.CENARIO, { CX, CZ, RAIO, NIVEL, pedra, moita, copa, pinheiro, palmeira, recorte, cipreste, DENTRO } = C;
+  // com mundo em volta (cenario.js), o fundo desenhado aqui se cala: ficam só as peças próprias do lugar, listadas em mundo.fica
+  let W = null; const parado = () => {}, coletando = () => !!window.Cenario && Cenario.coletando;
+  const nuvens = (...a) => W ? [] : C.nuvens(...a), caindo = (...a) => W ? parado : C.caindo(...a);
+  const longe = (cena, est, l) => { if (!W) return C.longe(cena, est, l); const f = l.map((q, j) => [q, (W.fica || {})[j]]).filter(q => q[1] !== undefined); return C.longe(cena, est, f.map(q => q[0])).map((g, j) => { g.position.y += W.altura(f[j][0][0], f[j][0][1]) + f[j][1]; return g; }); };
+  function proprio(m, mundo, cena, est, altura) { const mar = C.mar; W = { ...mundo, altura }; C.mar = () => parado; let gs; try { gs = m.ambiente(cena, est) || []; } finally { W = null; C.mar = mar; } const v = new T.Vector2(); return (t, cam) => { m.vivo(t); v.set(cam.position.x - CX, cam.position.z - CZ).normalize(); for (const g of gs) g.visible = g.userData.lado.dot(v) < 0.25; }; }
 
   // ---------- terreno em degraus ----------
   const naBeira = (x, z) => Math.hypot(x - CX, z - CZ) > RAIO - 0.32;
@@ -12,7 +17,7 @@
       p.forEach((a, j) => {
         const b = p[(j + 1) % p.length], x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, w = Math.hypot(b[0] - a[0], b[1] - a[1]); if (w < 0.02) return;
         const fora = naBeira(x, z) && !(Math.abs(a[0] - b[0]) < 1e-4 || Math.abs(a[1] - b[1]) < 1e-4), nx = fora ? (x - CX) / RAIO : Math.abs(a[0] - b[0]) < 1e-4 ? Math.sign(x - i * 2 - 1) : 0, nz = fora ? (z - CZ) / RAIO : nx ? 0 : Math.sign(z - k * 2 - 1);
-        const n2 = fora ? (m.fundo ?? 0) : m.nivel(i + nx, k + nz); if (n2 >= n) return;
+        if (fora && coletando()) return; const n2 = fora ? (m.fundo ?? 0) : m.nivel(i + nx, k + nz); if (n2 >= n) return;
         const y0 = n2 * H - 0.05, y1 = n * H, r = [[a[0], y1, a[1]], [b[0], y1, b[1]], [b[0], y0, b[1]], [a[0], y0, a[1]]], vira = (b[1] - a[1]) * nx - (b[0] - a[0]) * nz > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
         for (const v of vira) lado.push(...r[v]);
         const ry = -Math.atan2(b[1] - a[1], b[0] - a[0]);
@@ -22,7 +27,7 @@
     }
     for (const n in cimas) o.por(geo(cimas[n]), Array.isArray(topo) ? topo[n] : topo);
     o.por(geo(lado), rocha, { base: fundo });
-    o.torno([[0, -5], [RAIO * 0.25, -4.6], [RAIO * 0.55, -3.2], [RAIO * 0.82, -1.7], [RAIO - 0.2, -0.7], [RAIO, -0.3], [RAIO - 0.2, 0]], rocha, { x: CX, z: CZ, y: (m.fundo ?? 0) * H, lados: 56, base: fundo });
+    if (!coletando()) o.torno([[0, -5], [RAIO * 0.25, -4.6], [RAIO * 0.55, -3.2], [RAIO * 0.82, -1.7], [RAIO - 0.2, -0.7], [RAIO, -0.3], [RAIO - 0.2, 0]], rocha, { x: CX, z: CZ, y: (m.fundo ?? 0) * H, lados: 56, base: fundo });
   }
 
   // ---------- horizonte ----------
@@ -33,13 +38,13 @@
     o.por(casca(-0.12, 1, 0), cor, { base }); if (neve) o.por(casca(neve, 1, 0.16), '#ffffff', { base: '#b9cdf0' });
   };
   // pé aberto, para o morro nascer do chão em vez de parecer pousado nele
-  const colina = (r, h, cor, base) => o => o.torno([[0, h], [r * 0.28, h * 0.94], [r * 0.56, h * 0.68], [r * 0.84, h * 0.26], [r * 1.08, h * 0.03], [r * 1.4, -1.7], [0, -1.7]], cor, { base, lados: 28 });
-  function planicie(cena, dentro, fora, raio, y = -1.6) { // anel: o meio fica aberto para não aparecer por dentro de buraco no terreno
+  const colina = (r, h, cor, base) => o => W || o.torno([[0, h], [r * 0.28, h * 0.94], [r * 0.56, h * 0.68], [r * 0.84, h * 0.26], [r * 1.08, h * 0.03], [r * 1.4, -1.7], [0, -1.7]], cor, { base, lados: 28 });
+  function planicie(cena, dentro, fora, raio, y = -1.6) { if (W) return; // anel: o meio fica aberto para não aparecer por dentro de buraco no terreno
     const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, fora.replace(/[\d.]+\)$/, '0)')); g.addColorStop(0.36, fora); g.addColorStop(0.75, dentro); g.addColorStop(1, dentro); x.fillStyle = g; x.fillRect(0, 0, 4, 256);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const q = new T.RingGeometry(y < -8 ? 0.01 : 12.4, raio, 64, 1), u = q.attributes.uv, p = q.attributes.position; for (let n = 0; n < u.count; n++) u.setXY(n, 0.5, Math.hypot(p.getX(n), p.getY(n)) < 13 ? 0 : 1);
     const m = new T.Mesh(q.rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.position.set(CX, y, CZ); m.renderOrder = -2; cena.add(m);
   }
-  function fita(cena, pts, larg, y, cor, op = 1) { // rio visto de longe
+  function fita(cena, pts, larg, y, cor, op = 1) { if (W) return; // rio visto de longe
     const c = new T.CatmullRomCurve3(pts.map(([x, z]) => new T.Vector3(CX + x, y, CZ + z))), n = 40, v = [], w = p => typeof larg === 'function' ? larg(p) : larg;
     for (let j = 0; j < n; j++) { const q = [j / n, (j + 1) / n].map(u => { const p = c.getPoint(u), t = c.getTangent(u); return [p.x - t.z * w(u) / 2, y, p.z + t.x * w(u) / 2, p.x + t.z * w(u) / 2, y, p.z - t.x * w(u) / 2]; }); v.push(...q[0].slice(0, 3), ...q[1].slice(0, 3), ...q[1].slice(3), ...q[0].slice(0, 3), ...q[1].slice(3), ...q[0].slice(3)); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, side: T.DoubleSide, depthWrite: false })); m.renderOrder = -1; cena.add(m); return m;
@@ -51,11 +56,11 @@
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(larg / 3, alto / 6);
     const g = new T.Group(), m = new T.Mesh(new T.PlaneGeometry(larg, alto), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide })); m.position.y = y0 + alto / 2; g.add(m);
     const esp = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6, depthWrite: false }), 9), M = new T.Matrix4(); esp.frustumCulled = false; g.add(esp);
-    g.position.set(x, 0, z); g.rotation.y = giro; cena.add(g); g.userData.lado = new T.Vector2(x - CX, z - CZ).normalize();
+    g.position.set(x, 0, z); g.rotation.y = giro; if (!W || W.queda) cena.add(g); g.userData.lado = new T.Vector2(x - CX, z - CZ).normalize();
     g.userData.vivo = s => { t.offset.y = s * 0.55; for (let j = 0; j < 9; j++) { const f = (s * 0.5 + j / 9) % 1, e = (0.3 + f * 0.7) * Math.min(1.6, larg * 0.28) * Math.sin(f * Math.PI); esp.setMatrixAt(j, M.makeScale(e, e * 0.7, e).setPosition((j * 0.618 % 1 - 0.5) * larg, y0 + f * 1.1, prof + 0.3 + f * 0.5)); } esp.instanceMatrix.needsUpdate = true; };
     return g;
   }
-  function passaros(cena, n, alto, cor = '#ffffff', raio = 17) {
+  function passaros(cena, n, alto, cor = '#ffffff', raio = 17) { if (W) return parado;
     const asa = new T.BufferGeometry(); asa.setAttribute('position', new T.Float32BufferAttribute([0, 0, -0.16, 0.42, 0.05, -0.12, 0, 0, 0.2, 0.42, 0.05, -0.12, 0.86, -0.02, 0.1, 0, 0, 0.2], 3));
     const m = new T.MeshBasicMaterial({ color: cor, side: T.DoubleSide }), bs = Array.from({ length: n }, () => { const g = new T.Group(), a = new T.Mesh(asa, m), b = new T.Mesh(asa, m); b.scale.x = -1; g.add(a, b); cena.add(g); return g; });
     return t => bs.forEach((g, j) => { const a = j * 0.5 + t * 0.09, r = raio + j % 4 * 2, w = Math.sin(t * 5 + j) * 0.5; g.position.set(CX + Math.cos(a) * r, alto + j % 3 * 1.1 + Math.sin(t * 0.6 + j) * 0.5, CZ + Math.sin(a) * r * 0.8); g.rotation.y = -a; g.children[0].rotation.z = w; g.children[1].rotation.z = -w; });
@@ -74,12 +79,12 @@
   const em = (o, y, fn) => o.dentro({ y }, fn);
 
   // água de lagoa também fora da área de construir, recortada pela beira do terreno
-  function aguaTudo(cena, m, cor) {
+  function aguaTudo(cena, m, cor) { if (W) return;
     const v = []; for (let i = -6; i < 10; i++) for (let k = -6; k < 10; k++) if (m.mar(i, k)) { const p = recorte(i, k); for (let n = 1; n < p.length - 1; n++) for (const q of [p[0], p[n + 1], p[n]]) v.push(q[0], NIVEL - 0.005, q[1]); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); cena.add(new T.Mesh(g, new T.MeshBasicMaterial({ color: cor })));
   }
   // rochedo embaixo do terreno, para o lugar ser alto de verdade
-  const paredao = (o, fundo, alto, cor, base, y = 0, fino = 0) => { for (const [g, k] of [[0, 1], [0.35, 0.985]]) o.torno([[RAIO * (1.12 - fino), -alto], [RAIO * (1.0 - fino), -alto * 0.72], [RAIO * (1.04 - fino * 0.6), -alto * 0.45], [RAIO * 0.99, -alto * 0.2], [RAIO - 0.1, -0.5], [RAIO - 0.24, -0.1]].map(p => [p[0] * k, p[1]]), cor, { x: CX, z: CZ, y, base, lados: 17, ry: g, vinco: 0.4 }); };
+  const paredao = (o, fundo, alto, cor, base, y = 0, fino = 0) => { if (coletando()) return; for (const [g, k] of [[0, 1], [0.35, 0.985]]) o.torno([[RAIO * (1.12 - fino), -alto], [RAIO * (1.0 - fino), -alto * 0.72], [RAIO * (1.04 - fino * 0.6), -alto * 0.45], [RAIO * 0.99, -alto * 0.2], [RAIO - 0.1, -0.5], [RAIO - 0.24, -0.1]].map(p => [p[0] * k, p[1]]), cor, { x: CX, z: CZ, y, base, lados: 17, ry: g, vinco: 0.4 }); };
   // vapor, bruma: bolinhas macias que sobem e somem
   function vapor(cena, pontos, tam, cor, alto, op = 0.5) {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
@@ -90,7 +95,7 @@
   const cogumelo = (o, x, z, s, y = 0) => { o.torno([[0, 0], [0.16, 0], [0.11, 0.3], [0.13, 0.5]].map(p => p.map(v => v * s)), '#fff2dc', { x, z, y, base: '#d8bfa8', lados: 10 }).torno([[0.05, 0.42], [0.42, 0.42], [0.4, 0.56], [0.24, 0.76], [0, 0.84]].map(p => p.map(v => v * s)), '#e8574c', { x, z, y, base: '#b83c50', lados: 14 }); for (let j = 0; j < 5; j++) o.bola(0.055 * s, '#fff6e6', { x: x + Math.cos(j * 1.3) * 0.29 * s, z: z + Math.sin(j * 1.3) * 0.29 * s, y: y + 0.68 * s, lados: 6 }); };
 
   const M = [
-    { id: 'desfiladeiro', nome: 'Entre duas montanhas', dia: true, lagoa: true, mar: (i, k) => (i === 1 || i === 2), ceu: '#3a78bf 0%,#8fc3e6 42%,#dcebea 70%,#ffe6c4 100%', hemi: ['#d4e6ff', '#9cc08a', 1.55], sol: ['#ffe9c6', 2.5, [13, 13, 9]], morador: [-5.3, 6.4],
+    { id: 'desfiladeiro', nome: 'Entre duas montanhas', dia: true, lagoa: !window.Cenario, mar: (i, k) => (i === 1 || i === 2), ceu: '#3a78bf 0%,#8fc3e6 42%,#dcebea 70%,#ffe6c4 100%', hemi: ['#d4e6ff', '#9cc08a', 1.55], sol: ['#ffe9c6', 2.5, [13, 13, 9]], morador: [-5.3, 6.4],
       lista: [[-6.6, -2.4, 1.4], [-5.2, -5.6, 1.2], [-1.6, -7.4, 1.35], [9.4, -7, 1.3], [12.6, -4.6, 1.15], [15.2, -0.6, 1.35]],
       cenario(o) {
         C.terreno(o, this, '#86b968', '#8d8794', '#4d4a72', '#a9b58c');
@@ -236,7 +241,7 @@
         return longe(cena, est, [[-24, -37, tepui(8, 6, 0)], [-5, -47, tepui(9, 8.5, 1)], [22, -44, tepui(8, 5, 2)], [-45, -18, tepui(7, 4, 3)], [40, -18, tepui(7, 6, 4)], ...mata, ...nuvens([[-14, -52, 19, 2], [30, -40, 15, 1.6], [-36, -34, 13, 1.4]])]);
       } },
 
-    { id: 'termas', nome: 'Fontes termais', dia: true, lagoa: true, mar: (i, k) => (i >= 3 && i <= 5 && k >= 2 && k <= 3) || (i === 5 && k === 4) || (i >= -6 && i <= -4 && k >= -2 && k <= 0) || (i >= 0 && i <= 2 && k <= -4) || (i >= 7 && k >= -2 && k <= 0) || (i >= 1 && i <= 2 && k >= 6), ceu: '#5a5fa8 0%,#a68cc4 38%,#f2b4b8 70%,#ffe2c0 100%', hemi: ['#e8dcff', '#8f7f9c', 1.6], sol: ['#ffdcc0', 2.4, [12, 12, 9]], morador: [-5.4, 7.4],
+    { id: 'termas', nome: 'Fontes termais', dia: true, lagoa: !window.Cenario, mar: (i, k) => (i >= 3 && i <= 5 && k >= 2 && k <= 3) || (i === 5 && k === 4) || (i >= -6 && i <= -4 && k >= -2 && k <= 0) || (i >= 0 && i <= 2 && k <= -4) || (i >= 7 && k >= -2 && k <= 0) || (i >= 1 && i <= 2 && k >= 6), ceu: '#5a5fa8 0%,#a68cc4 38%,#f2b4b8 70%,#ffe2c0 100%', hemi: ['#e8dcff', '#8f7f9c', 1.6], sol: ['#ffdcc0', 2.4, [12, 12, 9]], morador: [-5.4, 7.4],
       lista: [[-7.2, 3.6, 1.1], [-3.2, -5.4, 1.15], [7.4, -7, 1.25], [12, -6, 1], [15.6, 3.4, 1], [14.4, 9.6, 0.8]],
       cenario(o) {
         C.terreno(o, this, '#5d5b74', '#46425f', '#2b2748', '#8f8aa0');
@@ -374,5 +379,5 @@
     if (m.mar) { m.agua = []; for (let i = -2; i <= 5; i++) for (let k = -2; k <= 5; k++) if (m.mar(i, k)) m.agua.push([i, k]); }
     if (m.nivel) { m.relevo = {}; for (let i = -6; i < 10; i++) for (let k = -6; k < 10; k++) if (m.nivel(i, k)) m.relevo[`${i},${k}`] = m.nivel(i, k); }
   } Pecas.MAPAS.push(...l); };
-  registrar(M); Pecas.CENARIO2 = { colina, degraus, montanha, planicie, fita, cascata, passaros, sobra, capim, flor, em, aguaTudo, paredao, vapor, registrar, longeSo };
+  registrar(M); Pecas.CENARIO2 = { proprio, longe, nuvens, caindo, colina, degraus, montanha, planicie, fita, cascata, passaros, sobra, capim, flor, em, aguaTudo, paredao, vapor, registrar, longeSo };
 })();

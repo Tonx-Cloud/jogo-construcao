@@ -1,7 +1,7 @@
 // Segunda parte das paisagens de lugares: lavanda, ilha nas nuvens, alto da montanha, enseada e esquina. Carregar depois de mapas-lugares.js (usa Pecas.CENARIO2).
 (function () {
-  const T = THREE, { Obra, H } = Pecas, C = Pecas.CENARIO, { CX, CZ, RAIO, NIVEL, pedra, moita, copa, pinheiro, palmeira, longe, caindo, nuvens, cipreste, DENTRO } = C;
-  const { colina, degraus, montanha, planicie, cascata, passaros, sobra, capim, flor, em, paredao, vapor, registrar, longeSo } = Pecas.CENARIO2;
+  const T = THREE, { Obra, H } = Pecas, C = Pecas.CENARIO, { CX, CZ, RAIO, NIVEL, pedra, moita, copa, pinheiro, palmeira, cipreste, DENTRO } = C;
+  const { longe, nuvens, caindo, colina, degraus, montanha, planicie, cascata, passaros, sobra, capim, flor, em, paredao, vapor, registrar, longeSo } = Pecas.CENARIO2;
   registrar([
     { id: 'lavanda', nome: 'Campo de lavanda', dia: true, ceu: '#5a72b8 0%,#b0a4d8 40%,#f4ccc8 72%,#ffe0b0 100%', hemi: ['#ece0ff', '#a89878', 1.55], sol: ['#ffdeB0', 2.6, [13, 10, 9]], morador: [-5.4, 7.6],
       lista: [[-7.2, -4.4, 1], [14.8, -4.2, 1.1]],
