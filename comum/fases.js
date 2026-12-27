@@ -37,6 +37,7 @@
   const L5 = [...ret(0, 0, 4, 2), [0, 2], [1, 2]];
   const CRUZ = [...ret(1, 0, 2, 4), [0, 1], [0, 2], [3, 1], [3, 2]];
   const deLado = p => [p[0], p[1], p[2], p[3], 1, p[5]];
+  const ameia = p => ['ameia', ...p.slice(1)];
   const ANEL = ret(0, -1, 4, 4).filter(([i, k]) => i < 1 || i > 2 || k < 0 || k > 1);
   const QUINA = ['0,-1', '3,-1', '0,2', '3,2']; // cantos cortados do salão redondo
   const FASES = [
@@ -87,6 +88,17 @@
       ['Telhado de barro', [...telhadoL(1, 9), ['chamine', 2, 0, 1, 2, 9]]],
       ['Terreiro', [['calcada', 2, 3, G, 0, 1], ['calcadacurva', 2, 4, G, 3, 1], ['calcada', 3, 4, G, 1, 1], ['calcada', 4, 4, G, 1, 1], ...jardim(['poco', 3, 3], ['horta', 5, 1], ['horta', 5, 2], ['barril', 4, 2], ['caixote', 4, 1], ['arvore', -2, 3], ['canteiro', 1, 3], ['fornalha', 5, 3])]],
     ] },
+    { nome: 'Farol e casa do faroleiro', lugar: 'Nova Escócia, Canadá', curiosidade: 'O farol de Peggys Cove é uma torre branca de oito lados, com a lanterna vermelha no alto.', mapa: 'costa', paleta: 'azul-linho', etapas: [
+      ['Fundação', [...chao([[0, 0]], 1), ...chao(ret(2, 1, 2, 2), 1), ['degrau', 0, 1, 0, 0, 1], ['degrau', 2, 3, 0, 0, 1]]],
+      ['Torre branca', [['torreporta', 0, 0, 0, 0, 10], ['torre', 0, 0, 1, 0, 10], ['torre', 0, 0, 2, 0, 10]]],
+      ['Varanda do alto', [['piso', 0, 0, 3, 0, 10], ['piso', 0, 1, 3, 0, 10], ['piso', 1, 0, 3, 0, 10], ['piso', 0, -1, 3, 0, 10], ['piso', -1, 0, 3, 0, 10], ['pisotri', 1, 1, 3, 0, 10], ['pisotri', 1, -1, 3, 1, 10], ['pisotri', -1, -1, 3, 2, 10], ['pisotri', -1, 1, 3, 3, 10]]],
+      ['Grade do alto', [['cerca', 0, 1, 3, 0, 3], ['cerca', 1, 0, 3, 1, 3], ['cerca', 0, -1, 3, 2, 3], ['cerca', -1, 0, 3, 3, 3], ['cercadiag', 1, 1, 3, 0, 3], ['cercadiag', 1, -1, 3, 1, 3], ['cercadiag', -1, -1, 3, 2, 3], ['cercadiag', -1, 1, 3, 3, 3]]],
+      ['Luz do farol', [['torre', 0, 0, 3, 0, 10], ['farol', 0, 0, 4, 0, 9]]],
+      ['Casa do faroleiro', [...volta(ret(2, 1, 2, 2), 0, 0, { '2,2,0': P, '3,2,0': J, '3,1,1': J, '2,1,2': J })]],
+      ['Por dentro', [['cama', 2, 1, 0, 0], ['lareira', 3, 1, 0, 0]]],
+      ['Telhado da casa', [...duasAguas(2, 1, 2, 1, 1), ['chamine', 3, 1, 1, 2, 1]]],
+      ['Caminho do cais', [['calcada', 0, 2, G, 0, 1], ['calcada', 0, 3, G, 0, 1], ['ponte', 0, 4, G, 0, 0], ['ponte', 0, 5, G, 0, 0], ...jardim(['barco', 1, 5], ['boia', 4, 4], ['boia', -2, 5], ['banco', 1, 3], ['barril', 4, 2], ['bandeira', -1, 3], ['postinho', 3, 3])]],
+    ] },
     { nome: 'Palafita ribeirinha', lugar: 'Amazonas, Brasil', curiosidade: 'As casas ficam sobre estacas porque o rio sobe e desce vários metros ao longo do ano.', mapa: 'amazonia', paleta: 'hortela', etapas: [
       ['Estacas na água', [...chao([...ret(0, 1, 3, 3), [3, 1], [3, 2], [5, 3]], 0, 'palafita'), ['ponte', 1, 0, G, 0, 0], ['ponte', 4, 2, G, 1, 0], ['ponte', 5, 2, G, 0, 0]]],
       ['Paredes', volta(ret(0, 1, 3, 2), 0, 0, { '1,2,0': P, '0,2,0': J, '2,2,0': J, '1,1,2': P, '2,1,1': J, '2,2,1': P, '0,1,3': J })],
@@ -126,17 +138,6 @@
       ['Telhado da sauna', [...duasAguasZ(0, 0, 3, 1, 1), ['chamine', 0, 0, 1, 3, 1]]],
       ['Telhado da cabana', [...duasAguas(3, 0, 2, 1, 1)]],
       ['Beira do lago', jardim(['canoa', 3, 4], ['nenufar', -1, 4], ['nenufar', 4, 3], ['fogueira', 2, 2], ['caixote', 2, 0], ['pinheiro', 5, 2], ['pinheiro', -1, 0], ['lanternap', -1, 2])],
-    ] },
-    { nome: 'Farol e casa do faroleiro', lugar: 'Nova Escócia, Canadá', curiosidade: 'O farol de Peggys Cove é uma torre branca de oito lados, com a lanterna vermelha no alto.', mapa: 'costa', paleta: 'azul-linho', etapas: [
-      ['Fundação', [...chao([[0, 0]], 1), ...chao(ret(2, 1, 2, 2), 1), ['degrau', 0, 1, 0, 0, 1], ['degrau', 2, 3, 0, 0, 1]]],
-      ['Torre branca', torre(0, 0, [0, 1, 2], 10, { 0: { '0,0,0': P }, 1: { '0,0,1': J }, 2: { '0,0,0': J } })],
-      ['Varanda do alto', [['piso', 0, 0, 3, 0, 10], ['piso', 0, 1, 3, 0, 10], ['piso', 1, 0, 3, 0, 10], ['piso', 0, -1, 3, 0, 10], ['piso', -1, 0, 3, 0, 10], ['pisotri', 1, 1, 3, 0, 10], ['pisotri', 1, -1, 3, 1, 10], ['pisotri', -1, -1, 3, 2, 10], ['pisotri', -1, 1, 3, 3, 10]]],
-      ['Grade do alto', [['cerca', 0, 1, 3, 0, 3], ['cerca', 1, 0, 3, 1, 3], ['cerca', 0, -1, 3, 2, 3], ['cerca', -1, 0, 3, 3, 3], ['cercadiag', 1, 1, 3, 0, 3], ['cercadiag', 1, -1, 3, 1, 3], ['cercadiag', -1, -1, 3, 2, 3], ['cercadiag', -1, 1, 3, 3, 3]]],
-      ['Luz do farol', [['vela', 0, 0, 3, 0], ...torre(0, 0, [3], 5, { 3: { '0,0,0': J, '0,0,1': J, '0,0,2': J, '0,0,3': J } })]],
-      ['Casa do faroleiro', [...volta(ret(2, 1, 2, 2), 0, 0, { '2,2,0': P, '3,2,0': J, '3,1,1': J, '2,1,2': J })]],
-      ['Por dentro', [['cama', 2, 1, 0, 0], ['lareira', 3, 1, 0, 0]]],
-      ['Telhados', [['piramide', 0, 0, 4, 0, 9], ...duasAguas(2, 1, 2, 1, 1), ['chamine', 3, 1, 1, 2, 1]]],
-      ['Caminho do cais', [['calcada', 0, 2, G, 0, 1], ['calcada', 0, 3, G, 0, 1], ['ponte', 0, 4, G, 0, 0], ['ponte', 0, 5, G, 0, 0], ...jardim(['barco', 1, 5], ['boia', 4, 4], ['boia', -2, 5], ['banco', 1, 3], ['barril', 4, 2], ['bandeira', -1, 3], ['postinho', 3, 3])]],
     ] },
     { nome: 'Barco-casa de Kerala', lugar: 'Kerala, Índia', curiosidade: 'O kettuvallam levava arroz pelos canais. Na construção tradicional, as tábuas do casco são amarradas com corda de fibra de coco, sem pregos.', mapa: 'kerala', paleta: 'canela', etapas: [
       ['Casco', [...chao(ret(0, 2, 4, 2), 0, 'casco').map(deLado), ['cascoproa', 4, 2, 0, 1, 0], ['cascoproa', 4, 3, 0, 1, 0], ['cascoproa', -1, 2, 0, 3, 0], ['cascoproa', -1, 3, 0, 3, 0]]],
@@ -187,13 +188,13 @@
       ['Quarto de cima', [...volta(ret(0, -1, 2, 2), 1, 10, { '1,0,1': P, '0,0,0': J, '1,0,0': J, '0,0,3': J }), ['cama', 0, -1, 1, 0]]],
       ['Teto do quarto', [...chao(ret(0, -1, 2, 2), 10, 'piso', 2)]],
       ['Muretas', beira([[2, 0], [3, 0], [2, 1], [3, 1], [0, 1], [1, 1]], 1, 10, ['2,0,3', '3,1,0', '0,1,2', '1,1,2'])],
-      ['Capela de telhado azul', [...torre(-2, 0, [0], 10, { 0: { '-2,0,0': P, '-2,0,1': J } }), ['piramide', -2, 0, 1, 0, 1]]],
-      ['Vista para o mar', [['mesa', 3, 0, 1, 0], ['planta', 0, 1, 1, 0], ['planta', 1, 1, 1, 0], ['banco', 2, 0, 1, 0]]],
+      ['Capela da cúpula azul', [...torre(-2, 0, [0], 10, { 0: { '-2,0,0': P, '-2,0,1': J } }), ['cupula', -2, 0, 1, 0, 1]]],
+      ['Vista para o mar', [['trepadeira', 3, 1, 0, 1, 0], ['mesa', 3, 0, 1, 0], ['planta', 0, 1, 1, 0], ['planta', 1, 1, 1, 0], ['banco', 2, 0, 1, 0]]],
       ['Descida ao porto', [['calcada', 0, 3, G, 0, 10], ['ponte', 0, 4, G, 0, 0], ['calcada', -1, 3, G, 1, 10], ['calcadacurva', -2, 3, G, 3, 10], ['calcada', -2, 2, G, 0, 10], ...jardim(['planta', 1, 2], ['arbusto', 2, 2], ['barco', 1, 5], ['barco', 3, 5], ['boia', -2, 5])]],
     ] },
     { nome: 'Pagode de dois telhados', lugar: 'Kyoto, Japão', curiosidade: 'O telhado de baixo é uma saia chamada mokoshi. No pagode de Ishiyama-dera, de 1194, ela faz o prédio parecer ter dois andares.', mapa: 'bambuzal', etapas: [
       ['Fundação', [...chao(ret(0, -2, 4, 4), 2), ['degrau', 1, 2, 0, 0, 2], ['degrau', 2, 2, 0, 0, 2]]],
-      ['Salão', [...volta(ret(0, -2, 4, 4), 0, 2, { '1,1,0': A, '2,1,0': A, '0,1,0': J, '3,1,0': J, '3,0,1': J, '3,-1,1': J, '0,-1,3': J, '0,0,3': J, '1,-2,2': J, '2,-2,2': J }), ...pil([[1, -1], [3, -1], [1, 1], [3, 1]], 2)]],
+      ['Salão', [...volta(ret(0, -2, 4, 4), 0, 2, { '1,1,0': A, '2,1,0': A, '0,1,0': J, '3,1,0': J, '3,0,1': 'shoji', '3,-1,1': 'shoji', '0,-1,3': 'shoji', '0,0,3': 'shoji', '1,-2,2': J, '2,-2,2': J }), ...pil([[1, -1], [3, -1], [1, 1], [3, 1]], 2)]],
       ['Por dentro', [['vela', 1, 0, 0, 0], ['vela', 2, 0, 0, 0], ['tapeteg', 1, -1, 0, 0]]],
       ['Saia de telhado', saia(0, -2, 4, 4, 1, 2)],
       ['Parte de cima', [...chao(ret(1, -1, 2, 2), 2, 'piso', 1), ...volta(ret(1, -1, 2, 2), 1, 2, { '1,0,0': J, '2,0,0': J, '2,-1,1': J, '2,0,1': J, '1,-1,3': J })]],
@@ -216,7 +217,7 @@
       ['Fundação', [...chao([...ret(-1, -1, 5, 1), [-1, 0], [-1, 1], [3, 0], [3, 1], ...ret(-1, 2, 5, 1)], 9), ['degrau', 1, 3, 0, 0, 9]]],
       ['Muros pintados', volta([...ret(-1, -1, 5, 1), [-1, 0], [-1, 1], [3, 0], [3, 1], ...ret(-1, 2, 5, 1)], 0, 9, { '1,2,0': A, '0,2,0': 'parede', '-1,2,0': J, '3,2,0': J, '1,2,2': A, '0,2,2': A, '2,2,2': A, '0,-1,0': P, '2,-1,0': P, '1,-1,0': J, '-1,0,1': A, '-1,1,1': P, '3,0,3': A, '3,1,3': P, '3,0,1': J, '3,1,1': J, '-1,0,3': J })],
       ['Por dentro', [['cama', -1, -1, 0, 0], ['fogao', 3, -1, 0, 0], ['banco', 0, -1, 0, 0], ['tapeteg', -1, 1, 0, 1], ['mesa', 3, 1, 0, 0]]],
-      ['Telhadinhos em ponta', [-1, 1, 3].map(i => ['piramide', i, -1, 1, 0, 10])],
+      ['Cúpulas', [-1, 1, 3].map(i => ['cupula', i, -1, 1, 0, 10])],
       ['Terraços', chao([[0, -1], [2, -1], [-1, 0], [-1, 1], [3, 0], [3, 1], ...ret(-1, 2, 5, 1)], 9, 'piso', 1)],
       ['Mureta de azulejo', ret(-1, 2, 5, 1).map(([i, k]) => ['cerca', i, k, 1, 0, 11])],
       ['Pátio', [...[[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]].map(([i, k]) => ['patio', i, k, G, 0, 11]), ...jardim(['fonte', 1, 0])]],
@@ -276,10 +277,10 @@
     { nome: 'Riad de Marraquexe', lugar: 'Marrocos', curiosidade: 'Riad vem da palavra árabe para jardim: a casa é fechada para a rua e toda virada para o pátio com fonte.', mapa: 'palmeiral', etapas: [
       ['Fundação', [...chao(ANEL, 9), ['degrau', 1, 3, 0, 0, 9]]],
       ['Muros da rua', volta(ret(0, -1, 4, 4), 0, 9, { '1,2,0': P, '3,1,1': J, '0,0,3': J })],
-      ['Arcos do pátio', [['portao', 1, 2, 0, 2, 11], ['portao', 2, 2, 0, 2, 11], ['portao', 1, -1, 0, 0, 11], ['portao', 2, -1, 0, 0, 11], ['portao', 0, 0, 0, 1, 11], ['portao', 0, 1, 0, 1, 11], ['portao', 3, 0, 0, 3, 11], ['portao', 3, 1, 0, 3, 11]]],
+      ['Arcos do pátio', [['mourisco', 1, 2, 0, 2, 11], ['mourisco', 2, 2, 0, 2, 11], ['mourisco', 1, -1, 0, 0, 11], ['mourisco', 2, -1, 0, 0, 11], ['mourisco', 0, 0, 0, 1, 11], ['mourisco', 0, 1, 0, 1, 11], ['mourisco', 3, 0, 0, 3, 11], ['mourisco', 3, 1, 0, 3, 11]]],
       ['Quarto de baixo', [['cama', 0, -1, 0, 0]]],
       ['Terraço', chao(ANEL, 9, 'piso', 1)],
-      ['Pátio com fonte', [...jardim(['fonte', 1, 0], ['arvore', 2, 1]), ['patio', 2, 0, G, 0, 11], ['patio', 1, 1, G, 0, 11]]],
+      ['Pátio com fonte', [...jardim(['fonte', 1, 0], ['palmeira', 2, 1]), ['patio', 2, 0, G, 0, 11], ['patio', 1, 1, G, 0, 11]]],
       ['Quarto do terraço', [...volta(ret(0, -1, 4, 1), 1, 9, { '1,-1,0': A, '2,-1,0': A, '0,-1,0': J, '3,-1,0': J, '3,-1,1': J }), ['sofa', 1, -1, 1, 0], ['tapeteg', 2, -1, 1, 0]]],
       ['Teto do quarto', [...chao(ret(0, -1, 4, 1), 11, 'piso', 2)]],
       ['Muretas', beira(ANEL, 1, 9, ['0,-1,2', '1,-1,2', '2,-1,2', '3,-1,2', '0,-1,3', '3,-1,1', '1,-1,0', '2,-1,0'])],
@@ -289,7 +290,7 @@
     { nome: 'Palácio no canal', lugar: 'Veneza, Itália', curiosidade: 'Os palácios de Veneza se apoiam em estacas de madeira cravadas na lama, e a porta principal dava para a água, para os barcos.', mapa: 'veneza', etapas: [
       ['Fundação', [...chao([...ret(0, 0, 4, 2), [5, 0], [5, 1]], 10), ...chao([[1, 2], [2, 2]], 10, 'palafita')]],
       ['Térreo de pedra branca', volta(ret(0, 0, 4, 2), 0, 10, { '1,1,0': A, '2,1,0': A, '0,1,0': J, '3,1,0': J, '3,1,1': P, '3,0,1': J, '0,0,3': J, '1,0,2': P })],
-      ['Andar nobre', [...chao(ret(0, 0, 4, 2), 0, 'piso', 1), ...volta(ret(0, 0, 4, 2), 1, 4, { '1,1,0': A, '2,1,0': A, '0,1,0': J, '3,1,0': J, '3,1,1': J, '3,0,1': J, '0,0,3': J, '0,1,3': J, '2,0,2': J })]],
+      ['Andar nobre', [...chao(ret(0, 0, 4, 2), 0, 'piso', 1), ...volta(ret(0, 0, 4, 2), 1, 4, { '1,1,0': 'mourisco', '2,1,0': 'mourisco', '0,1,0': J, '3,1,0': J, '3,1,1': J, '3,0,1': J, '0,0,3': J, '0,1,3': J, '2,0,2': J })]],
       ['Salões', [['mesona', 1, 0, 1, 0], ['piano', 0, 0, 1, 0], ['sofa', 3, 0, 1, 0], ['tapeteg', 2, 1, 1, 0]]],
       ['Balcão', [...chao([[1, 2], [2, 2]], 10, 'piso', 1), ...pil([[1, 3], [2, 3], [3, 3]], 10), ...beira([[1, 2], [2, 2]], 1, 10, ['1,2,2', '2,2,2'])]],
       ['Último andar', [...chao(ret(1, 0, 2, 2), 0, 'piso', 2), ...volta(ret(0, 0, 4, 2), 2, 4, { '1,1,0': J, '2,1,0': J, '0,1,0': J, '3,1,0': J, '3,0,1': J, '3,1,1': J, '0,1,3': J, '1,0,2': J })]],
@@ -301,9 +302,9 @@
     { nome: 'Castelo na ilhota', lugar: 'Terras Altas, Escócia', curiosidade: 'O castelo de Eilean Donan fica numa ilhota onde se encontram três braços de mar. Ele foi reconstruído entre 1912 e 1932.', mapa: 'brumas', etapas: [
       ['Fundação', chao([...ret(-2, -2, 6, 1), ...ret(-2, -1, 1, 3), ...ret(3, -1, 1, 3), ...ret(-2, 2, 6, 1), ...ret(0, -1, 2, 2)], 1)],
       ['Muralha', [...[-1, 0, 1, 2].flatMap(i => [['parede', i, 2, 0, 0, 1], ['parede', i, -2, 0, 2, 1]]), ...[-1, 0, 1].flatMap(k => [['parede', -2, k, 0, 3, 1], [k === 0 ? 'portao' : 'parede', 3, k, 0, 1, 1]])]],
-      ['Torres da frente', [...torre(-2, 2, [0, 1], 1, { 0: { '-2,2,1': P }, 1: { '-2,2,0': J, '-2,2,1': P } }), ...torre(3, 2, [0, 1], 1, { 0: { '3,2,3': P }, 1: { '3,2,0': J, '3,2,1': J, '3,2,3': P } }), ...chao([[-2, 2], [3, 2]], 1, 'piso', 2), ...beira([[-2, 2]], 2, 1), ...beira([[3, 2]], 2, 1)]],
+      ['Torres da frente', [...torre(-2, 2, [0, 1], 1, { 0: { '-2,2,1': P }, 1: { '-2,2,0': J, '-2,2,1': P } }), ...torre(3, 2, [0, 1], 1, { 0: { '3,2,3': P }, 1: { '3,2,0': J, '3,2,1': J, '3,2,3': P } }), ...chao([[-2, 2], [3, 2]], 1, 'piso', 2), ...beira([[-2, 2]], 2, 1).map(ameia), ...beira([[3, 2]], 2, 1).map(ameia)]],
       ['Torres de trás', [...torre(-2, -2, [0, 1, 2], 1, { 0: { '-2,-2,1': P }, 1: { '-2,-2,0': J }, 2: { '-2,-2,0': J, '-2,-2,1': J } }), ...torre(3, -2, [0, 1, 2], 1, { 0: { '3,-2,3': P }, 1: { '3,-2,1': J }, 2: { '3,-2,0': J, '3,-2,1': J, '3,-2,3': J } }), ['piramide', -2, -2, 3, 0, 1], ['piramide', 3, -2, 3, 0, 1]]],
-      ['Passarela', [...chao(ret(-1, 2, 4, 1), 1, 'piso', 1), ...[-1, 0, 1, 2].map(i => ['cerca', i, 2, 1, 0, 1])]],
+      ['Passarela', [...chao(ret(-1, 2, 4, 1), 1, 'piso', 1), ...[-1, 0, 1, 2].map(i => ['ameia', i, 2, 1, 0, 1])]],
       ['Casa do senhor', [...volta(ret(0, -1, 2, 2), 0, 1, { '1,0,1': P, '0,0,0': J, '1,0,0': J })]],
       ['Salão', [['lareira', 0, -1, 0, 0], ['mesona', 1, -1, 0, 0]]],
       ['Andar de cima da casa', [...volta(ret(0, -1, 2, 2), 1, 6, { '0,0,0': J, '1,0,0': J, '1,-1,1': J, '1,0,1': J, '0,0,3': J }), ...duasAguas(0, -1, 2, 2, 1)]],
