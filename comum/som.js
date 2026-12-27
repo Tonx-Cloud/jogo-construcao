@@ -55,7 +55,7 @@
   const POR_TIPO = {}; // peças sem acabamento têm material próprio; o que não está aqui é madeira
   for (const [m, l] of Object.entries({ pedra: 'chamine lareira fornalha fonte poco laguinho calcada calcadacurva patio', ferro: 'fogao geladeira postinho lanternap tocha vela', vidro: 'espelho luminaria varal', marmore: 'banheira privada pia', tecido: 'sofa poltrona cama tapete tapeteg bandeira espantalho', planta: 'arvore pinheiro arbusto canteiro horta', barro: 'planta', toras: 'fogueira barril' })) for (const t of l.split(' ')) POR_TIPO[t] = m;
   // peça estrutural segue o acabamento; m sem uso (0) cai no material do tipo
-  const material = (t, m) => m ? ACAB[m] || 'madeira' : POR_TIPO[t] || 'madeira';
+  const material = (t, m) => m && !(window.Pecas?.VARIANTES || {})[t] ? ACAB[m] || 'madeira' : POR_TIPO[t] || 'madeira';
 
   function batida(K, dest, t, nome, v = 1, alto = 1) {
     const M = MATERIAIS[nome] || MATERIAIS.madeira; let fim = t;
