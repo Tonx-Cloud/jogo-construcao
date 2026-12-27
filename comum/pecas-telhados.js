@@ -78,8 +78,8 @@
     const e = o.est, c = e.c, P = peleDe(o, l), cs = cores(o, l), M = new Malha(o), vidro = !!e.transparente, larg = l.corrida || 2, ate = l.fim || 1;
     let comp = 0; for (let i = 0; i < 12; i++) { const a = l.c(l.p + (1 - l.p) * i / 12, e), b = l.c(l.p + (1 - l.p) * (i + 1) / 12, e); comp += Math.hypot(b[0] - a[0], b[1] - a[1]); }
     const nf = Math.max(2, Math.round((P.fiadas || e.fiadas) * comp / 3.05)), col = nc || P.colunas || e.colunas, w = 2 / col;
-    const cortes = [l.p, ...(l.quinas || []), ate], ts = [l.p]; // fiadas casadas com as dobras do perfil
-    for (let i = 0; i + 1 < cortes.length; i++) { const a = cortes[i], b = cortes[i + 1], p = l.c(a, e), q = l.c(b, e), n = cortes.length === 2 ? nf : Math.max(1, Math.round(nf * Math.hypot(q[0] - p[0], q[1] - p[1]) / comp)); for (let j = 1; j <= n; j++) ts.push(a + (b - a) * j / n); }
+    const cortes = [l.p, ...(l.p < 0 ? [0] : []), ...(l.quinas || []), ate], ts = [l.p]; // corte na linha da parede (é onde o canto de dentro começa) e nas dobras do perfil
+    for (let i = 0; i + 1 < cortes.length; i++) { const a = cortes[i], b = cortes[i + 1], p = l.c(a, e), q = l.c(b, e), n = Math.max(1, Math.round(nf * Math.hypot(q[0] - p[0], q[1] - p[1]) / comp)); for (let j = 1; j <= n; j++) ts.push(a + (b - a) * j / n); }
     const E = ergue || (() => 0);
     const gira = (x, r) => { const a = (x + 1) / 2 * G; return [Math.sin(a), Math.cos(a), a]; };
     const pt = (x, t, d) => { const [z, y] = perfil(o, l, t, d); if (!roda) return [x, y + E(x, z), z]; const [s, k] = gira(x), r = Math.max(0, z + 1); return [-1 + s * r, y, -1 + k * r]; };
@@ -93,6 +93,7 @@
     const f0 = ts.findIndex(t => t > de + 1e-6) - 1;
     for (let f = Math.max(0, f0); f + 1 < ts.length; f++) {
       const t0 = Math.max(ts[f], de), t1 = ts[f + 1], z0 = l.c(t0, e)[0], z1 = l.c(t1, e)[0], [a0, b0] = faixa(z0), [a1, b1] = faixa(z1), bt = l.pele === 'palha' ? 0.5 : 0.6;
+      if (pontas && !roda && !vidro) for (const s of [-1, 1]) { const q = [pt(s, t0, TETO), pt(s, t1, TETO), pt(s, t1, capa(l, t1)), pt(s, t0, capa(l, t0) + P.beira + 0.004)]; M.face(l.pele === 'grama' ? TERRA : l.pele === 'palha' ? PALHA2 : c.beiral2, s > 0 ? q : q.reverse()); }
       for (let k = Math.floor((Math.min(a0, a1) + 1) / w + 1e-4); -1 + k * w < Math.max(b0, b1) - 1e-4; k++) {
         const cor = cs[(f * 2 + k * 3 + ((f * k) % 3) + 99) % cs.length], n = P.u.length, desce = l.pele === 'palha' && pontas ? 0.1 * sorte(k, f) * (t1 - t0) : 0;
         const X0 = P.u.map(u => prende(-1 + (k + u) * w, z0)), X1 = P.u.map(u => prende(-1 + (k + u) * w, z1));
@@ -113,7 +114,6 @@
       const cor = c.beiral2, em = (i, t) => { const [a, b] = vale(t); return a + (b - a) * i / nx; };
       for (let j = 0; j + 1 < lista.length; j++) for (let i = 0; i < nx; i++) { const [t, u] = [lista[j], lista[j + 1]], xs = [em(i, t), em(i + 1, t), em(i + 1, u), em(i, u)]; M.face(cor, [pt(xs[3], u, TETO), pt(xs[2], u, TETO), pt(xs[1], t, TETO), pt(xs[0], t, TETO)], l.quinas ? undefined : [nor(xs[3], u, 0, -1), nor(xs[2], u, 0, -1), nor(xs[1], t, 0, -1), nor(xs[0], t, 0, -1)]); }
       if (de === l.p) { const nb = nx * 2, [a, b] = vale(de), fita = l.pele === 'palha' ? PALHA2 : l.pele === 'grama' ? TERRA : c.beiral; for (let i = 0; i < nb; i++) { const x0 = a + (b - a) * i / nb, x1 = a + (b - a) * (i + 1) / nb, q = capa(l, de) + 0.01; M.face(fita, [pt(x0, de, TETO - (l.pele ? 0 : 0.03)), pt(x1, de, TETO - (l.pele ? 0 : 0.03)), pt(x1, de, q), pt(x0, de, q)]); } }
-      if (pontas && !roda) for (const s of [-1, 1]) for (let j = 0; j + 1 < lista.length; j++) { const t = lista[j], u = lista[j + 1]; if (Math.abs(prende(s * 9, l.c(t, e)[0]) - s) > 1e-3 || Math.abs(prende(s * 9, l.c(u, e)[0]) - s) > 1e-3) continue; const q = [pt(s, t, TETO), pt(s, u, TETO), pt(s, u, capa(l, u)), pt(s, t, capa(l, t))]; M.face(l.pele === 'grama' ? TERRA : l.pele === 'palha' ? PALHA2 : c.beiral2, s > 0 ? q : q.reverse()); }
     }
     return M.fim();
   }
@@ -178,7 +178,7 @@
     P[nome + 'canto'] = o => {
       agua(o, l, { faixa: z => [-1, z], ergue: E, pontas: false }); o.dentro({ ry: G }, () => agua(o, l, { faixa: z => [-z, 1], ergue: E2, pontas: false }));
       const f = espigao(o, l, E); if (!l.ergue) o.bola(raioCume(l) * 1.12, corCume(o, l), { x: -1, y: f.y, z: -1, lados: 8 });
-      if (l.ergue) { o.por(new T.BoxGeometry(0.2, 0.3, 0.2), o.est.c.cumeeira, { x: -1, y: altura(o, l) + 0.12, z: -1 }).bola(0.13, o.est.c.telhas[0], { x: -1, y: altura(o, l) + 0.28, z: -1, lados: 8 }); caibros(o, l, z => z, E); frechal(o, l, -1, 1.08, E); o.dentro({ ry: G }, () => { caibros(o, l, z => 1.01, E2, z => -z); frechal(o, l, -1.08, 1, E2); }); }
+      if (l.ergue) { o.por(new T.BoxGeometry(0.2, 0.3, 0.2), o.est.c.cumeeira, { x: -1, y: altura(o, l) + 0.12, z: -1 }).bola(0.13, o.est.c.telhas[0], { x: -1, y: altura(o, l) + 0.28, z: -1, lados: 8 }); caibros(o, l, z => z, E); frechal(o, l, -1, 1.13, E); o.dentro({ ry: G }, () => { caibros(o, l, z => 1.01, E2, z => -z); frechal(o, l, -1.13, 1, E2); }); }
       if (l.quinas) { cinta(o, l, z => [-1, z]); o.dentro({ ry: G }, () => cinta(o, l, z => [-z, 1])); }
       if (nome === 'turfa') { matinho(o, l, z => [-1, z], 2); o.dentro({ ry: G }, () => matinho(o, l, z => [-z, 1], 3)); }
     };
@@ -193,7 +193,7 @@
     for (let x = -0.8; x < 1.3; x += 0.4) if (x < limite(b[0]) - 0.12 && x > inicio(b[0]) + 0.12) { const s = E ? (E(x, a[0]) + E(x, b[0])) / 2 : 0, d = E ? E(x, a[0]) - E(x, b[0]) : 0; o.por(new T.BoxGeometry(0.09, 0.08, comp), o.est.c.viga, { x, y: (a[1] + b[1]) / 2 + s, z: (a[0] + b[0]) / 2, rx: Math.atan2(b[1] - a[1] - d, a[0] - b[0]) }); }
   }
   function frechal(o, l, a, b, E) { // viga em cima da parede: fecha a fresta entre ela e o forro, que na quina levanta
-    const M = new Malha(o), n = E ? 5 : 1, cor = o.est.c.viga; for (let i = 0; i < n; i++) for (const [z, s] of [[1.08, 1], [0.92, -1]]) { const x = [a + (b - a) * i / n, a + (b - a) * (i + 1) / n], y = x.map(v => perfil(o, l, (1 - z) / 2, TETO + 0.03)[1] + (E ? E(v, z) : 0)), q = [[x[0], -0.03, z], [x[1], -0.03, z], [x[1], y[1], z], [x[0], y[0], z]]; M.face(cor, s > 0 ? q : q.reverse()); }
+    const M = new Malha(o), n = E ? 5 : 1, cor = o.est.c.viga; for (let i = 0; i < n; i++) for (const [z, s] of [[1.13, 1], [0.87, -1]]) { const x = [a + (b - a) * i / n, a + (b - a) * (i + 1) / n], y = x.map(v => perfil(o, l, (1 - z) / 2, TETO + 0.03)[1] + (E ? E(v, z) : 0)), q = [[x[0], -0.03, z], [x[1], -0.03, z], [x[1], y[1], z], [x[0], y[0], z]]; M.face(cor, s > 0 ? q : q.reverse()); }
     M.fim();
   }
   function cinta(o, l, faixa) { // moldura na dobra do telhado de celeiro
