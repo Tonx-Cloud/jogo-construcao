@@ -11,17 +11,17 @@ button.bl:active:not(:disabled){transform:translateY(4px);box-shadow:0 0 0 2px v
 .anel{flex:none;width:46px;height:46px;border-radius:50%;padding:4px;background:conic-gradient(#d2771a var(--p,0%),#d9c3a5 0);display:block}.anel>*{display:block;width:100%;height:100%;border-radius:50%;background:#5a468c;color:var(--lua);object-fit:cover}.anel[hidden]{display:none}.anel[hidden]+span{padding-left:8px}
 #menu{flex:none;width:52px;display:grid;place-items:center;border-left:2px solid #2a235026}
 /* coluna da direita */
-.lado{position:fixed;right:calc(12px + var(--sd));top:calc(80px + var(--st));display:flex;flex-direction:column;align-items:flex-end;gap:14px;pointer-events:none}.lado>*{pointer-events:auto}
-.ferramentas{display:flex;flex-direction:column;gap:9px}.ferramentas button{width:48px;height:46px;border-radius:50%;display:grid;place-items:center}.ferramentas span{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
-.ferramentas [aria-pressed=true]{background:var(--lume)}.ferramentas button:disabled{color:#8b7f9b}
-#proximas{margin-right:calc(-12px - var(--sd));padding-right:var(--sd);border-radius:16px 0 0 16px;overflow:hidden;box-shadow:0 0 0 2px var(--noite),0 5px 0 2px var(--noite);background:linear-gradient(#4b3f86,#8c5a8c)}#proximas[hidden]{display:none}
-#proximas button{position:relative;display:block;width:72px;height:64px}#proximas img{display:block;width:47px;height:47px;margin:0 auto 17px;object-fit:contain}
-#proximas span{position:absolute;left:0;right:0;bottom:0;height:19px;padding:0 3px;font-size:14px;line-height:19px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--madesc);color:var(--lua)}
-#proximas em{position:absolute;right:3px;top:3px;min-width:21px;height:20px;padding:0 4px;border-radius:10px;font:700 14px/20px "Averia Serif Libre",serif;background:var(--lua);color:var(--noite)}
-#proximas .sim{background:var(--lume)}#proximas .sim span{background:var(--noite);color:var(--lume)}#proximas .espera img{opacity:.5}
+.lado{position:fixed;right:calc(12px + var(--sd));top:calc(78px + var(--st));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}.lado>*{pointer-events:auto}
+.ferramentas{display:flex;flex-direction:column;gap:6px}.ferramentas button.bl{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#fff0dcd9;box-shadow:0 0 0 1.5px #2a2350b3}.ferramentas button.bl:active:not(:disabled){transform:scale(.93);box-shadow:0 0 0 1.5px #2a2350b3}.ferramentas span{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+.ferramentas button.bl[aria-pressed=true]{background:var(--lume)}.ferramentas button:disabled{color:#8b7f9b}
+#proximas{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px}#proximas[hidden]{display:none}
+#proximas [data-t]{position:relative;width:52px;height:52px;border-radius:50%;background:#2a235073;box-shadow:0 0 0 1.5px #fff0dc80}#proximas img{display:block;width:42px;height:42px;margin:0 auto;object-fit:contain}
+#proximas em{position:absolute;right:-4px;top:-4px;min-width:21px;height:20px;padding:0 4px;border-radius:10px;font:700 14px/20px "Averia Serif Libre",serif;background:var(--lua);color:var(--noite)}
+#proximas .sim{background:#ffc46bcc;box-shadow:0 0 0 3px var(--lume)}#proximas .espera img{opacity:.5}#proximas .indo{position:absolute;left:calc(50% - 26px);pointer-events:none}
+#proximas .todas{width:60px;height:56px;padding-bottom:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;line-height:1.1}body.completa #abrir{display:none}
 /* rodapé */
 .base{position:fixed;left:0;right:0;bottom:calc(14px + var(--sb));display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 12px;pointer-events:none}.base button{pointer-events:auto}
-.aviso{max-width:min(520px,100%);background:var(--lua);color:var(--noite);box-shadow:0 0 0 2px var(--noite);border-radius:14px;padding:6px 14px;font-size:16px;line-height:1.25;font-weight:700;text-align:center}.aviso:empty{display:none}.aviso.ruim{background:#8e1f3c;color:#fff}
+.aviso{max-width:min(520px,100%);background:var(--lua);color:var(--noite);box-shadow:0 0 0 2px var(--noite);border-radius:14px;padding:6px 14px;font-size:16px;line-height:1.25;font-weight:700;text-align:center}.aviso:empty,.base:has(#pecadavez:not([hidden])) .convite{display:none}.aviso.ruim{background:#8e1f3c;color:#fff}
 .linhas{display:flex;flex-direction:column;align-items:center;gap:15px}.linha{display:flex;align-items:center;justify-content:center;gap:16px}
 .bt{min-width:78px;height:60px;padding:0 6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:14px;line-height:1.1;white-space:nowrap}
 .bola{width:112px;height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;line-height:1.1;padding-bottom:5px}.bola svg{width:34px;height:34px;stroke-width:2.8}
@@ -35,7 +35,7 @@ body[data-modo=tirar] :is(.girar,#sugestao,#material),body[data-modo=revestir] :
 body.jeito :is(#adiante,#etapas,#guiar,#sobra){display:none}
 @media(min-width:700px),(max-height:499px){.linhas{flex-direction:row}}
 @media(max-height:499px){
- .base{bottom:calc(12px + var(--sb));gap:10px}.lado{flex-direction:row-reverse;align-items:flex-start;top:calc(78px + var(--st))}#proximas{margin-right:0;padding-right:0;border-radius:16px}.bola{height:66px;width:100px;font-size:16px}.bola svg{width:26px;height:26px}.grande.bl{min-height:62px}#pecadavez img{width:52px;height:52px}.linha{gap:12px}.bt{height:56px}.ferramentas button{height:44px}
+ .base{bottom:calc(12px + var(--sb));gap:10px}.lado{flex-direction:row-reverse;align-items:flex-start;}.bola{height:66px;width:100px;font-size:16px}.bola svg{width:26px;height:26px}.grande.bl{min-height:62px}#pecadavez img{width:52px;height:52px}.linha{gap:12px}.bt{height:56px}
 }
 /* estante. Fundo com um fio de transparência (fe): opaco, um navegador do Colab deixou de pintar no alto da tela a faixa do cenário espelhada do pé da estante */
 #veu{position:fixed;inset:0;display:none;z-index:5}#veu.aberto{display:block}

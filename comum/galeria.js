@@ -53,14 +53,14 @@
   }
 
   // ---------- telas ----------
-  const CSS = `#obras{width:min(720px,95vw);padding:18px}#obras h2{margin-bottom:12px}#obras h3{font-size:19px;margin:20px 0 10px}
+  const CSS = `#obras{width:min(720px,95vw)}#obras h3{font-size:19px;margin:20px 0 10px}
 .obras{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .obra{background:#372c69;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}.obra.aberta{outline:3px solid var(--lume);outline-offset:-3px}
 #obras .obra .foto{display:flex;align-items:flex-end;width:100%;aspect-ratio:400/230;margin:0;padding:0;border-radius:0;text-align:left;background-size:cover;background-position:center}
 .obra .foto span{display:block;width:100%;padding:26px 12px 8px;background:linear-gradient(#1f194200,#1f1942e6 45%);line-height:1.2;overflow-wrap:anywhere}.obra b{display:block;font-size:18px}.obra small{font-size:13.5px}
 .obra .bs{display:flex;gap:6px;padding:8px}.obra .bs button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:4px 8px;border-radius:12px;background:#4d3f88;font-size:15.5px}.obra .bs .ok{background:var(--lume);color:var(--noite);font-weight:700}.obra .bs .mais{flex:0 0 50px}.obra .bs[hidden]{display:none}.obra .bs+.bs{padding-top:0}.obra .bs svg{width:19px;height:19px}.obra .bs .mais svg{width:26px;height:26px;stroke-width:3.6}.obra .bs .apaga{background:#8e1f3c;color:#fff}
 #paisagens{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin:6px 0 4px;max-height:44vh;overflow:auto;padding:3px}#paisagens button{padding:0;min-height:84px;border-radius:12px;overflow:hidden;display:flex;align-items:flex-end;text-align:left;background-size:cover;background-position:center;font-size:14.5px}#paisagens span{width:100%;background:#1f1942d9;padding:6px 9px;line-height:1.15}#paisagens [aria-pressed=true]{outline:3px solid var(--lume)}#paisagens [aria-pressed=true] span{background:var(--lume);color:var(--noite);font-weight:700}
-dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:block;width:100%;min-height:48px;margin-top:4px;padding:6px 14px;border-radius:12px;border:2px solid #6b5fa3;background:#1f1942;color:inherit;font:inherit}dialog>.ruim{background:#8e1f3c;color:#fff;border-radius:12px;padding:9px 14px}dialog>.ruim[hidden]{display:none}
+dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:block;width:100%;min-height:48px;margin-top:4px;padding:6px 14px;border-radius:12px;border:2px solid #6b5fa3;background:#1f1942;color:inherit;font:inherit}.miolo>.ruim{background:#8e1f3c;color:#fff;border-radius:12px;padding:9px 14px}.miolo>.ruim[hidden]{display:none}
 #nova{width:min(560px,94vw)}#pergunta .perigo{background:#a3264a;color:#fff;font-weight:700}#gravado video{display:block;width:100%;max-height:50vh;border-radius:12px;background:#1f1942}#gravado a{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:8px;border-radius:14px;background:var(--lume);color:var(--noite);font-weight:700}
 #semsalvar{position:fixed;left:50%;transform:translateX(-50%);top:calc(122px + env(safe-area-inset-top));width:min(420px,92vw);min-height:48px;padding:9px 16px;border-radius:12px;background:#8e1f3c;color:#fff;font-size:15.5px;line-height:1.25}#semsalvar[hidden]{display:none}`;
   const HTML = `<dialog id="obras"><h2>Minhas construções</h2><p class="ruim" hidden></p><button type="button" class="ok" id="obranova">Nova construção</button><p id="semobras" style="margin:14px 0 4px">Quando você construir alguma coisa, ela aparece aqui.</p><h3 id="tlivres">Construção livre</h3><div class="obras" id="livres"></div><h3 id="tfases">Fases concluídas</h3><div class="obras" id="prontas"></div><button type="button" id="fecharobras">Fechar</button></dialog>
@@ -149,7 +149,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
       }));
     }
     const pecasDe = () => [...J.mapa.values()].map(p => [p.t, p.i, p.k, p.l, p.r, p.m || 0]);
-    function mostrar() { J.cancelar(); fotografar(); document.querySelectorAll('dialog[open]').forEach(d => d.close()); listar(); abre(el('obras')); el('obras').scrollTop = 0; }
+    function mostrar() { J.cancelar(); fotografar(); document.querySelectorAll('dialog[open]').forEach(d => d.close()); listar(); abre(el('obras')); Janelas.aoTopo(el('obras')); }
     el('fecharobras').onclick = () => el('obras').close();
 
     // ---------- nova ----------
