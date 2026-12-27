@@ -90,7 +90,7 @@
   function terreno(o, m, topo, terra, fundo, borda) {
     const pos = [], lado = [];
     for (let i = -6; i < 10; i++) for (let k = -6; k < 10; k++) if (!m.mar(i, k)) { const p = recorte(i, k); for (let n = 1; n < p.length - 1; n++) for (const q of [p[0], p[n + 1], p[n]]) pos.push(q[0], 0, q[1]); }
-    for (const [x1, z1, x2, z2, nx, nz, fora] of costa(m)) { if (fora && (m.lagoa || comMundo())) continue; const q = [[x1, 0, z1], [x2, 0, z2], [x2, -1, z2], [x1, -1, z1]], vira = (z2 - z1) * nx - (x2 - x1) * nz > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]; for (const n of vira) lado.push(...q[n]); }
+    for (const [x1, z1, x2, z2, nx, nz, fora] of costa(m)) { if (fora && (m.lagoa || comMundo())) continue; const q = [[x1, 0, z1], [x2, 0, z2], [x2, -1, z2], [x1, -1, z1]], vira = (z2 - z1) * nx - (x2 - x1) * nz > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; for (const n of vira) lado.push(...q[n]); }
     const geo = a => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); g.computeVertexNormals(); return g; };
     if (!comMundo()) o.por(geo(pos), topo); if (lado.length) o.por(geo(lado), terra, { base: fundo });
     if (m.lagoa && !comMundo()) o.torno([[0, -5], [RAIO * 0.25, -4.6], [RAIO * 0.55, -3.2], [RAIO * 0.82, -1.7], [RAIO - 0.2, -0.7], [RAIO, -0.3], [RAIO - 0.2, -0.02]], terra, { x: CX, z: CZ, lados: 56, base: fundo });
@@ -433,14 +433,21 @@
   Pecas.MAPAS = M; Pecas.CENARIO = Object.assign(Pecas.CENARIO || {}, { recorte, costa, aurora }); // para cenario.js
   // dois quadrados secos e livres na margem, perto do morador, para o marceneiro e o cachorro começarem fora da água
   const margem = m => { if (!m.mar) return null; const q = v => Math.floor(v / 2), cheio = new Set([...m.lista, m.morador].map(([x, z]) => q(x) + ',' + q(z))), c = []; for (const [i, k] of [...[4, 3, 2, 1, 0, -1, -2, -3].map(k => [-3, k]), ...[-2, -1, 0, 1, 2, 3].map(i => [i, -3])]) if (!m.mar(i, k) && !cheio.has(i + ',' + k)) c.push([i * 2 + 1, k * 2 + 1]); return c.slice(0, 2); };
+  // para mapas-lugares.js e outros arquivos de paisagem
+  Pecas.CENARIO = { costa, aurora, CX, CZ, RAIO, NIVEL, ilha, pedra, moita, copa, pinheiro, palmeira, longe, colina, pico, caindo, recorte, terreno, mar, agua, anel, faixa, nuvem, nuvens, lua, estrelas, junco, cipreste, colunas, cristal, barco, bosque, nevoa, DENTRO };
   const foraDaArea = m => { const o = []; if (m.mar) for (let i = -6; i < 10; i++) for (let k = -6; k < 10; k++) if ((i < -2 || i > 5 || k < -2 || k > 5) && m.mar(i, k)) o.push([i * 2 + 1, k * 2 + 1]); return o; }; // ninguém passeia na água
   Pecas.comMapa = function (est, m) {
     let fundo = [], perto = []; const W = window.Cenario && Cenario.mundo(m);
     return { ...est, longe: W ? 330 : 0, olhar: W ? W.olhar || [0.62, 0.3, 1] : est.olhar, temPoste: false, sol: { ...est.sol, cor: m.sol[0], forca: m.sol[1], de: m.sol[2] || est.sol.de },
       corBrilho: m.dia ? '#7a4a1c' : est.corBrilho, // o brilho soma luz: de dia, forte, lavaria a parede
-      obstaculos: [], agua: m.agua, inicio: margem(m), fixos: [...m.lista, m.morador, ...foraDaArea(m)],
+      obstaculos: [], agua: m.agua, inicio: m.inicio || margem(m), relevo: m.relevo, nivelBase: m.nivelBase, alturaCentro: m.alturaCentro, fixos: [...m.lista, m.morador, ...foraDaArea(m)],
       ambiente(cena) { cena.add(new T.HemisphereLight(...m.hemi)); if (!W) fundo = m.ambiente(cena, est) || []; },
-      cenario(o) { molhado = m.mar ? (x, z) => m.mar(Math.floor(x / 2), Math.floor(z / 2)) : () => false; if (W) Cenario.coletar(true); m.cenario(o); if (W) { perto = Cenario.coletar(false); perto.gasto = o.partes.reduce((n, g) => n + (g.attributes ? g.attributes.position.count / 3 : 0), 0); } Pecas.boneco(o, m.morador[0], m.morador[1], 1.2); },
+      cenario(o) {
+        molhado = m.mar ? (x, z) => m.mar(Math.floor(x / 2), Math.floor(z / 2)) : () => false; const piso = (x, z) => m.nivel ? m.nivel(Math.floor(x / 2), Math.floor(z / 2)) * Pecas.H : 0;
+        if (W) Cenario.coletar(true); m.cenario(o); if (W) { perto = Cenario.coletar(false); for (const p of perto) p[5] = p[5] ?? piso(p[1], p[2]); }
+        if (W) perto.gasto = o.partes.reduce((n, g) => n + (g.attributes ? g.attributes.position.count / 3 : 0), 0);
+        o.dentro({ y: piso(...m.morador) }, () => Pecas.boneco(o, m.morador[0], m.morador[1], 1.2));
+      },
       animar(cena) {
         if (W) return Cenario.montar(cena, m, est, perto);
         const base = m.dia ? borboletas(cena) : est.animar(cena), v = new T.Vector2();

@@ -305,7 +305,7 @@ outgoingLight = mix(outgoingLight, vNv.rgb, vNv.a);
       const v = [], ls = Pecas.CENARIO.costa(m).filter(c => !c[6]); for (const [x1, z1, x2, z2, nx, nz] of ls) { const l = Math.hypot(x2 - x1, z2 - z1) || 1, ux = (x2 - x1) / l * 0.09, uz = (z2 - z1) / l * 0.09; for (const [a, b] of [[0.06, 0.27], [0.55, 0.63]]) { const P = [[x1 - ux + nx * a, z1 - uz + nz * a], [x2 + ux + nx * a, z2 + uz + nz * a], [x2 + ux + nx * b, z2 + uz + nz * b], [x1 - ux + nx * b, z1 - uz + nz * b]]; for (const k of [0, 1, 2, 0, 2, 3]) v.push(P[k][0], yMar + 0.02, P[k][1]); } }
       if (v.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); const o = new T.Mesh(g, new T.MeshBasicMaterial({ color: aguaCor.espuma || '#ffffff', transparent: true, opacity: 0.5, depthWrite: false, side: T.DoubleSide })); o.renderOrder = 1; o.frustumCulled = false; por(o); mexe.push(t => { o.material.opacity = (aguaCor.forca ?? 0.5) * (0.85 + Math.sin(t * 1.1) * 0.3); }); }
     }
-    if (W.extra) { const f = W.extra({ cena: grupo, por, T, altura, polar, C: Pecas.CENARIO || {}, U }); if (f) mexe.push(f); }
+    if (W.extra) { const f = W.extra({ cena: grupo, est, m, por, T, altura, polar, C: Pecas.CENARIO || {}, U }); if (f) mexe.push(f); }
 
     // ---------- céu ----------
     const paradas = (W.ceu || m.ceu).split(',').map(s => { const [c, p] = s.trim().split(/\s+/); return [parseFloat(p) / 100, c]; });
