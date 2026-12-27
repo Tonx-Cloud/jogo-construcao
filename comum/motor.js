@@ -157,7 +157,7 @@
     rend.shadowMap.enabled = true; rend.shadowMap.type = T.PCFShadowMap;
     rend.toneMapping = est.tons ?? T.NoToneMapping;
     const cena = new T.Scene();
-    const cam = new T.PerspectiveCamera(30, 1, 1, 160 * ESCALA);
+    const cam = new T.PerspectiveCamera(30, 1, 1, est.longe || 160 * ESCALA);
     est.ambiente(cena);
 
     const sol = new T.DirectionalLight(est.sol.cor, est.sol.forca);
@@ -453,7 +453,7 @@
     let ultimaDist = 0;
     function medidas() {
       const w = innerWidth, h = innerHeight; margens = { cima: 0, baixo: 0, esq: 0, dir: 0, ...(est.margens ? est.margens(w, h) : {}) };
-      rend.setPixelRatio(Math.min(devicePixelRatio, 2)); rend.setSize(w, h);
+      rend.setPixelRatio(Math.min(devicePixelRatio, window.Cenario ? Cenario.nitidez() : 2)); rend.setSize(w, h);
       cam.aspect = w / h;
       cam.setViewOffset(w, h, (margens.dir - margens.esq) / 2, (margens.baixo - margens.cima) / 2, w, h);
       const tan = Math.tan(cam.fov * Math.PI / 360), lh = (h - margens.cima - margens.baixo) / h, lw = (w - margens.esq - margens.dir) / w;
