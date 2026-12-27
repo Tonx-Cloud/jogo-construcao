@@ -3,18 +3,22 @@
   const T = THREE, { Obra } = Pecas, CX = 4, CZ = 4, RAIO = 14.2;
   const mat = new T.MeshLambertMaterial({ vertexColors: true }), matLuz = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 
+  const naCena = (...a) => !!window.Cenario && Cenario.junta(...a), comMundo = () => !!window.Cenario && Cenario.coletando; // com mundo em volta (cenario.js), árvore vira muda com vento e o chão é o do relevo
   function ilha(o, topo, terra, fundo, borda = topo) {
+    if (comMundo()) return;
     o.torno([[0, -5], [RAIO * 0.25, -4.6], [RAIO * 0.55, -3.2], [RAIO * 0.82, -1.7], [RAIO - 0.2, -0.7], [RAIO, -0.3], [RAIO - 0.3, -0.05], [RAIO - 0.9, 0]], terra, { x: CX, z: CZ, lados: 56, base: fundo });
     o.cil(RAIO - 0.12, RAIO - 0.3, 0.4, topo, { x: CX, z: CZ, y: -0.2, lados: 72, base: borda });
   }
   const pedra = (o, x, z, s, a = '#a39bb8', b = '#6a6388') => o.bola(0.6 * s, a, { x, z, y: 0.14 * s, sy: 0.65, base: b, lados: 12 });
-  const moita = (o, x, z, s, a, b) => { for (let j = 0; j < 3; j++) o.bola([0.55, 0.42, 0.38][j] * s, a, { x: x + [0, 0.5, -0.45][j] * s, z: z + [0, 0.15, 0.1][j], y: 0.28 * s, base: b, lados: 14 }); };
-  const florzinhas = (o, cores, n, semente) => { for (let j = 0; j < n; j++) { const a = j * 2.4 + semente, r = 11.2 + (j * 53 % 20) / 10, x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r; if (molhado(x, z)) continue; o.cil(0.02, 0.02, 0.22, '#5a9a6a', { x, z, y: 0.11, lados: 5 }).bola(0.09, cores[j % cores.length], { x, z, y: 0.25, sy: 0.7, lados: 8 }); } };
+  const moita = (o, x, z, s, a, b) => { if (naCena('moita', x, z, s, [a])) return; for (let j = 0; j < 3; j++) o.bola([0.55, 0.42, 0.38][j] * s, a, { x: x + [0, 0.5, -0.45][j] * s, z: z + [0, 0.15, 0.1][j], y: 0.28 * s, base: b, lados: 14 }); };
+  const florzinhas = (o, cores, n, semente) => { if (comMundo()) return; for (let j = 0; j < n; j++) { const a = j * 2.4 + semente, r = 11.2 + (j * 53 % 20) / 10, x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r; if (molhado(x, z)) continue; o.cil(0.02, 0.02, 0.22, '#5a9a6a', { x, z, y: 0.11, lados: 5 }).bola(0.09, cores[j % cores.length], { x, z, y: 0.25, sy: 0.7, lados: 8 }); } };
   function copa(o, x, z, s, cores, base, tronco = '#8d5747', tb = '#5f3a3f') {
+    if (naCena('copa', x, z, s, cores)) return;
     o.torno([[0.34, 0], [0.2, 0.3], [0.15, 0.9], [0.22, 1.7], [0, 1.8]].map(p => [p[0] * s, p[1] * s]), tronco, { x, z, lados: 12, base: tb });
     for (let j = 0; j < 6; j++) { const a = j * 2.2 + x, d = j ? 0.62 : 0; o.bola((j ? 0.72 : 0.95) * s, cores[j % cores.length], { x: x + Math.cos(a) * d * s, z: z + Math.sin(a) * d * s, y: (2.2 + (j % 3) * 0.32) * s, sy: 0.82, base, lados: 16 }); }
   }
   function pinheiro(o, x, z, s, neve) {
+    if (naCena(neve ? 'pinheiro-neve' : 'pinheiro', x, z, s, neve ? ['#ffffff'] : ['#5fae8c', '#4f9c80'])) return;
     o.cil(0.13 * s, 0.2 * s, 0.8 * s, '#6d4040', { x, z, y: 0.4 * s, lados: 10 });
     for (let j = 0; j < 4; j++) {
       const r = (1.05 - j * 0.22) * s, y = (0.6 + j * 0.6) * s;
@@ -22,6 +26,7 @@
     }
   }
   function palmeira(o, x, z, s, giro, longe) { // de longe a folha é uma caixa simples: poupa triângulo no celular
+    if (naCena('palmeira', x, z, s, ['#6fbf8a', '#5fae7c'])) return;
     const pts = Array.from({ length: 6 }, (_, j) => [x + Math.cos(giro) * j * j * 0.045 * s, j * 0.62 * s, z + Math.sin(giro) * j * j * 0.045 * s]), t = pts[5];
     o.por(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), longe ? 7 : 14, 0.13 * s, longe ? 6 : 9), '#a8714f', { base: '#6d4040' });
     for (let j = 0; j < 8; j++) {
@@ -85,11 +90,11 @@
   function terreno(o, m, topo, terra, fundo, borda) {
     const pos = [], lado = [];
     for (let i = -6; i < 10; i++) for (let k = -6; k < 10; k++) if (!m.mar(i, k)) { const p = recorte(i, k); for (let n = 1; n < p.length - 1; n++) for (const q of [p[0], p[n + 1], p[n]]) pos.push(q[0], 0, q[1]); }
-    for (const [x1, z1, x2, z2, nx, nz, fora] of costa(m)) { if (fora && m.lagoa) continue; const q = [[x1, 0, z1], [x2, 0, z2], [x2, -1, z2], [x1, -1, z1]], vira = (z2 - z1) * nx - (x2 - x1) * nz > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]; for (const n of vira) lado.push(...q[n]); }
+    for (const [x1, z1, x2, z2, nx, nz, fora] of costa(m)) { if (fora && (m.lagoa || comMundo())) continue; const q = [[x1, 0, z1], [x2, 0, z2], [x2, -1, z2], [x1, -1, z1]], vira = (z2 - z1) * nx - (x2 - x1) * nz > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; for (const n of vira) lado.push(...q[n]); }
     const geo = a => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); g.computeVertexNormals(); return g; };
-    o.por(geo(pos), topo); if (lado.length) o.por(geo(lado), terra, { base: fundo });
-    if (m.lagoa) o.torno([[0, -5], [RAIO * 0.25, -4.6], [RAIO * 0.55, -3.2], [RAIO * 0.82, -1.7], [RAIO - 0.2, -0.7], [RAIO, -0.3], [RAIO - 0.2, -0.02]], terra, { x: CX, z: CZ, lados: 56, base: fundo });
-    for (const [x1, z1, x2, z2, , , fora] of costa(m)) if (!(fora && m.lagoa)) o.bloco(Math.hypot(x2 - x1, z2 - z1) + 0.12, 0.2, 0.26, borda, { x: (x1 + x2) / 2, y: -0.05, z: (z1 + z2) / 2, ry: -Math.atan2(z2 - z1, x2 - x1), r: 0.08, seg: 1 });
+    if (!comMundo()) o.por(geo(pos), topo); if (lado.length) o.por(geo(lado), terra, { base: fundo });
+    if (m.lagoa && !comMundo()) o.torno([[0, -5], [RAIO * 0.25, -4.6], [RAIO * 0.55, -3.2], [RAIO * 0.82, -1.7], [RAIO - 0.2, -0.7], [RAIO, -0.3], [RAIO - 0.2, -0.02]], terra, { x: CX, z: CZ, lados: 56, base: fundo });
+    for (const [x1, z1, x2, z2, , , fora] of costa(m)) if (!(fora && (m.lagoa || comMundo()))) o.bloco(Math.hypot(x2 - x1, z2 - z1) + 0.12, 0.2, 0.26, borda, { x: (x1 + x2) / 2, y: -0.05, z: (z1 + z2) / 2, ry: -Math.atan2(z2 - z1, x2 - x1), r: 0.08, seg: 1 });
   }
   function mar(cena, m, dentro, fora, raio, cor = '#ffffff', forca = 0.5) {
     if (m.lagoa) { const gs = []; for (const [i, k] of m.agua) { const g = new T.PlaneGeometry(2.02, 2.02).rotateX(-Math.PI / 2); g.translate(i * 2 + 1, NIVEL, k * 2 + 1); gs.push(g); } cena.add(new T.Mesh(T.mergeGeometries(gs), new T.MeshBasicMaterial({ color: dentro }))); }
@@ -105,6 +110,8 @@
   // espalha coisas miúdas só na faixa entre a área de construir e a beira da ilha
   const DENTRO = (x, z, f = 0.9) => x > -4 - f && x < 12 + f && z > -4 - f && z < 12 + f;
   function faixa(m, passoX, passoZ, fn, perto = 1.2) {
+    if (comMundo() && Cenario.mundo(m).semFaixa) return;
+    if (comMundo()) { const r = Cenario.mundo(m).ralo || 1; passoX *= r; }
     let j = 0; for (let x = -9.4; x < 18; x += passoX) for (let z = -9.4; z < 18; z += passoZ) {
       if (DENTRO(x, z) || molhado(x, z) || Math.hypot(x - CX, z - CZ) > 13.4 || [...m.lista, m.morador].some(q => Math.hypot(q[0] - x, q[1] - z) < perto)) continue;
       fn(x + Math.sin(j * 7.3) * passoX * 0.22, z + Math.cos(j * 5.1) * passoZ * 0.12, j++);
@@ -128,8 +135,9 @@
     return t => bs.forEach((g, j) => { const a = j * 2.4 + t * 0.12, r = 9 + (j % 3) * 1.2, w = Math.sin(t * 9 + j) * 0.9; g.position.set(CX + Math.cos(a) * r + Math.sin(t * 0.9 + j) * 0.7, 1.1 + (j % 4) * 0.4 + Math.sin(t * 1.3 + j * 2) * 0.35, CZ + Math.sin(a) * r); g.rotation.y = -a; g.children[0].rotation.z = w; g.children[1].rotation.z = -w; });
   }
   const junco = (o, x, z, s) => { for (let j = 0; j < 4; j++) { const dx = Math.cos(j * 1.9 + x) * 0.2 * s, dz = Math.sin(j * 1.9 + x) * 0.2 * s, h = (1.1 + j * 0.22) * s; o.cil(0.02, 0.03, h, '#7fae62', { x: x + dx, z: z + dz, y: h / 2, lados: 5, base: '#4f7f58' }); if (j % 2) o.cil(0.06, 0.06, 0.3 * s, '#8a5a3c', { x: x + dx, z: z + dz, y: h, lados: 7 }); } };
-  const cipreste = (o, x, z, s, cor = '#4f8a5a', base = '#2f5f58') => o.cil(0.1 * s, 0.14 * s, 0.5 * s, '#6d4a40', { x, z, y: 0.25 * s, lados: 8 }).torno([[0, 0], [0.42, 0.35], [0.5, 1.1], [0.34, 2.4], [0, 3.7]].map(p => [p[0] * s, p[1] * s]), cor, { x, z, y: 0.3 * s, base, lados: 14 });
+  const cipreste = (o, x, z, s, cor = '#4f8a5a', base = '#2f5f58') => naCena('cipreste', x, z, s, [cor]) || o.cil(0.1 * s, 0.14 * s, 0.5 * s, '#6d4a40', { x, z, y: 0.25 * s, lados: 8 }).torno([[0, 0], [0.42, 0.35], [0.5, 1.1], [0.34, 2.4], [0, 3.7]].map(p => [p[0] * s, p[1] * s]), cor, { x, z, y: 0.3 * s, base, lados: 14 });
   function bambu(o, x, z, h, j) {
+    if (naCena('bambu', x, z, h / 6.5, ['#94cc72', '#7fb85e', '#a8d680'])) return;
     const t = Math.sin(j * 3.1) * 0.05, n = Math.round(h / 0.9);
     for (let l = 0; l < n; l++) o.cil(0.085, 0.095, 0.86, l % 2 ? '#8fc46a' : '#7fb65e', { x: x + t * l, z, y: 0.45 + l * 0.9, lados: 8, base: '#5f9a58' }).cil(0.11, 0.11, 0.06, '#d3e29a', { x: x + t * l, z, y: 0.9 + l * 0.9, lados: 8 });
     for (let l = 2; l < n; l++) for (let g = 0; g < 2; g++) { const a = j + l * 1.7 + g * 2.6; o.bola(0.34, g ? '#79b85c' : '#94cc72', { x: x + t * l + Math.cos(a) * 0.42, z: z + Math.sin(a) * 0.42, y: 0.95 + l * 0.9, sy: 0.32, sx: 1.25, ry: -a, lados: 8 }); }
@@ -332,7 +340,7 @@
       cenario(o) {
         ilha(o, '#8fb45c', '#a8654a', '#6a4a68', '#7fa454');
         for (const [x, z, s] of this.lista) copa(o, x, z, s, ['#ffd23c', '#ffc02e', '#ffe070'], '#d08a2c');
-        faixa(this, 1.05, 1.1, (x, z, j) => { if (z > 12.4 && j % 2) return; o.torno([[0.12, 0], [0.4, 0.22], [0.36, 0.6], [0, 0.86]], j % 3 ? '#4f9450' : '#3f8248', { x, z, base: '#2f6448', lados: 8 }); for (let q = 0; q < 4; q++) o.bola(0.055, '#e0483c', { x: x + Math.cos(q * 1.6 + j) * 0.37, z: z + Math.sin(q * 1.6 + j) * 0.37, y: 0.3 + (q % 2) * 0.2, lados: 5 }); }, 1.4);
+        faixa(this, 1.05, 1.1, (x, z, j) => { if (z > 12.4 && j % 2) return; o.torno([[0.12, 0], [0.4, 0.22], [0.36, 0.6], [0, 0.86]], j % 3 ? '#4f9450' : '#3f8248', { x, z, base: '#2f6448', lados: 8 }); for (let q = 0; q < (comMundo() ? 1 : 4); q++) o.bola(0.055, '#e0483c', { x: x + Math.cos(q * 1.6 + j) * 0.37, z: z + Math.sin(q * 1.6 + j) * 0.37, y: 0.3 + (q % 2) * 0.2, lados: 5 }); }, 1.4);
       },
       ambiente(cena, est) { const m = (r, h, a, b) => o => { colina(r, h, a, b)(o); for (let l = 0; l < 4; l++) for (let j = 0; j < 9; j++) { const q = 0.5 + j * 0.27, d = r * (0.3 + l * 0.13); o.bola(0.5, '#5a9a54', { x: Math.cos(q) * d, z: Math.sin(q) * d, y: h * (0.95 - 1.05 * (d / r) ** 2) + 0.15, sy: 0.7, base: '#3f7f58', lados: 7 }); } }; return longe(cena, est, [[-16, -21, m(12, 6, '#94bc62', '#5f9468')], [3, -27, m(15, 8, '#84b05c', '#588c6c')], [21, -18, m(11, 5.4, '#94bc62', '#5f9468')], [-27, -2, m(10, 5, '#84b05c', '#588c6c')], [-6, -44, colina(24, 15, '#8fb0c4', '#7f9cc0')], ...nuvens([[14, -38, 14, 1.5]])]); } },
     { id: 'amazonia', nome: 'Beira do rio Negro', mar: (i, k) => k >= 0, ceu: '#2c4a86 0%,#8a7aa4 36%,#f0a06c 68%,#ffdc8c 100%', hemi: ['#d8ccec', '#b49868', 1.6], sol: ['#ffd698', 2.6, [-10, 10, 11]], morador: [-5.4, -1.2],
@@ -422,18 +430,26 @@
   for (const m of M) if (m.mar) { m.agua = []; for (let i = -2; i <= 5; i++) for (let k = -2; k <= 5; k++) if (m.mar(i, k)) m.agua.push([i, k]); }
 
   // troca a paisagem do estilo base pela do mapa
-  Pecas.MAPAS = M;
+  Pecas.MAPAS = M; Pecas.CENARIO = Object.assign(Pecas.CENARIO || {}, { recorte, costa, aurora }); // para cenario.js
   // dois quadrados secos e livres na margem, perto do morador, para o marceneiro e o cachorro começarem fora da água
   const margem = m => { if (!m.mar) return null; const q = v => Math.floor(v / 2), cheio = new Set([...m.lista, m.morador].map(([x, z]) => q(x) + ',' + q(z))), c = []; for (const [i, k] of [...[4, 3, 2, 1, 0, -1, -2, -3].map(k => [-3, k]), ...[-2, -1, 0, 1, 2, 3].map(i => [i, -3])]) if (!m.mar(i, k) && !cheio.has(i + ',' + k)) c.push([i * 2 + 1, k * 2 + 1]); return c.slice(0, 2); };
+  // para mapas-lugares.js e outros arquivos de paisagem
+  Pecas.CENARIO = { costa, aurora, CX, CZ, RAIO, NIVEL, ilha, pedra, moita, copa, pinheiro, palmeira, longe, colina, pico, caindo, recorte, terreno, mar, agua, anel, faixa, nuvem, nuvens, lua, estrelas, junco, cipreste, colunas, cristal, barco, bosque, nevoa, DENTRO };
   const foraDaArea = m => { const o = []; if (m.mar) for (let i = -6; i < 10; i++) for (let k = -6; k < 10; k++) if ((i < -2 || i > 5 || k < -2 || k > 5) && m.mar(i, k)) o.push([i * 2 + 1, k * 2 + 1]); return o; }; // ninguém passeia na água
   Pecas.comMapa = function (est, m) {
-    let fundo = [];
-    return { ...est, temPoste: false, sol: { ...est.sol, cor: m.sol[0], forca: m.sol[1], de: m.sol[2] || est.sol.de },
+    let fundo = [], perto = []; const W = window.Cenario && Cenario.mundo(m);
+    return { ...est, longe: W ? 330 : 0, olhar: W ? W.olhar || [0.62, 0.3, 1] : est.olhar, temPoste: false, sol: { ...est.sol, cor: m.sol[0], forca: m.sol[1], de: m.sol[2] || est.sol.de },
       corBrilho: m.dia ? '#7a4a1c' : est.corBrilho, // o brilho soma luz: de dia, forte, lavaria a parede
-      obstaculos: [], agua: m.agua, inicio: margem(m), fixos: [...m.lista, m.morador, ...foraDaArea(m)],
-      ambiente(cena) { cena.add(new T.HemisphereLight(...m.hemi)); fundo = m.ambiente(cena, est) || []; },
-      cenario(o) { molhado = m.mar ? (x, z) => m.mar(Math.floor(x / 2), Math.floor(z / 2)) : () => false; m.cenario(o); Pecas.boneco(o, m.morador[0], m.morador[1], 1.2); },
+      obstaculos: [], agua: m.agua, inicio: m.inicio || margem(m), relevo: m.relevo, nivelBase: m.nivelBase, alturaCentro: m.alturaCentro, fixos: [...m.lista, m.morador, ...foraDaArea(m)],
+      ambiente(cena) { cena.add(new T.HemisphereLight(...m.hemi)); if (!W) fundo = m.ambiente(cena, est) || []; },
+      cenario(o) {
+        molhado = m.mar ? (x, z) => m.mar(Math.floor(x / 2), Math.floor(z / 2)) : () => false; const piso = (x, z) => m.nivel ? m.nivel(Math.floor(x / 2), Math.floor(z / 2)) * Pecas.H : 0;
+        if (W) Cenario.coletar(true); m.cenario(o); if (W) { perto = Cenario.coletar(false); for (const p of perto) p[5] = p[5] ?? piso(p[1], p[2]); }
+        if (W) perto.gasto = o.partes.reduce((n, g) => n + (g.attributes ? g.attributes.position.count / 3 : 0), 0);
+        o.dentro({ y: piso(...m.morador) }, () => Pecas.boneco(o, m.morador[0], m.morador[1], 1.2));
+      },
       animar(cena) {
+        if (W) return Cenario.montar(cena, m, est, perto);
         const base = m.dia ? borboletas(cena) : est.animar(cena), v = new T.Vector2();
         return (t, cam) => { base(t); if (m.vivo) m.vivo(t); v.set(cam.position.x - CX, cam.position.z - CZ).normalize(); for (const g of fundo) g.visible = g.userData.lado.dot(v) < 0.25; };
       } };

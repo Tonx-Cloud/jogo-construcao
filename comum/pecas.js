@@ -3,6 +3,12 @@
   const T = THREE;
   const S = 2, H = 2.2, F = 0.4, R = 1.5; // módulo, altura da parede, altura da fundação, subida do telhado
 
+  function soFrente(g) { // só os triângulos virados para +z
+    const n = g.attributes.normal, r = new T.BufferGeometry(), fica = []; for (let i = 0; i < n.count; i += 3) if (n.getZ(i) + n.getZ(i + 1) + n.getZ(i + 2) > 1.5) fica.push(i, i + 1, i + 2);
+    for (const k in g.attributes) { const a = g.attributes[k], v = new Float32Array(fica.length * 3); fica.forEach((i, j) => { v[j * 3] = a.getX(i); v[j * 3 + 1] = a.getY(i); v[j * 3 + 2] = a.getZ(i); }); r.setAttribute(k, new T.BufferAttribute(v, 3)); }
+    return r;
+  }
+
   class Obra {
     constructor(est) { this.est = est; this.partes = []; this.luzes = []; this.vidros = []; this.brilhos = []; }
 
@@ -39,6 +45,7 @@
         const v = this.est.deforma(p.getX(i), p.getY(i), p.getZ(i));
         p.setXYZ(i, p.getX(i) + v[0], p.getY(i) + v[1], p.getZ(i) + v[2]);
       }
+      if (o.soFora) g = soFrente(g);
       (o.luz ? this.luzes : o.vidro ? this.vidros : this.partes).push(g);
       return this;
     }
@@ -139,7 +146,7 @@
       const fora = e.janelaRedonda ? roda(0.66, 1.18) : vao(1.18, 1.2, e.arco[0] + 0.05, e.arco[1], 0.62);
       o.chapa(retParede(), e.esp, c.parede, { furo, base: c.parede2 });
       o.chapa(fora, e.esp + 0.14, c.moldura, { bisel: Math.min(e.bisel, 0.04), furo: furo.map(([x, y]) => [x * 0.95, 1.18 + (y - 1.18) * 0.95]) });
-      o.chapa(furo, 0.06, c.vidro, { luz: e.acesa, bisel: 0.01, base: c.vidro2 });
+      o.chapa(furo, 0.06, c.vidro, { luz: e.acesa, bisel: 0.01, base: c.vidro2, soFora: e.acesa }); // de fora o vidro brilha; de dentro ele some e a paisagem aparece
       o.bloco(0.07, 1.0, 0.13, c.moldura, { y: 1.18, r: 0.03 }).bloco(0.94, 0.07, 0.13, c.moldura, { y: 1.18, r: 0.03 });
       for (const z of [1, -1]) o.bloco(1.26, 0.1, 0.2, c.moldura2, { y: 0.6, z: z * (e.esp / 2 + 0.08), r: 0.04 });
       if (e.floreira) {
@@ -147,7 +154,7 @@
         for (let j = 0; j < 5; j++) o.bola(0.11, c.folha, { x: -0.4 + j * 0.2, y: 0.6, z: e.esp / 2 + 0.16, lados: 10 })
           .bola(0.06, j % 2 ? c.flor : c.flor2, { x: -0.4 + j * 0.2, y: 0.7 + 0.03 * (j % 2), z: e.esp / 2 + 0.2, lados: 8 });
       }
-      if (e.acesa) for (const z of [0.3, -0.3]) o.brilhos.push([0, 1.18, z, 2.1]);
+      if (e.acesa) o.brilhos.push([0, 1.18, 0.3, 2.1]);
       acabamentoParede(o);
     },
     porta(o) {

@@ -140,8 +140,14 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/pecas-cidade.js"></script>
 <script src="comum/materiais.js"></script>
 <script src="comum/paletas.js"></script>
+<script src="comum/cenario.js"></script>
+<script src="comum/cenario-vida.js"></script>
+<script src="comum/mundos.js"></script>
 <script src="comum/mapas.js"></script>
 <script src="comum/mapas-cidade.js"></script>
+<script src="comum/mapas-lugares.js"></script>
+<script src="comum/mapas-lugares2.js"></script>
+<script src="comum/mundos-lugares.js"></script>
 <script src="comum/fases.js"></script>
 <script src="comum/som.js"></script>
 <script src="comum/cachorro.js"></script>
@@ -149,6 +155,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/carteira.js"></script>
 <script src="comum/estilo.js"></script>
 <script src="comum/motor.js"></script>
+<script src="comum/caminhada.js"></script>
 <script src="comum/passeio.js"></script>
 <script src="comum/galeria.js"></script>
 <script>
@@ -161,7 +168,7 @@ if (MAPA) document.body.style.background = `linear-gradient(${MAPA.ceu})`;
 const cores = OBRA ? OBRA.cores : '';
 Galeria.preparar();
 const base = Pecas.comPaleta(estilo, FASE ? FASE.paleta : cores);
-try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: [], guarda: `jogo-construcao:fase:${NF + 1}` } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : base), casa: OBRA.pecas, salvar: ps => Galeria.salvar(OBRA, ps) }); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
+try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: [], guarda: `jogo-construcao:fase:${NF + 1}` } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, salvar: ps => Galeria.salvar(OBRA, ps) }); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
 Motor.ligarInterface(J);
 const GAL = Galeria.ligar({ J, obra: OBRA, fase: FASE ? NF + 1 : 0 });
 const musicaDaqui = MAPA ? MAPA.id : 'campo';

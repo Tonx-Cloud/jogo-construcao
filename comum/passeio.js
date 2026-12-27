@@ -1,4 +1,4 @@
-// Passeio de câmera por uma construção pronta: volta por fora, cômodo por cômodo, vista de cima andar por andar e volta final.
+// Passeio de câmera por uma construção pronta: volta por fora, caminhada pelos cômodos (caminhada.js), vista de cima andar por andar e volta final.
 // O jogo e a live usam este arquivo. Passeio.ver(J, opções) devolve uma promessa que termina quando tudo voltou ao estado de antes.
 // Opções: nome, painel (false = sem botões, para a live), ritmo() = multiplicador do relógio, aoMudar(nome da cena), gravar (true = devolve { blob, tipo }).
 // Enquadramentos e grade de cubinhos adaptados da direção de câmera da live.
@@ -163,6 +163,8 @@
       return Math.abs(vx * b.r[0] + vz * b.r[2]) < prof * b.t * b.asp + a.lar && Math.abs(vx * b.u[0] + vy * b.u[1] + vz * b.u[2]) < prof * b.t + a.h / 2;
     };
 
+    const morro = (a, b) => { if (!J.est.longe || !window.Cenario) return false; for (let i = 0; i < 9; i++) { const k = i / 8; if (Cenario.altura(mistura(a[0], b[0], k), mistura(a[2], b[2], k)) + 1.2 * (1 - k) > mistura(a[1], b[1], k)) return true; } return false; };
+
     // ---------- cenas ----------
     let az = Math.atan2(cam.position.x - controles.target.x, cam.position.z - controles.target.z);
     function porFora(nome, seg, giroT, abre) { // começa baixo e perto, sobe e abre enquanto dá a volta
@@ -170,7 +172,7 @@
       const cru = (u, el) => { const k = abre ? Math.min(1, u / 0.45) : 1, s = k * k * (3 - 2 * k); return { x: caixa.mx, y: mistura(1.5, alto * 0.42, s), z: caixa.mz, az: az0 + giroT * G * rampa(u), el: el ?? (7 + (abre ? 18 * s : 22) + 8 * Math.max(0, u - 0.5)) * G, d: D * (abre ? 0.68 + 0.32 * s : 1) }; };
       const mede = () => {
         D = longe(caixa.R, alto, 25 * G); els = [];
-        for (let i = 0; i <= n; i++) { const q = cru(i / n); for (let j = 0; j < 9; j++) { const b = base(q), m = [q.x, q.y, q.z].map((v, e) => v + (b.o[e] - v) * 0.55); if (b.o[1] > 1 && !M.cheio(b.o, 0.9) && !M.raio(b.o, m, 0, 0)) break; q.el += 4 * G; } els.push(q.el); }
+        for (let i = 0; i <= n; i++) { const q = cru(i / n); for (let j = 0; j < 9; j++) { const b = base(q), m = [q.x, q.y, q.z].map((v, e) => v + (b.o[e] - v) * 0.55); if (b.o[1] > 1 && !morro(b.o, m) && !M.cheio(b.o, 0.9) && !M.raio(b.o, m, 0, 0)) break; q.el += 4 * G; } els.push(q.el); }
         for (let r = 0; r < 4; r++) { const e = [...els]; for (let i = 0; i <= n; i++) { let s = 0, m = 0; for (let j = -3; j <= 3; j++) if (e[i + j] !== undefined) { s += e[i + j]; m++; } els[i] = Math.max(s / m, r < 2 ? e[i] * 0.97 : 0); } }
       };
       return { nome, seg, entra() { az0 = az; mede(); }, mede, sai() { az = az0 + giroT * G; }, f(u) { const x = u * n, i = Math.min(n - 1, x | 0), q = cru(u, mistura(els[i], els[i + 1], x - i)); return { q, foco: D - caixa.R * 0.9 }; } };
@@ -211,6 +213,18 @@
       return { nome: primeira ? 'Por dentro' : '', seg: parado ? 4 : q.cel.length > 2 ? 6.5 : 5, entra() { for (const o of internos(v)) o.visible = false; }, sai() { for (const o of internos(v)) o.visible = true; },
         f(u) { const s = rampa(u, 0.35), R = v.R + L.giro * (2 * s - 1), x = v.o[0] + fx * av * s, z = v.o[2] + fz * av * s; return { o: [x, v.o[1], z], a: [x + Math.sin(R), v.o[1] - 0.27, z + Math.cos(R)] }; } };
     }
+    // peça ou boneco que abre passagem: troca o material por uma cópia transparente e devolve o original no fim
+    const veus = new Map();
+    function veu(obj, op) {
+      let v = veus.get(obj); if (op > 0.98) { if (v) { v.forEach(([m, o, c]) => { m.material = o; c.dispose(); }); veus.delete(obj); } return; }
+      if (!v) { v = []; obj.traverse(m => { if (!m.isMesh || Array.isArray(m.material)) return; const o = m.material, c = o.clone(); c.onBeforeCompile = o.onBeforeCompile; c.customProgramCacheKey = o.customProgramCacheKey; c.transparent = true; c.userData = { op: o.opacity }; m.material = c; v.push([m, o, c]); }); veus.set(obj, v); }
+      for (const [, , c] of v) { c.opacity = c.userData.op * op; c.depthWrite = op > 0.5; }
+    }
+    const caminha = plan => {
+      const escondidos = [...chamines, ...pontos.map(([g]) => g)];
+      return { nome: 'Por dentro', seg: plan.dur, reto: true, entra() { for (const o of escondidos) o.visible = false; for (const a of arvores) a.some = false; }, sai() { for (const o of escondidos) o.visible = true; for (const g of [...veus.keys()]) veu(g, 1); },
+        f(u) { const q = plan.pose(u * plan.dur); for (const [p, op] of q.portas) veu(p.obj, op); for (const b of [J.mestre, J.cao]) { const g = b.grupo.position; veu(b.grupo, Math.abs(g.y + 1 - q.o[1]) < 2 ? entre((Math.hypot(g.x - q.o[0], g.z - q.o[2]) - 1.2) / 1.2, 0, 1) : 1); } return { o: q.o, a: q.a, fov: Math.max(62, L.dentro) }; } };
+    };
     function deCima(n, cs, nome) {
       const k = caixaDe(cs); let az0;
       return { nome, seg: parado ? 4 : 7, entra() { az0 = az; if (n !== null) mostraNivel(n); }, sai() { if (!parado) az = az0 + 55 * G; tudo(); },
@@ -220,7 +234,11 @@
     if (parado) cenas.push(parada(o.nome || '', 0), parada('', 180)); else cenas.push(porFora(o.nome || '', P.length ? 15 : 12, P.length ? 300 : 120, P.length > 0));
     (async () => { // os cômodos são calculados aos poucos, enquanto a volta por fora já está rodando
       let primeira = true; const t = performance.now();
-      for (const q of qs) for (const v of await vistasDo(q)) { cenas.push(porDentro(q, v, primeira)); primeira = false; resumo.vistas++; }
+      await respira(); let plan = null; if (qs.length && !parado && window.Caminhada) try { plan = Caminhada.planeja(J, T); } catch (e) { console.error(e); }
+      if (fechou) return;
+      if (plan) { cenas.push(caminha(plan)); primeira = false; resumo.caminhada = { seg: +plan.dur.toFixed(1), metros: +plan.metros.toFixed(1), giro: Math.round(plan.giroMax), vistos: +plan.vistos.toFixed(2), conta: Math.round(performance.now() - t) }; }
+      const faltam = plan && new Set(plan.semAcesso.flatMap(s => s.cel.map(c => [...c, s.l].join()))); // cômodo a que não se chega a pé continua com plano parado
+      for (const q of qs) if (!plan || q.cel.some(c => faltam.has([...c, q.l].join()))) for (const v of await vistasDo(q)) { cenas.push(porDentro(q, v, primeira)); primeira = false; resumo.vistas++; }
       if (qs.length) [...new Set(qs.map(q => q.l))].sort((a, b) => b - a).forEach((n, j) => cenas.push(deCima(n, qs.filter(q => q.l === n).flatMap(q => q.cel.map(([i, k]) => ({ i, k }))), j ? '' : 'Vista de cima')));
       else if (P.length > 3) cenas.push(deCima(null, casa.length ? casa : P, 'Vista de cima'));
       if (P.length) cenas.push(parado ? parada(o.nome || '', 40) : porFora('', 8, 60, false)); resumo.preparo = Math.round(performance.now() - t); pronto = true;
@@ -255,7 +273,7 @@
       const t = performance.now(), dt = antes ? Math.min(0.1, (t - antes) / 1000) * (o.ritmo ? o.ritmo() : 1) : 0; antes = t; tt += dt; tc += dt;
       if (comeco) { comeco = false; funde(); vai(0); } else if (tc >= cenas[n].seg) proxima();
       if (fechou) return;
-      const c = cenas[n], r = c.f(parado ? 0.5 : entre(tc / c.seg, 0, 1)), b = r.q ? base(r.q) : null, fov = b ? L.fora : L.dentro, near = b ? 0.6 : 0.12;
+      const c = cenas[n], r = c.f(parado ? 0.5 : entre(tc / c.seg, 0, 1)), b = r.q ? base(r.q) : null, fov = b ? L.fora : r.fov || L.dentro, near = b ? 0.6 : 0.12;
       if (cam.view && cam.view.enabled) cam.clearViewOffset(); if (cam.fov !== fov || cam.near !== near) { cam.fov = fov; cam.near = near; cam.updateProjectionMatrix(); }
       if (b) { cam.position.set(...b.o); cam.lookAt(b.o[0] + b.f[0], b.o[1] + b.f[1], b.o[2] + b.f[2]); } else { cam.position.set(...r.o); cam.lookAt(...r.a); } cam.updateMatrixWorld();
       if (b && tt >= relogio) { const cortou = !relogio; relogio = tt + 0.13; for (const a of arvores) { a.some = atrapalha(a, b, r.foco); if (cortou) { a.op = a.some ? 0.02 : 0.98; } } } // na troca de cena já entra no lugar, sem piscar
@@ -270,7 +288,7 @@
       if (fechou) return; fechou = true; if (cenas[n]) cenas[n].sai(); clearTimeout(quadroUI.t);
       if (proprio) Object.defineProperty(controles, 'update', proprio); else delete controles.update; J.aoDesenhar = desenhava; controles.enabled = ligado;
       desfaz(); for (const [g, v] of [...vistas0, ...pontos]) g.visible = v; for (const [g, v] of ajudas) g.visible = v; devolve(); sombra();
-      J.aoMedir = null; removeEventListener('keydown', tecla, true);
+      J.aoMedir = null; J.filmando = false; removeEventListener('keydown', tecla, true);
       quadroUI.remove(); document.body.classList.remove('em-passeio'); atual = null;
       const fim = r => erro ? falha(erro) : ok({ inteiro: !!inteiro, ...resumo, cenas: cenas.length, video: r }); if (rec) rec.fim(inteiro).then(fim, falha); else fim(null);
     }
@@ -282,7 +300,7 @@
     addEventListener('keydown', tecla, true);
     quadroUI.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) quadroUI.classList.contains('mostra') && e.pointerType !== 'mouse' ? quadroUI.classList.remove('mostra') : mostrar(4); else if (b.dataset.p === 'sair') termina(false); else { mostrar(4); proxima(); } });
     quadroUI.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mostrar(2.5); });
-    controles.enabled = false; controles.update = () => dormindo ? orig.call(controles) : filma(); const orig = proprio ? proprio.value : Object.getPrototypeOf(controles).update; J.aoDesenhar = aoRender; mostrar(4);
+    J.filmando = true; controles.enabled = false; controles.update = () => dormindo ? orig.call(controles) : filma(); const orig = proprio ? proprio.value : Object.getPrototypeOf(controles).update; J.aoDesenhar = aoRender; mostrar(4);
     atual = { promessa, sair: () => termina(false), pular: proxima, estado: () => estado, resumo };
     return promessa;
   }

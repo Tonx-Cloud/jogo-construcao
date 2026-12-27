@@ -35,13 +35,14 @@ outgoingLight += vec3(1.,.55,.5)*bo*.22*(diffuseColor.rgb+.25);
   enfeiteParede(o) { for (const l of [-1, 1]) o.bloco(0.13, 1.9, o.est.esp + 0.05, o.est.c.viga, { x: l * 0.47, y: 1.1, rz: l * 0.42, r: 0.03 }); },
   cenario(o) {
     const P = Pecas.PAISAGEM, [cx, cz] = P.centro, R = P.raio;
-    o.torno([[0, -5], [R * 0.25, -4.6], [R * 0.55, -3.2], [R * 0.82, -1.7], [R - 0.2, -0.7], [R, -0.3], [R - 0.3, -0.05], [R - 0.9, 0]], '#7d6a8f', { x: cx, z: cz, lados: 56, base: '#4d3f73' });
-    o.cil(R - 0.12, R - 0.3, 0.4, '#5f9a72', { x: cx, z: cz, y: -0.2, lados: 72 });
+    const junta = (...a) => !!window.Cenario && Cenario.junta(...a);
+    if (!window.Cenario || !Cenario.coletando) o.torno([[0, -5], [R * 0.25, -4.6], [R * 0.55, -3.2], [R * 0.82, -1.7], [R - 0.2, -0.7], [R, -0.3], [R - 0.3, -0.05], [R - 0.9, 0]], '#7d6a8f', { x: cx, z: cz, lados: 56, base: '#4d3f73' }).cil(R - 0.12, R - 0.3, 0.4, '#5f9a72', { x: cx, z: cz, y: -0.2, lados: 72 });
     for (const [x, z, s] of P.arvores) {
+      if (junta('copa', x, z, s, ['#e58a6a', '#d97468', '#f0a070'])) continue;
       o.torno([[0.34, 0], [0.2, 0.3], [0.15, 0.9], [0.22, 1.7], [0, 1.8]].map(p => [p[0] * s, p[1] * s]), '#8d5747', { x, z, lados: 12, base: '#5f3a3f' });
       for (let j = 0; j < 6; j++) { const a = j * 2.2 + x, d = j ? 0.62 : 0; o.bola((j ? 0.72 : 0.95) * s, ['#e58a6a', '#d97468', '#f0a070'][j % 3], { x: x + Math.cos(a) * d * s, z: z + Math.sin(a) * d * s, y: (2.2 + (j % 3) * 0.32) * s, sy: 0.82, base: '#a34f6a', lados: 16 }); }
     }
-    for (const [x, z, s] of P.moitas) for (let j = 0; j < 3; j++) o.bola([0.55, 0.42, 0.38][j] * s, '#68a878', { x: x + [0, 0.5, -0.45][j] * s, z: z + [0, 0.15, 0.1][j], y: 0.28 * s, base: '#3f7568', lados: 14 });
+    for (const [x, z, s] of P.moitas) if (!junta('moita', x, z, s, ['#7cb884'])) for (let j = 0; j < 3; j++) o.bola([0.55, 0.42, 0.38][j] * s, '#68a878', { x: x + [0, 0.5, -0.45][j] * s, z: z + [0, 0.15, 0.1][j], y: 0.28 * s, base: '#3f7568', lados: 14 });
     for (const [x, z, s] of P.pedras) o.bola(0.6 * s, '#a39bb8', { x, z, y: 0.14, sy: 0.6, base: '#6a6388', lados: 12 });
     const [px, pz] = P.poste;
     o.cil(0.2, 0.28, 0.16, '#7f7799', { x: px, z: pz, y: 0.08 }).cil(0.05, 0.07, 2, '#6d4040', { x: px, z: pz, y: 1.05 });

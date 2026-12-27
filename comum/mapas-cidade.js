@@ -10,13 +10,16 @@
     const rt = Math.max(0.4, q.r - d), rf = Math.max(0.4, (q.rf ?? q.r) - d), x0 = q.x0 + d, x1 = q.x1 - d, z0 = q.z0 + d, z1 = q.z1 - d;
     canto(x1 - rf, z1 - rf, rf, 0); canto(x0 + rf, z1 - rf, rf, Math.PI / 2); canto(x0 + rt, z0 + rt, rt, Math.PI); canto(x1 - rt, z0 + rt, rt, Math.PI * 1.5); return p;
   }
+  const comMundo = () => !!window.Cenario && Cenario.coletando;
   function terreno(o, q, topo, terra, fundo) {
+    if (comMundo()) return;
     const an = [[7, -5], [4.5, -3.6], [1.7, -1.8], [0.2, -0.7], [0, -0.3], [0.3, -0.05], [0.9, 0]].map(([d, y]) => volta(q, d).map(([x, z]) => [x, y, z])), v = [];
     for (let n = 0; n < an.length - 1; n++) an[n].forEach((a, j) => { const u = (j + 1) % an[n].length, b = an[n][u], c = an[n + 1][u], d = an[n + 1][j]; v.push(...a, ...d, ...c, ...a, ...c, ...b); });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); o.por(g, terra, { base: fundo, vinco: 1 });
     o.por(new T.ShapeGeometry(new T.Shape(volta(q, 0.45).map(([x, z]) => new T.Vector2(x, -z)))).rotateX(-Math.PI / 2), topo, { y: 0.004 });
   }
   function copa(o, x, z, s, cores, base) {
+    if (comMundo()) { Cenario.junta('copa', x, z, s, cores); return; }
     o.torno([[0.34, 0], [0.2, 0.3], [0.15, 0.9], [0.22, 1.7], [0, 1.8]].map(p => [p[0] * s, p[1] * s]), '#8d5f47', { x, z, lados: 9, base: '#5f3f3a' });
     for (let j = 0; j < 5; j++) { const a = j * 2.2 + x, d = j ? 0.62 : 0; o.bola((j ? 0.74 : 0.98) * s, cores[j % cores.length], { x: x + Math.cos(a) * d * s, z: z + Math.sin(a) * d * s, y: (2.2 + (j % 3) * 0.32) * s, sy: 0.82, base, lados: 13 }); }
   }

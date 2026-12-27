@@ -107,7 +107,7 @@
 
         Som.flutuar(alvo ? vel.length() : null);
         if (alvo || mira || !ocioso) ocioso = t; if (!alvo) pensaEm = t + 9; else if (t > pensaEm) { pensaEm = t + 16 + Math.random() * 14; Som.voz('pensando'); }
-        const ativo = alvo || mira, olhaPeca = ativo || t < focoAte;
+        const ativo = alvo || mira, olhaPeca = ativo || (foco && t < focoAte);
         if (alvo) foco = centro; else if (mira) foco = mira;
         // ---------- andar ----------
         const aqui = caminhos.livre(...caminhos.celula(raiz.position));
