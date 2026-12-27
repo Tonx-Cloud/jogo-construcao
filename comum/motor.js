@@ -277,10 +277,11 @@
       return g;
     }
     const cache = {};
-    const geosDe = (t, m = 0) => cache[t + m] || (cache[t + m] = (() => { const o = new Obra(Pecas.comAcabamento(est, m)); FORMAS[t](o); return Pecas.enxuga(o.geos()); })());
-
-    const cacheLonge = {};
-    const geosLonge = (t, m = 0) => cacheLonge[t + m] || (cacheLonge[t + m] = (() => { Pecas.longe = true; try { const o = new Obra(Pecas.comAcabamento(est, m)); FORMAS[t](o); return Pecas.enxuga(o.geos()); } finally { Pecas.longe = false; } })());
+    // x: o que muda numa peça sem mudar a peça ('vao': escada com guarda-corpo no andar de cima)
+    const faz = (t, m, x) => { const o = new Obra(Pecas.comAcabamento(est, m)); FORMAS[t](o); if (x === 'vao') Pecas.vaoEscada(o); return Pecas.enxuga(o.geos()); };
+    const geosDe = (t, m = 0, x = '') => cache[t + m + x] || (cache[t + m + x] = faz(t, m, x));
+    const cacheLonge = {}, nomeLonge = p => p.t + (p.m || 0) + (p.x || '');
+    const geosLonge = p => cacheLonge[nomeLonge(p)] || (cacheLonge[nomeLonge(p)] = (() => { Pecas.longe = true; try { return faz(p.t, p.m, p.x); } finally { Pecas.longe = false; } })());
 
     const cenario = new Obra(est); est.cenario(cenario); cena.add(montar(cenario.geos()));
 
@@ -293,22 +294,32 @@
     const mapa = new Map(); // chave -> peça
     const casa = new T.Group(); cena.add(casa);
     // poucas chamadas de desenho mesmo com a casa grande; ?solto na barra desenha peça por peça, para comparar
-    const lotes = window.Lotes && !matTraco && !/[?&]solto/.test(location.search) ? Lotes.criar(cena, casa, { corpo: material, luz: matLuz, vidro: matVidro, brilho: matBrilho, novo: k => k === 'corpo' ? est.material() : k === 'luz' ? matLuz.clone() : matVidro.clone(), longe: p => cacheLonge[p.t + (p.m || 0)], fazLonge: p => geosLonge(p.t, p.m) }) : null;
+    const lotes = window.Lotes && !matTraco && !/[?&]solto/.test(location.search) ? Lotes.criar(cena, casa, { corpo: material, luz: matLuz, vidro: matVidro, brilho: matBrilho, novo: k => k === 'corpo' ? est.material() : k === 'luz' ? matLuz.clone() : matVidro.clone(), longe: p => cacheLonge[nomeLonge(p)], fazLonge: geosLonge }) : null;
     if (lotes) cena.onBeforeRender = (r, c, camera) => lotes.prepara(camera, r.domElement.height);
     const historico = [], saindo = [];
     let telhadoVisivel = true, versao = 0;
     const tem = c => mapa.get(c);
     const ehTelhado = t => ehCobertura(t) || t === 'empena' || t === 'empenadomeio' || t === 'chamine';
 
+    function feitio(p) {
+      if (p.t !== 'escada' || naCelulaDe('m', p.i, p.k, p.l + 1)) return '';
+      const [a, b] = p.r % 2 ? [0, 1] : [1, 0]; return [1, -1].some(s => naCelulaDe('c', p.i + s * a, p.k + s * b, p.l + 1)) ? 'vao' : '';
+    }
+    function naCelulaDe(f, i, k, l) { const c = `${f},${i},${k},${l}`; return tem(c) || tem(c + ',a') || tem(c + ',b'); }
+    // troca as malhas dentro do mesmo grupo: quem guardou p.obj continua com a peça certa
+    function revestir(p) {
+      const x = feitio(p); if (x === p.x) return; p.x = x; const g = montar(geosDe(p.t, p.m, x)); p.obj.remove(...p.obj.children); p.obj.add(...g.children); p.obj.userData.feitio = (p.obj.userData.feitio || 0) + 1;
+    }
+    function revestirEscadas() { for (const p of mapa.values()) if (p.t === 'escada') revestir(p); }
     function incluir(p, animar) {
-      const g = montar(geosDe(p.t, p.m));
+      p.x = feitio(p); const g = montar(geosDe(p.t, p.m, p.x));
       g.position.copy(lugar(p)); g.rotation.y = p.r * Math.PI / 2; g.userData.peca = p;
       p.obj = g; mapa.set(chave(p), p); casa.add(g); versao++;
       if (ehTelhado(p.t)) g.visible = telhadoVisivel;
       if (animar && !semMovimento) p.nasceu = performance.now();
-      mudouSombra();
+      revestirEscadas(); mudouSombra();
     }
-    function excluir(p) { mapa.delete(chave(p)); casa.remove(p.obj); versao++; mudouSombra(); }
+    function excluir(p) { mapa.delete(chave(p)); casa.remove(p.obj); versao++; revestirEscadas(); mudouSombra(); }
 
     // peças que ficariam no ar se "fora" sumisse (parte da fundação e vai subindo)
     function soltasSem(fora) {
@@ -420,7 +431,7 @@
     api_guia = (faltam, erradas, confere) => {
       guia.clear(); guiando = confere || null;
       for (const [ps, mt, e] of [[faltam || [], matGuia, 1], [erradas || [], matMarca, 1.01]]) for (const p of ps) {
-        const q = geosDe(p.t, p.m), g = new T.Group(); for (const geo of [q.corpo, q.luz, q.vidro]) if (geo) g.add(new T.Mesh(geo, mt));
+        const q = geosDe(p.t, p.m, p.x), g = new T.Group(); for (const geo of [q.corpo, q.luz, q.vidro]) if (geo) g.add(new T.Mesh(geo, mt));
         g.position.copy(lugar(p)); g.rotation.y = p.r * Math.PI / 2; g.scale.setScalar(e); g.renderOrder = 4; guia.add(g);
       }
     };
@@ -434,7 +445,7 @@
     const marca = new T.Group(); cena.add(marca);
     function marcar(p) {
       marcada = p; marca.clear(); if (!p) return;
-      const g = geosDe(p.t, p.m); for (const geo of [g.corpo, g.luz, g.vidro]) if (geo) marca.add(new T.Mesh(geo, matMarca));
+      const g = geosDe(p.t, p.m, p.x); for (const geo of [g.corpo, g.luz, g.vidro]) if (geo) marca.add(new T.Mesh(geo, matMarca));
       marca.position.copy(p.obj.position); marca.rotation.copy(p.obj.rotation);
     }
     function pecaNoPonteiro() {
@@ -526,7 +537,7 @@
       const LW = 560, LH = 420, c3 = new T.PerspectiveCamera(26, LW / LH, 1, 200); let rt3, buf3, grupo3 = {};
       api.retrato = (tela2, pecas, giroR, dentro, chaveR) => {
         rt3 = rt3 || new T.WebGLRenderTarget(LW, LH, { samples: 4, colorSpace: T.SRGBColorSpace }); buf3 = buf3 || new Uint8Array(LW * LH * 4);
-        const g = grupo3[chaveR + dentro] || (grupo3[chaveR + dentro] = (() => { const h = new T.Group(); for (const p of pecas) { if (dentro && ehTelhado(p.t)) continue; const q = montar(geosDe(p.t, p.m)); q.children.filter(o => o.isSprite).forEach(o => q.remove(o)); q.traverse(o => { o.receiveShadow = false; }); q.position.copy(lugar(p)); q.rotation.y = p.r * Math.PI / 2; h.add(q); } return h; })());
+        const g = grupo3[chaveR + dentro] || (grupo3[chaveR + dentro] = (() => { const h = new T.Group(); for (const p of pecas) { if (dentro && ehTelhado(p.t)) continue; const q = montar(geosDe(p.t, p.m, p.x)); q.children.filter(o => o.isSprite).forEach(o => q.remove(o)); q.traverse(o => { o.receiveShadow = false; }); q.position.copy(lugar(p)); q.rotation.y = p.r * Math.PI / 2; h.add(q); } return h; })());
         const e = new T.Box3().setFromObject(g).getBoundingSphere(new T.Sphere()), alto = dentro ? 0.95 : 0.5, sombra = rend.shadowMap.needsUpdate; rend.shadowMap.needsUpdate = false;
         c3.position.set(Math.sin(giroR) * Math.cos(alto), Math.sin(alto), Math.cos(giroR) * Math.cos(alto)).multiplyScalar(e.radius / Math.sin(13 * Math.PI / 180) * 0.92).add(e.center); c3.lookAt(e.center);
         mini.add(g); rend.setRenderTarget(rt3); rend.clear(); rend.render(mini, c3); rend.readRenderTargetPixels(rt3, 0, 0, LW, LH, buf3); rend.setRenderTarget(null); mini.remove(g); rend.shadowMap.needsUpdate = sombra;

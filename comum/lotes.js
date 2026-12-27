@@ -29,7 +29,7 @@ vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); mvPosition.
       L.v += v; L.i += i; id = L.m.addGeometry(geo); L.geos.set(geo, id); return id;
     }
     function ficha(g) { // g: grupo da peça
-      const f = { ids: [], brilhos: [], vis: null, e: new Float32Array(16).fill(NaN), volta: 0, longe: false };
+      const f = { ids: [], brilhos: [], vis: null, e: new Float32Array(16).fill(NaN), volta: 0, longe: false, feitio: g.userData.feitio };
       g.children.forEach(o => {
         if (o.isSprite) return f.brilhos.push(o);
         const k = TIPOS.find(t => mats[t] === o.material); if (!k || !o.geometry.index) return;
@@ -51,7 +51,7 @@ vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); mvPosition.
     function prepara(camera, altura) {
       volta++; const luzes = [], t0 = performance.now(), porPx = camera.isPerspectiveCamera ? altura * camera.projectionMatrix.elements[5] / 2 : 0; let fazer = true; olho.setFromMatrixPosition(camera.matrixWorld);
       for (const g of casa.children) {
-        const f = fichas.get(g) || ficha(g); f.volta = volta;
+        let f = fichas.get(g); if (f && f.feitio !== g.userData.feitio) { solta(g, f); f = null; } if (!f) f = ficha(g); f.volta = volta; // feitio: a peça trocou de malha
         if (g.userData.peca.solta) { // porta abrindo: quem cuida das malhas é quem soltou a peça
           if (!f.solta) { f.solta = true; f.vis = null; for (const [L, id] of f.ids) L.m.setVisibleAt(id, false); for (const s of f.brilhos) s.visible = true; } continue;
         }

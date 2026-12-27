@@ -177,6 +177,29 @@
     return a.concat(b.reverse());
   }
 
+  // ---------- escada: 12 degraus de 18 cm por 17 cm, da largura do vão da porta ----------
+  const LARGA = 1.1, DEGRAUS = 12, FUNDO = 2 / DEGRAUS, retangulo = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+  const degraus = fn => { for (let j = 0; j < DEGRAUS; j++) fn((j + 1) * H / DEGRAUS, 1 - (j + 0.5) * FUNDO, j); }; // y de cima do degrau e meio do fundo
+  function corrimao(o, cor = o.est.c.cerca, cor2 = o.est.c.cerca2) { // um de cada lado, acompanhando a subida
+    const barra = (x, z, y0, y1, e, k) => o.por(new T.BoxGeometry(e, y1 - y0, e), k, { x, y: (y0 + y1) / 2, z }), piso = z => (1 - z) / 2 * H;
+    for (const s of [-1, 1]) {
+      const x = s * (LARGA / 2 - 0.05), sobe = u => (u + 1) / 2 * H;
+      o.chapa([[-0.97, sobe(-0.97) + 0.72], [0.97, sobe(0.97) + 0.72], [0.97, sobe(0.97) + 0.81], [-0.97, sobe(-0.97) + 0.81]], 0.08, cor, { x, ry: Math.PI / 2, bisel: 0.025 });
+      for (const z of [0.93, -0.93]) o.chapa(retangulo(0.12, 0.84), 0.12, cor, { x, y: piso(z) + 0.44, z, bisel: 0.03 });
+      for (const z of [0.56, 0.19, -0.19, -0.56]) barra(x, z, piso(z) + 0.02, piso(z) + 0.78, 0.055, cor2);
+    }
+  }
+  // quando há piso ao lado, no andar de cima: borda de cada lado do vão e guarda-corpo em volta, com a saída livre
+  function vaoEscada(o) {
+    const c = o.est.c, e = LARGA / 2 + 0.05, w = 1 - e, pau = (w, h, d, x, y, z, cor = c.cerca) => o.por(new T.BoxGeometry(w, h, d), cor, { x, y, z });
+    for (const s of [-1, 1]) {
+      const x = s * (e + 0.05); o.chapa(retangulo(w, 0.13), 2, c.piso, { x: s * (e + w / 2), y: H - 0.065, bisel: 0.03 });
+      pau(0.07, 0.07, 1.86, x, H + 0.72, 0.01); for (const z of [0.93, -0.9]) pau(0.1, 0.78, 0.1, x, H + 0.38, z);
+      for (const z of [0.56, 0.19, -0.19, -0.56]) pau(0.05, 0.7, 0.05, x, H + 0.35, z, c.cerca2);
+    }
+    pau(2 * e, 0.07, 0.07, 0, H + 0.72, 0.93); pau(2 * e, 0.13, 0.1, 0, H - 0.065, 0.95, c.piso); for (const x of [-0.3, 0, 0.3]) pau(0.05, 0.7, 0.05, x, H + 0.35, 0.93, c.cerca2);
+  }
+
   const FORMAS = {
     fundacao(o) {
       const e = o.est, c = e.c;
@@ -279,9 +302,9 @@
       for (let j = 0; j < 4; j++) o.bloco(0.14, 0.6, 0.09, c.cerca, { x: -0.6 + j * 0.4, y: 0.44, r: 0.045 });
     },
     escada(o) {
-      const c = o.est.c, n = 8;
-      for (const x of [-0.78, 0.78]) o.chapa([[-1, 0], [-0.7, 0], [1, H - 0.32], [1, H - 0.02], [-1, 0.2]], 0.14, c.viga2, { x, ry: Math.PI / 2 });
-      for (let j = 0; j < n; j++) o.bloco(1.66, 0.13, 0.33, j % 2 ? c.piso : c.piso2, { y: (j + 1) * H / n - 0.05, z: 1 - (j + 0.5) * 2 / n, r: 0.05 });
+      const c = o.est.c;
+      for (const x of [-1, 1]) o.chapa([[-1, 0], [-0.76, 0], [1, H - 0.27], [1, H - 0.02], [-1, 0.15]], 0.1, c.viga2, { x: x * (LARGA / 2 - 0.07), ry: Math.PI / 2, bisel: 0.03 });
+      degraus((y, z, j) => o.chapa(retangulo(LARGA, 0.1), FUNDO + 0.05, j % 2 ? c.piso : c.piso2, { y: y - 0.05, z, bisel: 0.03 })); corrimao(o);
     },
     degrau(o) {
       const c = o.est.c;
@@ -370,7 +393,7 @@
   p('cama', 0, 0, 0, 0); p('estante', 1, 0, 0, 0); p('mesa', 2, 0, 0, 0); p('tapete', 1, 1, 0, 0); p('luminaria', 2, 1, 0, 0);
   p('banco', 0, 2, 0, 0); p('planta', 2, 2, 0, 0);
 
-  window.Pecas = { S, H, F, R, Obra, FORMAS, PECAS, CATEGORIAS, CASA, curva, PONTA, vao, postes, acabamentoParede, apara, enxuga: q => ({ ...q, corpo: indexada(q.corpo), luz: indexada(q.luz), vidro: indexada(q.vidro) }) };
+  window.Pecas = { ESCADA: { larga: LARGA, degraus: DEGRAUS, fundo: FUNDO }, degraus, corrimao, vaoEscada, S, H, F, R, Obra, FORMAS, PECAS, CATEGORIAS, CASA, curva, PONTA, vao, postes, acabamentoParede, apara, enxuga: q => ({ ...q, corpo: indexada(q.corpo), luz: indexada(q.luz), vidro: indexada(q.vidro) }) };
 })();
 // posições da paisagem, iguais nos três estilos: [x, z, tamanho]
 Pecas.PAISAGEM = {
