@@ -315,12 +315,12 @@
     comum: { nome: 'Duas águas', pecas: ['telhado', 'canto', 'vale', 'empena'] }, vidraca: { nome: 'Estufa', pecas: ['telhado', 'canto', 'vale', 'empena'] },
     alto: { nome: 'Alto', pecas: jogo('alto', 'altojanela') }, degraus: { nome: 'Frente em degraus', pecas: ['alto', 'altodegraus', 'altojanela', 'altocanto', 'altovale'] }, sino: { nome: 'Frente em sino', pecas: ['alto', 'altosino', 'altojanela', 'altocanto', 'altovale'] },
     celeiro: { nome: 'Celeiro', pecas: jogo('celeiro') }, mansarda: { nome: 'Mansarda de quatro lados', pecas: ['celeirojanela', 'celeirocanto', 'celeiro', 'celeirovale'] },
-    serra: { nome: 'Dente de serra e borboleta', pecas: ['serra', 'serraempena'] }, agulha: { nome: 'Agulha', pecas: ['agulha'] }, cone: { nome: 'Cone de torre', pecas: ['cone'] },
+    serra: { nome: 'Dente de serra', pecas: ['serra', 'serraempena'] }, borboleta: { nome: 'Borboleta', pecas: ['serra', 'serraempena'] }, agulha: { nome: 'Agulha', pecas: ['agulha'] }, cone: { nome: 'Cone de torre', pecas: ['cone'] },
     virado: { nome: 'Beiral virado', pecas: jogo('virado') }, pagode: { nome: 'Pagode', pecas: ['pagode'] }, colmo: { nome: 'Palha fofa', pecas: jogo('colmo') }, palhaponta: { nome: 'Palha em ponta', pecas: ['palhaponta'] },
     turfa: { nome: 'Grama', pecas: jogo('turfa') }, abobada: { nome: 'Abóbada', pecas: ['abobada', 'abobadaempena', 'domo'] }, domo: { nome: 'Domo', pecas: ['domo', 'abobada', 'abobadaempena'] }, bulbo: { nome: 'Bulbo', pecas: ['bulbo'] }, cupula: { nome: 'Cúpula', pecas: ['cupula'] }, cebola: { nome: 'Cebola', pecas: ['cebola'] },
   };
   Pecas.TELHADOS_DO_MATERIAL = [
-    ['comum', 'celeiro', 'alto'], ['comum', 'colmo', 'turfa'], ['virado', 'pagode', 'comum'], ['serra', 'abobada', 'celeiro'], // Madeira, Pedra, Oriental, Ferro
+    ['comum', 'celeiro', 'borboleta'], ['comum', 'colmo', 'turfa'], ['virado', 'pagode', 'comum'], ['serra', 'abobada', 'celeiro'], // Madeira, Pedra, Oriental, Ferro
     ['degraus', 'sino', 'serra'], ['vidraca', 'abobada', 'domo'], ['alto', 'agulha', 'cone'], ['colmo', 'palhaponta', 'abobada'], // Tijolinho, Vidro, Medieval, Bambu
     ['turfa', 'alto', 'colmo'], ['abobada', 'cupula', 'comum'], ['mansarda', 'domo', 'bulbo'], ['bulbo', 'cebola', 'comum'], // Toras, Barro, Mármore, Azulejo
   ];
