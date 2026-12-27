@@ -676,7 +676,8 @@
       }
     });
     addEventListener('pointerup', soltarDedo); addEventListener('pointercancel', soltarDedo);
-    ouvintes.push(e => { controles.touches.ONE = e.escolhida || e.revestindo !== null ? null : T.TOUCH.ROTATE; });
+    // com peça na mão o dedo leva a peça, então são os dois dedos que giram e inclinam a vista
+    ouvintes.push(e => { const ocupada = e.escolhida || e.revestindo !== null; controles.touches.ONE = ocupada ? null : T.TOUCH.ROTATE; controles.touches.TWO = ocupada ? T.TOUCH.DOLLY_ROTATE : T.TOUCH.DOLLY_PAN; });
     controles.addEventListener('change', () => { // não deixa a câmera sair do terreno
       const t = controles.target, x = Math.max(AREA.i0 * S + 1, Math.min(AREA.i1 * S + 1, t.x)), z = Math.max(AREA.k0 * S + 1, Math.min(AREA.k1 * S + 1, t.z));
       if (x !== t.x || z !== t.z) { cam.position.x += x - t.x; cam.position.z += z - t.z; t.x = x; t.z = z; }
@@ -720,6 +721,7 @@
       else if (e.key === 'Escape') api.cancelar();
       else if (e.key === 'x' || e.key === 'X') api.modoTirar();
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); api.desfazer(); }
+      else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !document.querySelector('dialog[open], #veu.aberto')) { e.preventDefault(); api.altura(api.altura() + (e.key === 'ArrowUp' ? 0.05 : -0.05)); }
     });
 
     // ---------- mascote ----------
@@ -765,7 +767,6 @@
       // girando em volta da casa a câmera pode entrar num morro: ela passa por cima, só neste quadro
       const y = cam.position.y, piso = est.longe && window.Cenario && !api.filmando ? Cenario.altura(cam.position.x, cam.position.z) + 1.8 : -1e3;
       if (y < piso) { cam.position.y = piso; cam.lookAt(controles.target); } rend.render(cena, cam); if (y < piso) { cam.position.y = y; cam.lookAt(controles.target); }
-      if (api.aoVirar) api.aoVirar();
       if (api.aoDesenhar) api.aoDesenhar(agora);
       requestAnimationFrame(quadro);
     }

@@ -16,7 +16,7 @@
 <style>
 :root{--noite:#2a2350;--lua:#fff0dc;--lume:#ffc46b}
 body{font-family:"Averia Serif Libre",serif;font-weight:400;color:var(--lua);background:linear-gradient(#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%)}
-.volta{position:fixed;left:20px;top:18px;display:flex;align-items:center;gap:6px;font-size:25px;min-height:44px}
+.volta{position:fixed;left:20px;top:18px;display:flex;align-items:center;gap:6px;font-size:25px;min-height:44px;padding:2px 11px;border-radius:14px;background:var(--noite);color:var(--lua)}
 .volta b{font-weight:700}
 .ferramentas{position:fixed;right:20px;top:18px;display:flex;gap:4px;background:var(--noite);border-radius:14px;padding:4px}
 .ferramentas button{display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 14px;font-size:16px;border-radius:10px}
@@ -58,10 +58,6 @@ body[data-modo=tirar] .girar,body[data-modo=revestir] .girar,body[data-modo=reve
 .rot img{width:56px;height:56px;display:block;margin:auto}.rot:has(img){width:21%;font-size:14px}.rot.cheia:has(img){width:15%;font-size:13px}.rot.cheia img{width:42px;height:42px}
 #centro{position:absolute;inset:33.4%;background:#2a2350;border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:21px;line-height:1.15;font-weight:700;padding:8px}
 #centro small{font-size:13px;font-weight:400}button#centro{border:2px solid var(--lume)}div#centro{pointer-events:none}
-#altura{position:fixed;right:calc(8px + env(safe-area-inset-right));top:50%;transform:translateY(-60%);width:44px;height:min(34vh,260px);touch-action:none;display:none}
-#altura::before{content:"";position:absolute;left:17px;top:0;bottom:0;width:10px;border-radius:5px;background:var(--noite);border:1px solid #6b5fa3}
-#altura i{position:absolute;left:4px;width:36px;height:36px;margin-top:-18px;border-radius:50%;background:var(--lume);border:3px solid var(--noite)}
-@media(pointer:coarse){#altura{display:block}}
 dialog{margin:auto;border:0;border-radius:20px;background:var(--noite);color:var(--lua);padding:22px;width:min(400px,90vw);max-height:90vh;overflow:auto;font-size:17px;line-height:1.4}
 dialog::backdrop{background:#1a1538a6}
 dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
@@ -106,7 +102,6 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
   <button type="button" data-acao="colocar" data-icone="colocar" class="ok"><span>Colocar</span></button>
 </div></div>
 </div>
-<div id="altura" role="slider" tabindex="0" aria-label="Altura da câmera" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><i></i></div>
 <button type="button" id="verprojeto" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8.5 14.5v-4L12 7.5l3.5 3v4zM8.5 17h7"/></svg><b>Projeto</b><span id="placar"></span></button>
 <output id="fps" hidden></output>
 <dialog id="projeto"><h2></h2><p id="onde"></p>
@@ -196,15 +191,8 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
 (function () {
   const caixa = document.getElementById('caixa'), fps = document.getElementById('fps'), $ = m => caixa.querySelector(`[data-m=${m}]`);
   document.getElementById('ajuda').textContent = J.toque
-    ? 'Com dois dedos: pinça aproxima, torcer gira, arrastar desloca. A barra da direita muda a altura da câmera. Com uma peça na mão, arraste com um dedo até o lugar e aperte Colocar.'
-    : 'Arraste pra girar a câmera, use a rodinha pra aproximar. Tecla R gira a peça, X tira, Ctrl+Z desfaz.';
-  const alt = document.getElementById('altura'), bola = alt.firstElementChild;
-  const mover = e => { const q = alt.getBoundingClientRect(); J.altura(1 - (e.clientY - q.top) / q.height); };
-  alt.addEventListener('pointerdown', e => { alt.setPointerCapture(e.pointerId); mover(e); });
-  alt.addEventListener('pointermove', e => { if (alt.hasPointerCapture(e.pointerId)) mover(e); });
-  alt.addEventListener('keydown', e => { const d = { ArrowUp: 0.05, ArrowDown: -0.05 }[e.key]; if (d) { e.preventDefault(); J.altura(J.altura() + d); } });
-  let antes = -1;
-  J.aoVirar = () => { const v = Math.round(J.altura() * 100); if (v !== antes) { antes = v; bola.style.top = 100 - v + '%'; alt.setAttribute('aria-valuenow', v); } };
+    ? 'Arraste com um dedo pra girar a vista, subir e descer. Com dois dedos: pinça aproxima, torcer gira, arrastar desloca. Com uma peça na mão, um dedo leva a peça até o lugar e dois dedos giram, sobem e descem a vista. Depois aperte Colocar.'
+    : 'Arraste pra girar a câmera, subir e descer, ou use as setas pra cima e pra baixo. A rodinha aproxima. Tecla R gira a peça, X tira, Ctrl+Z desfaz.';
   document.getElementById('menu').onclick = () => caixa.showModal();
   // a opinião vai nos comentários do vídeo: não pede cadastro novo nem guarda dado de ninguém
   const opinar = () => window.open('https://www.youtube.com/watch?v=vAZwLPx-X-k', '_blank', 'noopener');
