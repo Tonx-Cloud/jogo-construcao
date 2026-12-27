@@ -157,7 +157,7 @@
   function fundo(o) { // parede de trás em curva, com a terra que sobra no canto do quadrado
     const e = o.est.esp / 2, R = 2 - e, rod = 0.16, pau = new T.Color(PAU).toArray(), n = 12, a = i => { const f = Math.PI / 2 * i / n; return [Math.cos(f), Math.sin(f)]; };
     const faixaDe = (y0, y1, cor, r) => new Pele(o).grade(n, cor ? 1 : 2, (i, j) => { const [c, s] = a(i), y = cor ? [y1, y0][j] : [y1, SUJO - F, y0][j]; return [[1 - c * r, y, 1 - s * r], [c, 0, s], cor || reboco(y + F)]; }).fim();
-    faixaDe(rod, H + 0.04, null, R); faixaDe(-0.06, rod, pau, R - 0.02);
+    faixaDe(0, H + 0.04, null, R); faixaDe(-0.2, rod, pau, R - 0.02);
     for (const [x, z, nx, nz] of [[-1, 0, -1, 0], [0, -1, 0, -1]]) o.por(new T.PlaneGeometry(2, H).rotateY(Math.atan2(nx, nz)), BARRANCO, { x, y: H / 2, z });
     const f = new T.Shape([new T.Vector2(-1, -1), new T.Vector2(1, -1), ...Array.from({ length: n + 1 }, (_, i) => { const [c, s] = a(n - i); return new T.Vector2(1 - c * R, 1 - s * R); })]); o.por(new T.ShapeGeometry(f).rotateX(Math.PI / 2).scale(1, 1, 1), BARRANCO, { y: H });
     const g = o.partes[o.partes.length - 1].attributes, P = g.position.array, Q = g.normal.array; for (let i = 0; i < P.length; i += 9) for (let j = 0; j < 3; j++) { const x = P[i + 3 + j]; P[i + 3 + j] = P[i + 6 + j]; P[i + 6 + j] = x; } for (let i = 0; i < Q.length; i += 3) { Q[i] = 0; Q[i + 1] = 1; Q[i + 2] = 0; } // face para cima
@@ -170,7 +170,7 @@
     M.grade(n, 1, (i, q) => { const f = Math.PI / 2 * i / n, c = Math.cos(f), s = Math.sin(f), k = q ? 2 / Math.max(c, s) : 2; return [[1 - c * k, 0.03, 1 - s * k], [0, -1, 0], tabuas[0]]; }).fim();
     for (const f of [Math.PI / 8, 3 * Math.PI / 8]) { const pts = Array.from({ length: 7 }, (_, i) => { const r = 1.9 * i / 6; return new T.Vector3(1 - Math.cos(f) * r, abobada(r) - 0.05, 1 - Math.sin(f) * r); }); o.por(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 7, 0.06, 5), PAU); } // caibros até o meio, sem ponta solta
     o.por(new T.CylinderGeometry(0.17, 0.13, 0.12, 5, 1, false, Math.PI, Math.PI / 2), PAU, { x: 1, y: abobada(0) - 0.07, z: 1 });
-    new Pele(o).grade(12, 2, (i, j) => { const f = Math.PI / 2 * i / 12, c = Math.cos(f), s = Math.sin(f), [r, y, nr, ny] = [[1.84, 0.02, -1, 0], [1.8, -0.1, -0.8, -0.6], [2, -0.12, 0, -1]][j]; return [[1 - c * r, y, 1 - s * r], [-c * nr, ny, -s * nr], new T.Color(PAU).toArray()]; }).fim(); // rodateto cobre o encontro com a parede
+    new Pele(o).grade(12, 2, (i, j) => { const f = Math.PI / 2 * i / 12, c = Math.cos(f), s = Math.sin(f), [r, y, nr, ny] = [[1.84, abobada(1.84), -1, 0], [1.8, -0.1, -0.8, -0.6], [2, -0.12, 0, -1]][j]; return [[1 - c * r, y, 1 - s * r], [-c * nr, ny, -s * nr], new T.Color(PAU).toArray()]; }).fim(); // rodateto cobre o encontro com a parede
   }
   const NO_CANTO = 1.34; // distância da lareira e da chaminé até o meio da cúpula
   function chamine(o) { // torta, no mesmo lugar da lareira do canto
