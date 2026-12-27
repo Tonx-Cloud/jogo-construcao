@@ -18,7 +18,7 @@
       return JANELAS.includes(p.t) ? (ali && !aqui ? -1 : 1) : (aqui && !ali ? -1 : 1); // porta abre para dentro
     }
     function solta(p, sentido) {
-      const m = molde(p.t, p.m), g = montar(m.fixo), folhas = m.folhas.map(({ cfg, geos }) => { const no = new T.Group(), dentro = montar(geos); no.add(dentro); return { cfg, no, dentro }; });
+      const m = molde(p.t, p.m, p.x), g = montar(m.fixo), folhas = m.folhas.map(({ cfg, geos }) => { const no = new T.Group(), dentro = montar(geos); no.add(dentro); return { cfg, no, dentro }; });
       for (const f of folhas) (f.cfg.pai ? folhas[f.cfg.pai - 1].dentro : g).add(f.no);
       const e = { u: 0, de: 0, ate: 0, t0: 0, seg: 0, sentido: 0, folhas, grupo: g }; vira(e, sentido); fora.set(p, e); soltar(p, g); return e;
     }
