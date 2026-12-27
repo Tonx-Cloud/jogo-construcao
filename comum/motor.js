@@ -277,7 +277,7 @@
       return g;
     }
     const cache = {};
-    const geosDe = (t, m = 0) => cache[t + m] || (cache[t + m] = (() => { const o = new Obra(Pecas.comAcabamento(est, m)); FORMAS[t](o); return o.geos(); })());
+    const geosDe = (t, m = 0) => cache[t + m] || (cache[t + m] = (() => { const o = new Obra(Pecas.comAcabamento(est, m)); FORMAS[t](o); return Pecas.enxuga(o.geos()); })());
 
     const cenario = new Obra(est); est.cenario(cenario); cena.add(montar(cenario.geos()));
 
@@ -289,6 +289,9 @@
 
     const mapa = new Map(); // chave -> peça
     const casa = new T.Group(); cena.add(casa);
+    // poucas chamadas de desenho mesmo com a casa grande; ?solto na barra desenha peça por peça, para comparar
+    const lotes = window.Lotes && !matTraco && !/[?&]solto/.test(location.search) ? Lotes.criar(cena, casa, { corpo: material, luz: matLuz, vidro: matVidro, brilho: matBrilho, novo: k => k === 'corpo' ? est.material() : k === 'luz' ? matLuz.clone() : matVidro.clone() }) : null;
+    if (lotes) cena.onBeforeRender = () => lotes.prepara();
     const historico = [], saindo = [];
     let telhadoVisivel = true, versao = 0;
     const tem = c => mapa.get(c);

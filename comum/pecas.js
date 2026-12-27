@@ -9,6 +9,62 @@
     return r;
   }
 
+  // caixa arredondada que originou a geometria, no lugar onde ela foi parar: serve para saber o que ficou enterrado dentro dela
+  function acompanha(g, meio, m) {
+    g.solido = { meio, m: m.clone() };
+    g.applyMatrix4 = function (n) { T.BufferGeometry.prototype.applyMatrix4.call(this, n); this.solido.m.premultiply(n); return this; };
+  }
+  // tira o que ninguém vê (triângulo inteiro dentro de outra caixa) e junta vértices repetidos: mesma imagem, muito menos conta na placa
+  function semEnterrados(partes) {
+    const caixas = partes.filter(g => g.solido).map(g => { g.computeBoundingBox(); return { g, b: g.boundingBox, i: g.solido.m.clone().invert().elements, h: g.solido.meio }; });
+    return partes.map(g => {
+      if (!g.boundingBox) g.computeBoundingBox();
+      const perto = caixas.filter(c => c.g !== g && c.b.intersectsBox(g.boundingBox)); if (!perto.length) return g;
+      const p = g.attributes.position.array, fica = [], dentro = (c, j) => {
+        const x = p[j], y = p[j + 1], z = p[j + 2], e = c.i, [a, b, d, r] = c.h;
+        const u = Math.abs(e[0] * x + e[4] * y + e[8] * z + e[12]) - a + r, v = Math.abs(e[1] * x + e[5] * y + e[9] * z + e[13]) - b + r, w = Math.abs(e[2] * x + e[6] * y + e[10] * z + e[14]) - d + r, k = r - 0.002;
+        return u <= k && v <= k && w <= k && Math.max(u, 0) ** 2 + Math.max(v, 0) ** 2 + Math.max(w, 0) ** 2 <= k * k;
+      };
+      for (let i = 0; i < p.length; i += 9) if (!perto.some(c => dentro(c, i) && dentro(c, i + 3) && dentro(c, i + 6))) fica.push(i);
+      return fica.length * 9 === p.length ? g : so(g, fica);
+    }).filter(g => g.attributes.position.count);
+  }
+  const so = (g, fica) => { // fica: onde começa, no vetor, cada triângulo que continua
+    const r = new T.BufferGeometry();
+    for (const k in g.attributes) { const a = g.attributes[k].array, v = new Float32Array(fica.length * 9); fica.forEach((i, j) => v.set(a.subarray(i, i + 9), j * 9)); r.setAttribute(k, new T.BufferAttribute(v, 3)); }
+    return r;
+  };
+  function indexada(g) {
+    if (!g || g.index || g.attributes.suave) return g;
+    const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, n = P.length / 3;
+    let tam = 1; while (tam < n * 2) tam *= 2;
+    const mesa = new Int32Array(tam).fill(-1), chaves = new Int32Array(n * 9), quem = [], ix = new Uint32Array(n), q = new Int32Array(9);
+    for (let i = 0; i < n; i++) {
+      let h = 7; for (let e = 0; e < 3; e++) { q[e] = Math.round(P[i * 3 + e] * 5e3); q[e + 3] = Math.round(N[i * 3 + e] * 200); q[e + 6] = Math.round(C[i * 3 + e] * 500); }
+      for (let e = 0; e < 9; e++) h = Math.imul(h ^ q[e], 0x9E3779B1) ^ (h >>> 15);
+      let c = (h ^ (h >>> 13)) & (tam - 1), u;
+      while ((u = mesa[c]) >= 0) { let e = 0; while (e < 9 && chaves[u * 9 + e] === q[e]) e++; if (e === 9) break; c = (c + 1) & (tam - 1); }
+      if (u < 0) { u = quem.length; mesa[c] = u; chaves.set(q, u * 9); quem.push(i); }
+      ix[i] = u;
+    }
+    const m = quem.length, p2 = new Float32Array(m * 3), n2 = new Int16Array(m * 4), c2 = new Uint16Array(m * 4);
+    quem.forEach((i, j) => { for (let e = 0; e < 3; e++) { p2[j * 3 + e] = P[i * 3 + e]; n2[j * 4 + e] = Math.round(N[i * 3 + e] * 32767); c2[j * 4 + e] = Math.round(Math.min(1, C[i * 3 + e]) * 65535); } c2[j * 4 + 3] = 65535; }); // o quarto valor é a opacidade
+    const r = new T.BufferGeometry(); r.setAttribute('position', new T.BufferAttribute(p2, 3)); r.setAttribute('normal', new T.BufferAttribute(n2, 4, true)); r.setAttribute('color', new T.BufferAttribute(c2, 4, true));
+    r.setIndex(new T.BufferAttribute(m < 65536 ? Uint16Array.from(ix) : ix, 1)); return r;
+  }
+  // telha é um sólido e a barriga dela furava o forro, aparecendo por dentro da casa: o que passa do meio do forro sobe, e o que fica escondido nele sai
+  function apara(o, desde, forro, a, b) {
+    for (let j = desde; j < o.partes.length; j++) {
+      const g = o.partes[j], p = g.attributes.position.array, fica = [], alto = (x, z) => forro(Math.max(a, Math.min(b, x)), Math.max(a, Math.min(b, z)));
+      for (let i = 0; i < p.length; i += 9) {
+        let some = 0; for (let v = i; v < i + 9; v += 3) { const y = alto(p[v], p[v + 2]); if (p[v + 1] < y + 0.125) some++; if (p[v + 1] < y + 0.07) p[v + 1] = y + 0.07; }
+        const x = (p[i] + p[i + 3] + p[i + 6]) / 3, z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
+        if (some < 3 || x < a || x > b || z < a || z > b) fica.push(i);
+      }
+      if (fica.length * 9 < p.length) o.partes[j] = so(g, fica);
+    }
+  }
+
   class Obra {
     constructor(est) { this.est = est; this.partes = []; this.luzes = []; this.vidros = []; this.brilhos = []; }
 
@@ -46,12 +102,13 @@
         p.setXYZ(i, p.getX(i) + v[0], p.getY(i) + v[1], p.getZ(i) + v[2]);
       }
       if (o.soFora) g = soFrente(g);
+      if (o.solido) acompanha(g, o.solido, m);
       (o.luz ? this.luzes : o.vidro ? this.vidros : this.partes).push(g);
       return this;
     }
     bloco(w, h, d, cor, o = {}) {
       const r = Math.min(o.r ?? this.est.raio, Math.min(w, h, d) / 2 * 0.98);
-      return this.por(new T.RoundedBoxGeometry(w, h, d, o.seg ?? this.est.seg, r), cor, o);
+      return this.por(new T.RoundedBoxGeometry(w, h, d, o.seg ?? (r > 0.06 ? this.est.seg : 1), r), cor, { ...o, solido: [w / 2, h / 2, d / 2, r] }); // quina pequena com um chanfro só: a normal é redonda e na tela dá no mesmo
     }
     cil(r1, r2, h, cor, o = {}) { return this.por(new T.CylinderGeometry(r1, r2, h, o.lados || 18), cor, o); }
     bola(r, cor, o = {}) { return this.por(new T.SphereGeometry(r, o.lados || 18, Math.round((o.lados || 18) * 0.7)), cor, o); }
@@ -65,13 +122,13 @@
       const sh = new T.Shape(pontos.map(p => new T.Vector2(p[0], p[1])));
       if (o.furo) sh.holes.push(new T.Path(o.furo.map(p => new T.Vector2(p[0], p[1]))));
       const b = Math.min(o.bisel ?? this.est.bisel, e * 0.45);
-      const g = new T.ExtrudeGeometry(sh, { depth: e - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: this.est.seg, curveSegments: 10 });
+      const g = new T.ExtrudeGeometry(sh, { depth: e - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: b > 0.04 ? this.est.seg : 1, curveSegments: 10 });
       g.translate(0, 0, -(e - 2 * b) / 2);
       return this.por(g, cor, { vinco: 0.9, ...o });
     }
     geos() {
       const j = a => a.length ? T.mergeGeometries(a) : null;
-      return { corpo: j(this.partes), luz: j(this.luzes), vidro: j(this.vidros), brilhos: this.brilhos };
+      return { corpo: j(semEnterrados(this.partes)), luz: j(this.luzes), vidro: j(this.vidros), brilhos: this.brilhos };
     }
   }
 
@@ -183,7 +240,7 @@
     telhado(o) {
       const e = o.est, c = e.c;
       o.chapa(faixaTelhado(e, 0.04, 0.13), 2, c.beiral2, { ry: -Math.PI / 2, bisel: 0.01 });
-      const nf = e.fiadas, nc = e.colunas, passo = (1 - PONTA) / nf;
+      const n = o.partes.length, nf = e.fiadas, nc = e.colunas, passo = (1 - PONTA) / nf;
       for (let f = 0; f < nf; f++) {
         const s = PONTA + (f + 0.5) * passo, ds = 0.02;
         const ang = Math.atan2(curva(e, s + ds) - curva(e, s - ds), 4 * ds);
@@ -193,6 +250,7 @@
           e.telha(o, larg, comp, cor, { x: -1 + (k + 0.5) * larg, y: curva(e, s) + 0.17, z: 1 - 2 * s, rx: ang - 0.09 }, f);
         }
       }
+      if (!e.transparente) apara(o, n, (x, z) => curva(e, (1 - z) / 2), -1, 1 - 2 * PONTA);
       o.cil(0.17, 0.17, 2, c.cumeeira, { y: R + 0.2, z: -1, rz: Math.PI / 2, lados: 14 });
     },
     chamine(o) {
@@ -308,7 +366,7 @@
   p('cama', 0, 0, 0, 0); p('estante', 1, 0, 0, 0); p('mesa', 2, 0, 0, 0); p('tapete', 1, 1, 0, 0); p('luminaria', 2, 1, 0, 0);
   p('banco', 0, 2, 0, 0); p('planta', 2, 2, 0, 0);
 
-  window.Pecas = { S, H, F, R, Obra, FORMAS, PECAS, CATEGORIAS, CASA, curva, PONTA, vao, postes, acabamentoParede };
+  window.Pecas = { S, H, F, R, Obra, FORMAS, PECAS, CATEGORIAS, CASA, curva, PONTA, vao, postes, acabamentoParede, apara, enxuga: q => ({ ...q, corpo: indexada(q.corpo), luz: indexada(q.luz), vidro: indexada(q.vidro) }) };
 })();
 // posições da paisagem, iguais nos três estilos: [x, z, tamanho]
 Pecas.PAISAGEM = {
