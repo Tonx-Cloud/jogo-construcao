@@ -66,6 +66,7 @@ const Caminhada = (() => {
     return { A, alcapao, moveisEm, niv, piso, tem, vao, borda, pisa, altura, vizinhos, caminhos, volta, ve, salas, grama };
   }
   function planeja(J, T, { minimo = 20, maximo = 45, vista = null, varanda = true } = {}) { // vista(g): nota de 0 a 1 da paisagem para o lado g; liga o close na janela e o final na varanda
+    if (vista) { const b = planeja(J, T, { minimo, maximo }); if (b) maximo = Math.min(maximo, b.dur + 6); } // janela e varanda cabem no tempo que a volta por fora cedeu: o passeio não alonga
     const M = mundo(J, T), salas = M.salas(); if (!salas.length) return null;
     const chaoFora = []; for (let i = M.A.i0 - 3; i <= M.A.i1 + 3; i++) for (let k = M.A.k0 - 3; k <= M.A.k1 + 3; k++) if (M.pisa(i, k, -1)) chaoFora.push({ i, k, l: -1 }); if (!chaoFora.length) return null;
     const deFora = M.caminhos(chaoFora), semAcesso = []; let paradas = [];

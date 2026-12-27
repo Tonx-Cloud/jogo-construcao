@@ -57,7 +57,7 @@ p *= smoothstep(5., 8., distance(uCam, q)); vec4 a = vec4(q + p, 1.); vNv = nevo
       const uB = { uV: { value: 0 } }, cores = v.borboletaCor || ['#ffd45c', '#ff9db0', '#ffffff', '#ffb067', '#9fc4ff'];
       const o = noAr(g, FRAG, `${COMUM} uniform float uV; varying vec3 vC; varying vec4 vNv;
 void main() { vec3 i = instanceMatrix[3].xyz; float f = i.x * 2.4, a0 = f + uT * .13, r = 9.6 + i.z, w = sin(uT * 10. + f * 3.) * 1.05; vec3 p = position * uV; p.y = abs(p.x) * sin(w); p.x *= cos(w); float g = -a0 + sin(uT * .8 + f) * .7, c = cos(g), n = sin(g); p.xz = mat2(c, -n, n, c) * p.xz;
-vec3 q = vec3(4. + cos(a0) * r + sin(uT * .9 + f) * .8, 1. + mod(i.x, 3.) * .45 + sin(uT * 1.4 + f * 2.) * .4, 4. + sin(a0) * r + cos(uT * .7 + f) * .6); vNv = vec4(0.); vC = instanceColor * (.85 + .15 * cos(w)); gl_Position = projectionMatrix * viewMatrix * vec4(q + p, 1.); }`, uB, n);
+vec3 q = vec3(4. + cos(a0) * r + sin(uT * .9 + f) * .8, 1. + mod(i.x, 3.) * .45 + sin(uT * 1.4 + f * 2.) * .4, 4. + sin(a0) * r + cos(uT * .7 + f) * .6); p *= smoothstep(4., 7., distance(uCam, q)); vNv = vec4(0.); vC = instanceColor * (.85 + .15 * cos(w)); gl_Position = projectionMatrix * viewMatrix * vec4(q + p, 1.); }`, uB, n);
       for (let j = 0; j < n; j++) { o.setMatrixAt(j, M4.makeTranslation(j, 0, acaso(j, 81) * 3)); o.setColorAt(j, tmp.set(cores[j % cores.length])); } o.visible = false; por(o);
       deVezEmQuando({ dur: [18, 30], pausa: [10, 24], primeira: agora + 1, soMedia: true, inicio() { o.visible = true; }, passo(u) { uB.uV.value = pr(0, 0.05, u) * (1 - pr(0.94, 1, u)); }, fim() { o.visible = false; } });
     }

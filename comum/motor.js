@@ -259,6 +259,10 @@
     // a sombra só é refeita quando a construção muda: poupa bastante no celular
     rend.shadowMap.autoUpdate = false;
     const mudouSombra = () => { rend.shadowMap.needsUpdate = true; };
+    // o aparelho pode tomar a placa de vídeo e devolver depois: a sombra se perde junto e precisa ser refeita (e textura feita em canvas usa willReadFrequently, que a mantém na memória comum)
+    // sem a placa a tela fica branca: melhor mostrar o céu da página até ela voltar
+    tela.addEventListener('webglcontextlost', () => { tela.style.visibility = 'hidden'; });
+    tela.addEventListener('webglcontextrestored', () => { tela.style.visibility = ''; mudouSombra(); });
 
     const material = est.material();
     const matLuz = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
@@ -268,7 +272,7 @@
       fragmentShader: 'uniform vec3 cor; void main(){ gl_FragColor = vec4(cor,1.); \n#include <colorspace_fragment>\n }',
     });
     const texBrilho = (() => {
-      const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+      const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d', { willReadFrequently: true });
       const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(0.35, 'rgba(255,255,255,.25)'); g.addColorStop(1, 'rgba(255,255,255,0)');
       x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c);
     })();
@@ -340,6 +344,10 @@
         const c = JSON.parse(localStorage.getItem(GUARDA));
         return Array.isArray(c) && c.every(p => Array.isArray(p) && PECAS[p[0]] && (p.length === 5 || p.length === 6) && p.slice(1).every(Number.isInteger) && (p[5] || 0) < Pecas.ACABAMENTOS.length) ? c : null;
       } catch { return null; }
+    }
+    function serve(p, novo) {
+      const q = { t: p.t, i: p.i, k: p.k, l: p.l, r: p.r, m: p.m || 0, ...novo }, c = chave(p); if (chave(q) !== c) return false;
+      mapa.delete(c); const ok = !(foraDaArea(q) || faltaApoio(q, tem) || ocupado(q, tem)); mapa.set(c, p); return ok;
     }
     function trocarCasa(nova) {
       for (const p of [...mapa.values()]) excluir(p);
@@ -499,6 +507,31 @@
       nivel: nivelDo, area: { ...AREA }, centro: CENTRO.clone(),
       acabar(m) { acabamento = m; Som.efeito('toque'); if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
       salvar: guardar,
+      // apagar um grupo leva junto o que ficaria sem apoio; o que já estava solto não entra na conta
+      caemCom(sai) {
+        const jaSoltas = new Set(soltasSem(null)), resto = new Set([...mapa.values()].filter(p => !sai.includes(p) && !jaSoltas.has(p))), firmes = new Map();
+        for (let mudou = true; mudou;) { mudou = false; for (const p of resto) if (!faltaApoio(p, c => firmes.get(c))) { firmes.set(chave(p), p); resto.delete(p); mudou = true; } }
+        return [...resto];
+      },
+      apagar(ps) {
+        if (!ps.length) return; historico.push({ trocou: lista() }); Som.efeito('tirar', { material: Som.material(ps[0].t, ps[0].m) });
+        for (const p of ps) if (mapa.get(chave(p)) === p) excluir(p);
+        guardar(); api.cancelar();
+      },
+      recado: t => avisar({ recado: t }),
+      // peças do mesmo menu que entram na mesma vaga desta, com pelo menos um lugar onde servem
+      trocasDe(ps) {
+        const t = ps[0].t, cat = Pecas.CATEGORIAS.find(c => c.pecas.includes(t)); if (!cat) return [];
+        return cat.pecas.filter(n => n !== t && ps.some(p => serve(p, { t: n })));
+      },
+      // troca no lugar, sem desmontar; o que não servir fica como estava, e nada pode ficar no ar
+      trocarTodas(ps, novo) {
+        const antes = lista(), soltas = soltasSem(null).length; let n = 0;
+        for (const p of ps) { if (!serve(p, novo)) continue; excluir(p); incluir({ t: p.t, i: p.i, k: p.k, l: p.l, r: p.r, m: p.m || 0, ...novo }); n++; }
+        if (n && soltasSem(null).length > soltas) { trocarCasa(antes); n = 0; }
+        if (n) { historico.push({ trocou: antes }); Som.efeito('encaixar', { material: Som.material(novo.t || ps[0].t, novo.m ?? ps[0].m) }); guardar(); } else naoDeu();
+        api.cancelar(); return n;
+      },
       recomecar(vazio) {
         historico.push({ trocou: lista() }); trocarCasa(vazio ? [] : CASA); guardar();
         api.cancelar();
@@ -728,7 +761,7 @@
       let txt = 'Arraste pra girar a casa. Escolha uma peça pra construir.';
       if (e.tirando) txt = e.marcada ? `Selecionada: ${PECAS[e.marcada.t].toLowerCase()}. ${J.toque ? 'Toque em Tirar.' : 'Clique pra tirar.'}` : `${J.toque ? 'Toque' : 'Passe o mouse'} na peça que você quer tirar.`;
       else if (e.escolhida && e.prev) txt = e.prev.ok ? (J.toque ? 'Cabe aqui. Arraste pra mudar, ou toque em Colocar.' : 'Cabe aqui. Clique pra colocar, aperte R pra girar.') : `Não cabe: ${e.prev.motivo}.`;
-      if (e.erro) txt = e.erro;
+      if (e.erro) txt = e.erro; else if (e.recado) txt = e.recado;
       aviso.textContent = txt; aviso.classList.toggle('ruim', !!e.erro || (e.prev ? !e.prev.ok : false));
       if (e.tremer) { aviso.classList.remove('treme'); void aviso.offsetWidth; aviso.classList.add('treme'); }
     });

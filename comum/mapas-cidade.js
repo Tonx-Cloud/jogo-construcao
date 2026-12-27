@@ -37,7 +37,7 @@
     return t => bs.forEach((g, j) => { const a = j * 1.7 + t * (0.1 + j % 3 * 0.02), r = 17 + j % 4 * 3, w = Math.sin(t * 5 + j) * Math.max(0, Math.sin(t * 0.5 + j)) * 0.6; g.position.set(CX + Math.cos(a) * r, alto + j % 3 * 1.3 + Math.sin(t * 0.6 + j) * 0.5, CZ + Math.sin(a) * r * 0.75); g.rotation.y = -a; g.children[0].rotation.z = w; g.children[1].rotation.z = -w; });
   }
   function mar(cena) {
-    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), g = x.createRadialGradient(256, 256, 0, 256, 256, 256);
+    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d', { willReadFrequently: true }), g = x.createRadialGradient(256, 256, 0, 256, 256, 256);
     for (const [p, cor] of [[0, '#4a93b4'], [0.2, '#4a93b4'], [0.5, '#8b93bd'], [0.8, 'rgba(236,168,150,.8)'], [1, 'rgba(250,190,150,0)']]) g.addColorStop(p, cor); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
     const m = new T.Mesh(new T.CircleGeometry(120, 72).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.position.set(CX, -0.25, CZ); m.renderOrder = -2; cena.add(m);

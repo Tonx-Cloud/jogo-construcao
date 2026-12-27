@@ -52,7 +52,7 @@ outgoingLight += vec3(1.,.55,.5)*bo*.22*(diffuseColor.rgb+.25);
   },
   animar(cena) { // vaga-lumes
     const n = 26, p = new Float32Array(n * 3), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3));
-    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d', { willReadFrequently: true }), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
     gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, 'rgba(255,220,130,.8)'); gr.addColorStop(1, 'rgba(255,200,100,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
     const pts = new T.Points(g, new T.PointsMaterial({ map: new T.CanvasTexture(c), size: 0.3, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); pts.frustumCulled = false; cena.add(pts);
     const f = t => { for (let i = 0; i < n; i++) { const a = i * 2.4, r = 5.5 + (i * 37 % 50) / 10; p[i * 3] = 4 + Math.cos(a + t * 0.05) * r + Math.sin(t * 0.7 + i) * 0.5; p[i * 3 + 1] = 0.7 + (i % 7) * 0.35 + Math.sin(t * 0.9 + i * 2) * 0.3; p[i * 3 + 2] = 4 + Math.sin(a + t * 0.05) * r + Math.cos(t * 0.6 + i) * 0.5; } g.attributes.position.needsUpdate = true; };
