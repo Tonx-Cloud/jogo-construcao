@@ -131,9 +131,12 @@
     faixa(o, 2 * N, i => { const x = i / N - 1, [h, d] = linha(p, x); return { h, d, f: 1, n: [-d, 1, 0], em: (y, z) => [x, y - chao, z], vira: u => u }; });
   };
   function porta(o) {
-    const V = [0, 0.001, 1.24, 1.98]; frente('portaonda', [V])(o); moldura(o, V, -ATRAS - 0.02, FORA + 0.05, 0.1, BRANCO); placa(o, arco(...V), -0.06, 0, PORTA, { base: PORTA2 });
-    for (const x of [-0.4, -0.2, 0, 0.2, 0.4]) { const h = 1.34 + Math.sqrt(0.62 ** 2 - x * x); o.por(new T.BoxGeometry(x ? 0.02 : 0.04, h, 0.02), PORTA2, { x, y: h / 2, z: 0.01 }); }
-    for (const s of [-1, 1]) { o.bola(0.045, o.est.c.metal, { x: s * 0.1, y: 0.95, z: 0.05, lados: 8 }); for (const y of [0.4, 1.35]) o.por(new T.BoxGeometry(0.36, 0.05, 0.02), PAU, { x: s * 0.42, y, z: 0.015 }); }
+    const V = [0, 0.001, 1.24, 1.98]; frente('portaonda', [V])(o); moldura(o, V, -ATRAS - 0.02, FORA + 0.05, 0.1, BRANCO); 
+    for (const s of [-1, 1]) o.folha({ em: [s * 0.62, 0, 0.06], abre: -s, graus: 90 }, () => {
+      placa(o, Pecas.metadeDe(arco(...V), s), -0.06, 0, PORTA, { base: PORTA2 });
+      for (const [x, l] of [[0.01, 0.02], [0.2, 0.02], [0.4, 0.02]]) { const h = 1.34 + Math.sqrt(0.62 ** 2 - x * x); o.por(new T.BoxGeometry(l, h, 0.02), PORTA2, { x: s * x, y: h / 2, z: 0.01 }); }
+      o.bola(0.045, o.est.c.metal, { x: s * 0.1, y: 0.95, z: 0.05, lados: 8 }); for (const y of [0.4, 1.35]) o.por(new T.BoxGeometry(0.36, 0.05, 0.02), PAU, { x: s * 0.42, y, z: 0.015 });
+    });
     o.bloco(1.3, 0.06, 0.2, SOLEIRA, { y: 0.01, z: FORA, r: 0.02 });
   }
   function arcos(o) {
@@ -182,7 +185,7 @@
   Object.assign(FORMAS, { terra, portaonda: porta, arcosonda: arcos, pontaonda: frente('pontaonda', []), curvaonda: curva, fundoonda: fundo, tetoonda: teto, chamineonda: chamine });
   Object.assign(PECAS, { portaonda: 'Frente com porta em arco', arcosonda: 'Frente com duas janelas em arco', pontaonda: 'Ponta que nasce do chão', curvaonda: 'Curva que abraça o jardim', fundoonda: 'Parede de trás curva', tetoonda: 'Teto de grama em cúpula', chamineonda: 'Chaminé torta' }); // a terra não é peça: fica num mapa à parte
   CATEGORIAS.push({ nome: 'Colina', pecas: ['portaonda', 'arcosonda', 'pontaonda', 'curvaonda', 'fundoonda', 'tetoonda', 'chamineonda'], cidade: true });
-  Pecas.PAREDES_NOVAS.push('portaonda', 'arcosonda', 'pontaonda'); (Pecas.PASSAGENS_NOVAS ||= []).push('portaonda');
+  Pecas.PAREDES_NOVAS.push('portaonda', 'arcosonda', 'pontaonda'); (Pecas.PASSAGENS_NOVAS ||= []).push('portaonda'); (Pecas.PORTAS_NOVAS ||= []).push('portaonda'); (Pecas.FOLHAS_NOVAS ||= {}).portaonda = [[-0.62, 1, 0.62, 90], [0.62, -1, 0.62, 90]];
   Object.assign(Pecas.FAMILIAS, { curvaonda: 'd', fundoonda: 'd', tetoonda: 't', chamineonda: 'h' }); Object.assign(Pecas.IGUAIS, { tetoonda: 'piramide' });
   Object.assign(Pecas.ALTURAS, { portaonda: 1.1, arcosonda: 1.1, pontaonda: 0.8, curvaonda: 1.1, fundoonda: 1.1, tetoonda: 0.6, chamineonda: 1.5 });
 

@@ -303,13 +303,13 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     // x: o que muda numa peça sem mudar a peça ('vao': escada com guarda-corpo no andar de cima; 'piso3_1': revestimento 3 numa peça de giro 1; '~azul+mel': cor do móvel)
     const faz = (t, m, x) => { const V = (Pecas.VARIANTES || {})[t], o = new Obra(V ? est : Pecas.comAcabamento(est, m)), v = /^piso(\d+)_(\d)$/.exec(x); if (V) o.variante = V[m] || V[0]; if (x[0] === '~') Pecas.Tintas.pintar(o, t, m, x.slice(1)); if (x[0] === '^') o.feitio = x; if (v) Pecas.reveste(o, t, +v[1], +v[2]); else FORMAS[t](o); if (x === 'vao') Pecas.vaoEscada(o); return Pecas.enxuga(o.geos()); };
     const usos = new Map(); // só as malhas da colina, que mudam a cada bloco de terra
-    function usar(p, s) { if (!p.x || p.x[0] !== '^') return; const c = p.t + (p.m || 0) + p.x, n = (usos.get(c) || 0) + s; if (n > 0) return void usos.set(c, n); usos.delete(c); const g = cache[c]; delete cache[c]; if (g) for (const q of [g.corpo, g.luz, g.vidro]) if (q) { q.userData.avulsa = true; q.dispose(); } }
+    function usar(p, s) { if (!p.x || p.x[0] !== '^') return; const c = p.t + (p.m || 0) + p.x, n = (usos.get(c) || 0) + s; if (n > 0) return void usos.set(c, n); usos.delete(c); const g = cache[c]; delete cache[c]; delete abertas[c]; if (g) for (const q of [g.corpo, g.luz, g.vidro]) if (q) { q.userData.avulsa = true; q.dispose(); } }
     const geosDe = (t, m = 0, x = '') => cache[t + m + x] || (cache[t + m + x] = faz(t, m, x));
     const cacheLonge = {}, nomeLonge = p => p.t + (p.m || 0) + (p.x || '');
     const geosLonge = p => cacheLonge[nomeLonge(p)] || (cacheLonge[nomeLonge(p)] = (() => { Pecas.longe = true; try { return faz(p.t, p.m, p.x); } finally { Pecas.longe = false; } })());
 
     const abertas = {}; // a mesma peça partida em folhas, só para os tipos que alguém abriu
-    const aberta = (t, m = 0) => abertas[t + m] || (abertas[t + m] = (() => { const o = new Obra(Pecas.comAcabamento(est, m)); o.mexendo = true; FORMAS[t](o); return o.aberta(); })());
+    const aberta = (t, m = 0, x = '') => abertas[t + m + x] || (abertas[t + m + x] = (() => { const o = new Obra(Pecas.comAcabamento(est, m)); o.mexendo = true; if (x[0] === '^') o.feitio = x; FORMAS[t](o); return o.aberta(); })());
 
     const cenario = new Obra(est); est.cenario(cenario); cena.add(montar(cenario.geos()));
 
@@ -343,7 +343,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     function naCelulaDe(f, i, k, l) { const c = `${f},${i},${k},${l}`; return tem(c) || tem(c + ',a') || tem(c + ',b'); }
     // troca as malhas dentro do mesmo grupo: quem guardou p.obj continua com a peça certa
     function revestir(p) {
-      const x = feitio(p); if (x === p.x) return; usar(p, -1); p.x = x; usar(p, 1); const g = montar(geosDe(p.t, p.m, x)); p.obj.remove(...p.obj.children); p.obj.add(...g.children); p.obj.userData.feitio = (p.obj.userData.feitio || 0) + 1;
+      const x = feitio(p); if (x === p.x) return; abre.esquecer(p); usar(p, -1); p.x = x; usar(p, 1); const g = montar(geosDe(p.t, p.m, x)); p.obj.remove(...p.obj.children); p.obj.add(...g.children); p.obj.userData.feitio = (p.obj.userData.feitio || 0) + 1;
     }
     function revestirVizinhas(q) { // escada pelo vão; frente e terra da colina pela altura do gramado em volta
       const e = Pecas.encosta, colina = e && (e.usa(q.t) || q.t === 'lareira'), perto = p => colina && e.usa(p.t) && Math.abs(p.i - q.i) <= e.LONGE && Math.abs(p.k - q.k) <= e.LONGE;
