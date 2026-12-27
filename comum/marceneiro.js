@@ -58,12 +58,14 @@
 
     // quanto o lugar foge da parte visível da tela (0 = bem à vista; os botões cobrem a faixa de baixo)
     const foraDaTela = (x, z) => { tela3.set(x, 0.9, z).project(cam); return Math.max(0, Math.abs(tela3.x) - 0.8) + Math.max(0, -0.55 - tela3.y) + Math.max(0, tela3.y - 0.8) + (tela3.z > 1 ? 5 : 0); };
+    let segue = null; // { x, z } do meio da obra: a câmera anda atrás dele, então quem escolhe o lado de onde se vê é ele
     function ir(alvo) { // perto da peça, de lado para a câmera, sem tapar a vista
       const { out, veio } = caminhos.alcance(raiz.position); let melhor = null, nota = 1e9;
       const vx = cam.position.x - alvo.x, vz = cam.position.z - alvo.z, vm = Math.hypot(vx, vz) || 1;
       for (const [i, k, passos] of out) {
         const x = (i + 0.5) * S, z = (k + 0.5) * S, dx = x - alvo.x, dz = z - alvo.z, dist = Math.hypot(dx, dz) || 0.01, frente = (dx * vx + dz * vz) / dist / vm;
-        const n = Math.abs(dist - 3.6) * 1.2 + passos * 0.1 + Math.abs(frente - 0.12) * 2.2 + Math.min(3, foraDaTela(x, z)) * 9;
+        const n = segue ? Math.abs(dist - 3.8) * 1.2 + passos * 0.16 - ((dx * (alvo.x - segue.x) + dz * (alvo.z - segue.z)) / dist / Math.max(2, Math.hypot(alvo.x - segue.x, alvo.z - segue.z))) * 2.4
+          : Math.abs(dist - 3.6) * 1.2 + passos * 0.1 + Math.abs(frente - 0.12) * 2.2 + Math.min(3, foraDaTela(x, z)) * 9;
         if (n < nota) { nota = n; melhor = [i, k]; }
       }
       if (!melhor) return;
@@ -80,9 +82,10 @@
       celula: () => caminhos.celula(raiz.position),
       estado: () => ({ pos: raiz.position.toArray().map(n => +n.toFixed(2)), rota: rota.length, forca: +forca.toFixed(2), flutua: peca.visible, altura: +peca.position.y.toFixed(2), giro: +gira.toFixed(2), pulso: +pulso.toFixed(2) }),
       // entrega a pose da peça no ar para ela voar daqui até o lugar
-      soltar() { const r = peca.visible && cresce > 0.3 ? { pos: peca.position.clone(), giro: gira } : null; empurra = agora; cresce = 0; return r; },
+      soltar() { focoAte = agora + 2.5; const r = peca.visible && cresce > 0.3 ? { pos: peca.position.clone(), giro: gira } : null; empurra = agora; cresce = 0; return r; },
       tirou(p) { puxa = agora; foco = p.clone(); focoAte = agora + 1.6; },
       festa() { Som.efeito('fase'); setTimeout(() => Som.voz('conclusao', { forcar: true }), 1500); festaAte = agora + 6; rota = []; },
+      seguir(c) { segue = c; },
       acenar() { acenaAte = agora + 1.8; Som.voz('animado'); },
       // alvo: { chave, montar, lugar, giro, centro } da peça na mão, ou null; mira: peça marcada para tirar
       quadro(t, alvo, mira) {
@@ -111,20 +114,20 @@
         if (!parado && t > festaAte) {
           const longe = foco && olhaPeca ? Math.hypot(foco.x - raiz.position.x, foco.z - raiz.position.z) : 3.6;
           if (!aqui && !rota.length) ir(foco || raiz.position);
-          else if (olhaPeca && t > proximaIda && (longe < 2 || longe > 5.4 || (!rota.length && foraDaTela(raiz.position.x, raiz.position.z) > 0.12)) && !(rota.length && longe > 5.4 && t < proximaIda + 1.2)) ir(foco);
+          else if (olhaPeca && t > proximaIda && (longe < 2 || longe > 5.4 || (!rota.length && !segue && foraDaTela(raiz.position.x, raiz.position.z) > 0.12)) && !(rota.length && longe > 5.4 && t < proximaIda + 1.2)) ir(foco);
         }
         let andando = 0;
         if (rota.length) {
           d.subVectors(rota[0], raiz.position).setY(0); const falta = d.length();
           if (falta < 0.1) rota.shift();
-          else { const vira = curto(Math.atan2(d.x, d.z) - raiz.rotation.y); raiz.rotation.y += limitar(vira, -9 * dt, 9 * dt); if (Math.abs(vira) < 1.1) raiz.position.addScaledVector(d.normalize(), Math.min(falta, 3 * dt)); andando = 1; }
+          else { const vira = curto(Math.atan2(d.x, d.z) - raiz.rotation.y); if (!olhaPeca) raiz.rotation.y += limitar(vira, -9 * dt, 9 * dt); if (olhaPeca || Math.abs(vira) < 1.1) raiz.position.addScaledVector(d.normalize(), Math.min(falta, 3 * dt)); andando = 1; }
         }
         { const p = Math.floor(passo / Math.PI); passo += dt * 11 * andando; if (Math.floor(passo / Math.PI) !== p) Som.efeito('passo'); }
         // ---------- olhar ----------
         const festa = t < festaAte, acena = t < acenaAte && !ativo;
         if (festa || acena) olho.copy(cam.position); else if (olhaPeca && foco) olho.copy(foco); else olho.set(4, 1.4, 4);
         d.subVectors(olho, raiz.position); const vira = curto(Math.atan2(d.x, d.z) - raiz.rotation.y), sobe = Math.atan2(d.y - 1.3, Math.hypot(d.x, d.z));
-        if (!andando && Math.abs(vira) > 0.3) raiz.rotation.y += limitar(vira, -4.5 * dt, 4.5 * dt);
+        if (olhaPeca || (!andando && Math.abs(vira) > 0.3)) raiz.rotation.y += limitar(vira, -5.5 * dt, 5.5 * dt); // nunca dá as costas para a peça, nem andando
         cabeca.rotation.y = suave(cabeca.rotation.y, limitar(vira, -1, 1), 8, dt); cabeca.rotation.x = suave(cabeca.rotation.x, limitar(-sobe, -0.6, 0.4), 8, dt);
         if (!ativo && !festa && t > proximaGraca) { proximaGraca = t + 11 + Math.random() * 8; acenaAte = t + 1.8; if (Math.random() < 0.5) Som.voz(t - ocioso > 60 ? 'sono' : 'carinho'); }
         // ---------- mãos ----------

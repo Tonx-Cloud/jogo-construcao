@@ -75,6 +75,7 @@
     encaixar: (K, d, t, o) => { batida(K, d, t, o.material); return sino(K, d, t + 0.05, nota(um([0, 1, 2])), 0.055, 0.35); },
     naocabe: (K, d, t) => { tom(K, d, t, { f: 235, ate: 205, tipo: 'triangle', v: 0.4, d: 0.12, a: 0.006, corta: 1500 }); return tom(K, d, t + 0.11, { f: 190, ate: 160, tipo: 'triangle', v: 0.4, d: 0.17, a: 0.006, corta: 1500 }); },
     tirar: (K, d, t, o) => { if (o.material) batida(K, d, t, o.material, 0.45, 1.12); sopro(K, d, t, { f: 600, ate: 2600, q: 1.2, v: 0.2, a: 0.05, d: 0.2 }); return tom(K, d, t + 0.02, { f: 260, ate: 620, em: 0.16, tipo: 'triangle', v: 0.22, a: 0.01, d: 0.22 }); },
+    passaro: (K, d, t) => { const f = entre(2300, 3300), jeito = um([0, 1, 2]), n = jeito === 1 ? 6 : um([2, 3, 4]); let fim = t; for (let i = 0; i < n; i++) { const p = jeito === 1 ? 0.085 : entre(0.15, 0.24), g = f * entre(0.94, 1.08); fim = tom(K, d, t + i * p, { f: jeito === 2 ? g * 1.25 : g, ate: jeito === 2 ? g * 0.85 : g * 1.3, em: 0.07, v: 0.22 * (1 - i * 0.08), a: 0.012, d: jeito === 1 ? 0.06 : 0.11 }); } return fim; },
     desfazer: (K, d, t) => { tom(K, d, t, { f: 520, ate: 390, tipo: 'triangle', v: 0.26, d: 0.12, a: 0.005 }); return tom(K, d, t + 0.09, { f: 390, ate: 290, tipo: 'triangle', v: 0.26, d: 0.16, a: 0.005 }); },
     toque: (K, d, t) => { sopro(K, d, t, { f: 2400, q: 1.5, v: 0.1, d: 0.02 }); return tom(K, d, t, { f: entre(600, 640), ate: 520, v: 0.24, d: 0.07, a: 0.002 }); },
     abrir: (K, d, t) => { sopro(K, d, t, { f: 500, ate: 1700, q: 0.9, v: 0.17, a: 0.05, d: 0.18 }); tom(K, d, t + 0.02, { f: 392, v: 0.18, d: 0.14, a: 0.006 }); return tom(K, d, t + 0.08, { f: 587, v: 0.18, d: 0.2, a: 0.006 }); },
@@ -315,7 +316,9 @@
     if ((tocando ? tocando.id : null) !== desejada) trocarMusica();
     if (tocando) { if (tocando.M.t < t) tocando.M.t = t + 0.1; while (tocando.M.t < t + 1.2) compasso(K, tocando.g, tocando.M); } // folga de 1,2 s para engasgo do 3D não furar a música
     if (hum && performance.now() > humAte) calarHum();
+    if (tocando && desejada !== 'merge' && desejada !== 'menu' && t > avePia) { if (avePia) Som.efeito('passaro', { lado: Math.random() * 2 - 1 }); avePia = t + 3 + Math.random() * 8; }
   }
+  let avePia = 0;
   const POUCO = new Set(['passo', 'girar', 'toque', 'pegar']), ultimo = {}, INTERVALO = { passo: 0.12, girar: 0.05, encaixar: 0.04, naocabe: 0.25, moeda: 0.05, juntar: 0.04 };
   function saidaDe(dest, lado) { if (!lado || !K.c.createStereoPanner) return dest; const p = K.c.createStereoPanner(); p.pan.value = limitar(lado, -1, 1) * 0.6; p.connect(dest); return p; }
 

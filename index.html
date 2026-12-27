@@ -131,6 +131,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/three.js"></script>
 <script src="comum/pecas.js"></script>
 <script src="comum/mais-pecas.js"></script>
+<script src="comum/pecas-novas.js"></script>
 <script src="comum/materiais.js"></script>
 <script src="comum/paletas.js"></script>
 <script src="comum/mapas.js"></script>
@@ -282,7 +283,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
       svg += `<path class="${t === esc ? 'sim' : ''}" tabindex="0" role="button" aria-label="${J.PECAS[t]}" data-t="${t}" d="${fatia(32, 50, a - u / 2, a + u / 2)}"/>`;
       rot += `<div class="rot" style="left:${x}%;top:${y}%"><img alt="" src="${J.miniatura(t)}">${J.PECAS[t]}</div>`;
     });
-    roda.innerHTML = `<svg viewBox="0 0 100 100">${svg}</svg>${rot}${cat < 4 ? `<button type="button" id="centro" data-m="1"><small>Acabamento</small>${Pecas.ACABAMENTOS[J.estado().acabamento].nome}<small>toque pra trocar</small></button>` : `<div id="centro">${cs[cat].nome}</div>`}`;
+    roda.innerHTML = `<svg viewBox="0 0 100 100">${svg}</svg>${rot}${ps.some(t => Pecas.ESTRUTURA.includes(t)) ? `<button type="button" id="centro" data-m="1"><small>Acabamento</small>${Pecas.ACABAMENTOS[J.estado().acabamento].nome}<small>toque pra trocar</small></button>` : `<div id="centro">${cs[cat].nome}</div>`}`;
   }
   const fechar = () => { veu.classList.remove('aberto'); abrir.focus({ preventScroll: true }); abrir.blur(); };
   abrir.onclick = () => { desenhar(); veu.classList.add('aberto'); };
