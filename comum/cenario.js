@@ -273,9 +273,9 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
         if (p.mata && soma(x * 0.055, z * 0.055, p.mancha || 31) < p.mata) continue; const h = rapida(x, z), li = naGrade(x, z) ? inclina(x, z) : Math.hypot(altura(x + 0.8, z) - h, altura(x, z + 0.8) - h) / 0.8; if (h < yMar + 0.3 && (mar || W.oceano)) continue; if (li > (p.ladeira || 0.75)) continue; if (p.alto !== undefined && h > p.alto) continue; if (p.baixo !== undefined && h < p.baixo) continue;
         if (!trilhas.every(t => longeDe(t.ps, x, z, t.larg * 0.6 + (p.folga ?? 0.8)))) continue; if (!rios.every(t => longeDe(t.ps, x, z, t.larg * 0.6 + 0.7 + (p.folga ?? 0.8)))) continue;
         if ((W.lagos || []).some(g => Math.hypot(x - g.x, z - g.z) < g.r * 1.2 + 0.5) || (W.vila || []).some(v => Math.hypot(x - v[0], z - v[1]) < 3.4)) continue; if (p.onde && !p.onde(x, z, h, r)) continue;
-        const s = mix(p.s[0], p.s[1], acaso(j, 5)); l.push([x, z, h - 0.05 * s, s, acaso(j, 6) * TAU, p.cor[Math.floor(acaso(j, 7) * p.cor.length)]]); if (p.chao && Math.abs(x) < L && Math.abs(z) < L) mancha(x, z, p.chao * s, W.sombra || '#3a4a6a', 0.32);
+        const s = mix(p.s[0], p.s[1], acaso(j, 5)); l.push([x, z, h - 0.05 * s, s, acaso(j, 6) * TAU, p.cor[Math.floor(acaso(j, 7) * p.cor.length)]]);
       } const d = a => Math.hypot(a[0], a[1]), corte = p.t === 'copa' ? 40 : 0; // a árvore redonda de perto tem mais gomos que a de longe
-      for (const [q2, ls] of corte ? [['meia', l.filter(a => d(a) < corte)], [false, l.filter(a => d(a) >= corte)]] : [[false, l]]) { const im = plantar(p.t, q2, ls, false); if (im) { im.userData.some = p.some; im.userData.perto = false; } }
+      for (const [q2, ls] of corte ? [['meia', l.filter(a => d(a) < corte)], [false, l.filter(a => d(a) >= corte)]] : [[false, l]]) { const im = plantar(p.t, q2, ls, false); if (im) { im.userData.some = p.some; im.userData.perto = false; if (p.chao) im.userData.pe = ls.map(a => [a[0], a[1], p.chao * a[3]]); } }
     }
     if (W.vila) { plantar('casinha', false, W.vila.map(([x, z, giro, s, c]) => [x, z, altura(x, z) - 0.1, s, giro, c]), false).userData.fixo = true; for (const v of W.vila) mancha(v[0], v[1], 3.4 * v[3], W.sombra || '#3a4a6a', 0.3); }
     const mapa = new T.CanvasTexture(tela); mapa.colorSpace = T.SRGBColorSpace; mapa.flipY = false; mapa.anisotropy = 4;
@@ -367,7 +367,8 @@ void main() { vec3 d = normalize(vD); float h = max(d.y, 0.), s = pow(max(0., do
       const f = Math.min(1, Math.max(0.3, (TETO[nivel] - fixos) / Math.max(1, soltas)));
       for (const i of mudas) { const d = i.userData; i.count = d.fixo || d.perto ? d.total : Math.ceil(d.quer * f); }
     }
-    qualidade(); marca('resto');
+    qualidade(); for (const i of mudas) if (i.visible && i.userData.pe) for (const [x, z, r] of i.userData.pe.slice(0, i.count)) if (Math.abs(x) < L && Math.abs(z) < L) mancha(x, z, r, W.sombra || '#3a4a6a', 0.32); // sombra no pé só de quem aparece
+    marca('resto');
     return { tempos,
       altura: (x, z) => altura(x - CX, z - CZ), qualidade, grupo,
       quadro(t, cam) { U.uT.value = t; U.uCam.value.copy(cam.position);
