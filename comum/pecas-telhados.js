@@ -93,7 +93,7 @@
     const f0 = ts.findIndex(t => t > de + 1e-6) - 1;
     for (let f = Math.max(0, f0); f + 1 < ts.length; f++) {
       const t0 = Math.max(ts[f], de), t1 = ts[f + 1], z0 = l.c(t0, e)[0], z1 = l.c(t1, e)[0], [a0, b0] = faixa(z0), [a1, b1] = faixa(z1), bt = l.pele === 'palha' ? 0.5 : 0.6;
-      if (pontas && !roda && !vidro) for (const s of [-1, 1]) { const q = [pt(s, t0, TETO), pt(s, t1, TETO), pt(s, t1, capa(l, t1)), pt(s, t0, capa(l, t0) + P.beira + 0.004)]; M.face(l.pele === 'grama' ? TERRA : l.pele === 'palha' ? PALHA2 : c.beiral2, s > 0 ? q : q.reverse()); }
+      if (pontas && !roda && !vidro) for (const s of [-1, 1]) { const q = [pt(s, t0, TETO), pt(s, t1, TETO), pt(s, t1, capa(l, t1)), pt(s, t0, capa(l, t0) + P.beira + 0.004)]; M.face(c.beiral2, s > 0 ? q : q.reverse()); } // cor do forro: outra cor aparece como risco na emenda das células
       for (let k = Math.floor((Math.min(a0, a1) + 1) / w + 1e-4); -1 + k * w < Math.max(b0, b1) - 1e-4; k++) {
         const cor = cs[(f * 2 + k * 3 + ((f * k) % 3) + 99) % cs.length], n = P.u.length, desce = l.pele === 'palha' && pontas ? 0.1 * sorte(k, f) * (t1 - t0) : 0;
         const X0 = P.u.map(u => prende(-1 + (k + u) * w, z0)), X1 = P.u.map(u => prende(-1 + (k + u) * w, z1));
@@ -267,7 +267,7 @@
       quarto(o, [[0.34, 0], [0.34, 0.08], [0.25, 0.12], [0.25, 0.44], [0.36, 0.47], [0.3, 0.62], [0.14, 0.8], [0.03, 0.9]], c.moldura2, { y: altura(o, l) - 0.05 }, 4); quarto(o, [[0.0, -0.1], [0.1, 0], [0, 0.1]], c.metal, { y: altura(o, l) + 0.92 }, 3);
     },
     bulbo(o) {
-      const c = o.est.c, l = LINHAS.bulbo; beiradaQuadrada(o, 1.86); quarto(o, [[1.9, 0.1], [1.9, 0.44], [1.98, 0.48], [1.98, 0.56]], c.parede, { base: c.parede2 }, 8); quarto(o, [[1.8, 0.56], [1.8, 0.05]], c.beiral2, {}, 8);
+      const c = o.est.c, l = LINHAS.bulbo; beiradaQuadrada(o, 1.86); quarto(o, [[1.9, 0.1], [1.9, 0.44], [1.98, 0.48], [1.98, 0.56]], c.parede, { base: c.parede2 }, 8); quarto(o, [[1.8, 0.56], [1.8, 0.03], [1.9, 0.03]], c.beiral2, {}, 8); // a aba de baixo fecha o anel entre o tambor e a laje
       for (const a of [0.2, 0.5, 0.8]) o.por(new T.BoxGeometry(0.36, 0.2, 0.05), c.vidro, { x: -1 + Math.sin(a * G) * 1.885, z: -1 + Math.cos(a * G) * 1.885, y: 0.3, ry: a * G, luz: o.est.acesa });
       agua(o, l, { roda: true, nc: 6 }); quarto(o, [[0.13, 0], [0.16, 0.08], [0.05, 0.16], [0.05, 0.4], [0.14, 0.5], [0.14, 0.58], [0.02, 0.72], [0.01, 1.1]], c.metal, { y: 4.12 }, 3);
     },
