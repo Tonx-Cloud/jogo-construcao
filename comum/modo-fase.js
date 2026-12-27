@@ -41,7 +41,7 @@
     const json = k => { try { return JSON.parse(pega(k)); } catch { return null; } };
     const daFase = () => { const c = json(GUARDA), boa = Array.isArray(c) && c.every(Galeria.boa); return { pecas: boa ? conserta(n, c) : [], pisos: boa ? Galeria.pisosBons(json(GUARDA + ':pisos')) : {}, terra: boa ? Galeria.terraBoa(json(GUARDA + ':terra')) : {}, tintas: boa ? Galeria.lerTintas('fase-' + n) : {} }; };
     const gravaTerra = t => { if (Object.keys(t).length) return grava(GUARDA + ':terra', JSON.stringify(t)); try { localStorage.removeItem(GUARDA + ':terra'); } catch {} return true; };
-    const gravaFase = c => { const ok = Galeria.gravarTintas('fase-' + n, c.tintas || {}) && grava(GUARDA, JSON.stringify(c.pecas)) && gravaTerra(c.terra || {}); if (!Object.keys(c.pisos).length) { try { localStorage.removeItem(GUARDA + ':pisos'); } catch {} return ok; } return grava(GUARDA + ':pisos', JSON.stringify(c.pisos)) && ok; };
+    const gravaFase = c => { const casa = grava(GUARDA, JSON.stringify(c.pecas)), chao = gravaTerra(c.terra || {}), cor = Galeria.gravarTintas('fase-' + n, c.tintas || {}), ok = casa && chao && cor; /* a casa primeiro: armazenamento cheio na cor não pode custar a casa */ if (!Object.keys(c.pisos).length) { try { localStorage.removeItem(GUARDA + ':pisos'); } catch {} return ok; } return grava(GUARDA + ':pisos', JSON.stringify(c.pisos)) && ok; };
     const feita = () => { try { return JSON.parse(pega(FEITAS)).includes(n); } catch { return false; } };
     const pedido = robo ? null : q.get('modo'), guardado = robo ? null : pega(MODO), filme = q.has('video');
     if (pedido) { q.delete('modo'); history.replaceState(null, '', '?' + q.toString().replace(/=(?=&|$)/g, '')); }
