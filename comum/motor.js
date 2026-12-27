@@ -550,6 +550,7 @@
       guia: (...a) => api_guia(...a), planta: c => api_planta(c), versao: () => versao, chave, mapa,
       passa: (i, k, l, r) => fechado(tem, i, k, l, r) !== 3, // dá para atravessar essa borda? meia aberta conta
       motivo: p => foraDaArea(p) || faltaApoio(p, tem) || ocupado(p, tem),
+      apoiada: (p, com) => !faltaApoio(p, com), // com(vaga) = a peça que já está lá
       nivel: nivelDo, area: { ...AREA }, centro: CENTRO.clone(),
       acabar(m) { acabamento = m; Som.efeito('toque'); if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
       salvar: guardar,

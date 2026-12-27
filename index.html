@@ -111,13 +111,14 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 </dialog>
 <dialog id="fases"><h2>Escolha a fase</h2><div id="cartas"></div><button type="button" id="livre">Construção livre</button><button type="button" id="verobras">Minhas construções</button></dialog>
 <dialog id="cores"><h2>Cores da casa</h2><p>Muda paredes, telhado, porta e móveis desta construção.</p><div id="amostras"></div><button type="button" id="fecharcores">Fechar</button></dialog>
-<dialog id="venceu"><h2>Ficou igualzinha!</h2><p></p><button type="button" class="ok" id="proxima"></button><button type="button" id="filmar">Ver o vídeo da casa</button><button type="button" id="juntar">Ganhar moedas no caminhão</button><button type="button" id="ficar">Ficar olhando a casa</button><button type="button" id="opinar">Dar minha opinião</button></dialog>
+<dialog id="venceu"><h2>Ficou igualzinha!</h2><p></p><button type="button" class="ok" id="proxima"></button><button type="button" id="erguida">Ver a construção</button><button type="button" id="filmar">Passear pela casa</button><button type="button" id="juntar">Ganhar moedas no caminhão</button><button type="button" id="ficar">Ficar olhando a casa</button><button type="button" id="opinar">Dar minha opinião</button></dialog>
 <dialog id="apagar"><h2>Trocar ou apagar peças</h2><p id="apagardiz"></p><div id="tipos"></div><button type="button" id="apagarsim" class="perigo"></button><button type="button" id="apagarnao">Fechar</button></dialog>
 <dialog id="caixa"><h2>Fim de tarde</h2>
   <p id="ajuda"></p>
   <p>Sem peça na mão, toque numa porta, janela ou alçapão pra abrir e fechar. Toque no cachorro pra fazer carinho. Tudo fica salvo sozinho neste aparelho.</p>
   <button type="button" data-m="obras">Minhas construções</button>
-  <button type="button" data-m="video">Ver o vídeo da construção</button>
+  <button type="button" data-m="erguer">Ver a construção</button>
+  <button type="button" data-m="video">Passear pela casa</button>
   <button type="button" data-m="gravar" hidden>Gravar vídeo em arquivo</button>
   <button type="button" data-m="fases">Escolher fase</button>
   <button type="button" data-m="cores">Cores da casa</button>
@@ -163,6 +164,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/abre.js"></script>
 <script src="comum/motor.js"></script>
 <script src="comum/caminhada.js"></script>
+<script src="comum/obra.js"></script>
 <script src="comum/passeio.js"></script>
 <script src="comum/galeria.js"></script>
 <script src="comum/modo-fase.js"></script>
@@ -224,9 +226,16 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
   el('livre').onclick = () => { if (FASE) abrirFase(0); else el('fases').close(); };
   $('fases').onclick = () => { caixa.close(); mostrarFases(); };
   $('obras').onclick = el('verobras').onclick = () => GAL.mostrar();
-  $('video').onclick = el('filmar').onclick = () => GAL.assistir(false); $('gravar').onclick = () => GAL.assistir(true); $('gravar').hidden = !Passeio.podeGravar();
+  $('erguer').onclick = el('erguida').onclick = () => GAL.assistir(false, 'obra'); $('video').onclick = el('filmar').onclick = () => GAL.assistir(false); $('gravar').onclick = () => GAL.assistir(true); $('gravar').hidden = !Passeio.podeGravar();
   $('pronta').hidden = !!LUGAR;
   if (!FASE && !/livre/.test(location.search)) mostrarFases();
+  // na construção livre a pessoa diz quando terminou; na fase quem cuida é o modo-fase.js
+  if (OBRA && window.parent === window && !/[?&]live\b/.test(location.search)) {
+    const fim = document.createElement('button'), mostra = () => { fim.hidden = !J.mapa.size; }; fim.type = 'button'; fim.id = 'terminei'; fim.textContent = 'Terminei'; el('abrir').after(fim); mostra(); J.ouvir(mostra);
+    el('voltardicas').hidden = el('seguinte').hidden = true; el('pronto').querySelector('p').textContent = 'Ela está em Minhas construções.';
+    fim.onclick = () => { if (J.salvar() === false) return; J.cancelar(); J.cao.festa(); J.mestre.festa(); ModoFase.confete(); setTimeout(() => { if (!document.querySelector('dialog[open]') && !Passeio.atual) el('pronto').showModal(); }, 1700); };
+    el('seguirobra').onclick = () => el('pronto').close(); el('passear').onclick = () => GAL.assistir(false); el('erguer').onclick = () => GAL.assistir(false, 'obra');
+  }
   if (FASE) {
     const tela = el('retrato'), todas = FASE.etapas.flatMap(e => e.pecas), dlg = el('projeto'), esperadas = new Map(todas.map(p => [J.chave(p), p]));
     let girado = 0.62, porDentro = false, guia = false, versao = -1, estado = null, venceu = false, abriu = false, prontas = -1;

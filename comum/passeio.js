@@ -1,6 +1,7 @@
 // Passeio de câmera por uma construção pronta: volta por fora, caminhada pelos cômodos (caminhada.js), vista de cima andar por andar e volta final.
 // O jogo e a live usam este arquivo. Passeio.ver(J, opções) devolve uma promessa que termina quando tudo voltou ao estado de antes.
-// Opções: nome, painel (false = sem botões, para a live), ritmo() = multiplicador do relógio, aoMudar(nome da cena), gravar (true = devolve { blob, tipo }).
+// Opções: nome, painel (false = sem botões, para a live), ritmo() = multiplicador do relógio, aoMudar(nome da cena), gravar (true = devolve { blob, tipo }),
+// obra ({ pecas, frase }: no lugar do passeio, a construção sendo erguida nessa ordem), salvar() = põe o botão Salvar no painel.
 // Enquadramentos e grade de cubinhos adaptados da direção de câmera da live.
 (function () {
   const T = THREE, G = Math.PI / 180, S = 2, H = 2.2, CHAO = 0.4;
@@ -127,10 +128,10 @@
 .passeio p{position:absolute;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom));padding:0 24px;text-align:center;font-size:clamp(23px,5.2vmin,40px);font-weight:700;line-height:1.15;text-wrap:balance;text-shadow:0 2px 3px #2a2350,0 0 18px #2a2350,0 0 34px #2a2350;opacity:0;transition:opacity .7s;pointer-events:none}.passeio p.on{opacity:1}
 .passeio nav{position:absolute;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;opacity:0;transition:opacity .35s}.passeio.mostra nav,.passeio nav:focus-within{opacity:1}
 .passeio:not(.mostra) nav:not(:focus-within){pointer-events:none}
-.passeio button{display:flex;align-items:center;gap:7px;min-height:50px;padding:4px 20px;border-radius:14px;background:#2a2350;font-size:17px}.passeio .rec{position:absolute;left:16px;top:calc(16px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 14px;border-radius:12px;background:#8e1f3c;font-size:15px}.passeio .rec::before{content:"";width:10px;height:10px;border-radius:50%;background:#fff}`;
+.passeio button{display:flex;align-items:center;gap:7px;min-height:50px;padding:4px 16px;border-radius:14px;background:#2a2350;font-size:17px}.passeio .rec{position:absolute;left:16px;top:calc(16px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 14px;border-radius:12px;background:#8e1f3c;font-size:15px}.passeio .rec::before{content:"";width:10px;height:10px;border-radius:50%;background:#fff}`;
   function painel(o) {
     if (!document.getElementById('estilo-passeio')) { const s = document.createElement('style'); s.id = 'estilo-passeio'; s.textContent = ESTILO_CSS; document.head.append(s); }
-    const d = document.createElement('div'); d.className = 'passeio'; d.innerHTML = `<canvas></canvas><p aria-live="polite"></p>${o.gravar ? '<span class="rec">Gravando</span>' : ''}${o.painel === false ? '' : '<nav aria-label="Passeio"><button type="button" data-p="pular"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6-7 6zM13 6l7 6-7 6z"/></svg>Pular</button><button type="button" data-p="sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Sair</button></nav>'}`;
+    const d = document.createElement('div'); d.className = 'passeio'; d.innerHTML = `<canvas></canvas><p aria-live="polite"></p>${o.gravar ? '<span class="rec">Gravando</span>' : ''}${o.painel === false ? '' : '<nav aria-label="Passeio"><button type="button" data-p="pular"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6-7 6zM13 6l7 6-7 6z"/></svg>Pular</button>' + (o.salvar ? '<button type="button" data-p="salvar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>Salvar</button>' : '') + '<button type="button" data-p="sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Sair</button></nav>'}`;
     document.body.append(d); document.body.classList.add('em-passeio'); return d;
   }
 
@@ -231,9 +232,52 @@
       return { nome, seg: parado ? 4 : 7, entra() { az0 = az; if (n !== null) mostraNivel(n); }, sai() { if (!parado) az = az0 + 55 * G; tudo(); },
         f(u) { const s = rampa(u), el = (60 - 6 * s) * G, D = longe(k.R, 2, 60 * G); return { q: { x: k.mx, y: 0.6 + Math.max(0, n ?? 0) * H, z: k.mz, az: az0 + 55 * G * s, el, d: D * (1.06 - 0.1 * s) }, foco: D * 0.8 }; } };
     }
-    const qs = quartos(J), cenas = [], resumo = { quartos: qs.length, vistas: 0, preparo: 0 }; let pronto = false, fechou = false;
-    if (parado) cenas.push(parada(o.nome || '', 0), parada('', 180)); else cenas.push(porFora(o.nome || '', P.length ? 15 : 12, P.length ? 300 : 120, P.length > 0));
-    (async () => { // os cômodos são calculados aos poucos, enquanto a volta por fora já está rodando
+    // ---------- a construção sendo erguida ----------
+    // a distância sai da conta: a obra inteira, jardim junto, cabe na tela em qualquer ponto da volta
+    function distanciaInteira(q, maisAlta) { // maisAlta = maior inclinação que a volta usa, em graus
+      const th = Math.tan(L.fora * G / 2), LX = 0.88 * th * L.asp, LY = 0.78 * th, colunas = new Map(); let D = 14;
+      for (const p of P) { const c = p.i + ',' + p.k, y = CHAO + H * (p.l + 1) + 0.8; colunas.set(c, [(p.i + 0.5) * S - q.x, Math.max(y, colunas.get(c)?.[1] ?? 0), (p.k + 0.5) * S - q.z]); }
+      const pontos = [...colunas.values()].flatMap(([x, y, z]) => [[x, -q.y, z], [x, y - q.y, z]]);
+      for (let el = 20; el < maisAlta + 6; el += 6) for (let a = 0; a < 360; a += 15) { const b = base({ x: 0, y: 0, z: 0, az: a * G, el: el * G, d: 1 });
+        for (const v of pontos) { const e = w => v[0] * w[0] + v[1] * w[1] + v[2] * w[2]; D = Math.max(D, Math.max((Math.abs(e(b.r)) + 1.5) / LX, (Math.abs(e(b.u)) + 0.8) / LY) - e(b.f)); } }
+      return D;
+    }
+    function levanta(pecas, frase) {
+      const R = Obra.tempos(pecas.length), xs = P.map(p => (p.i + 0.5) * S), zs = P.map(p => (p.k + 0.5) * S), lado = v => (Math.max(...v) - Math.min(...v)) / 2 + 1.6, centro = v => (Math.max(...v) + Math.min(...v)) / 2, alto = caixa.topo + 0.6, eixo = { x: centro(xs), y: alto * 0.42, z: centro(zs) };
+      const casas = pecas.map(p => ({ p, o: p.obj, pos: p.obj.position.clone(), esc: p.obj.scale.clone() })), n = 72, volta = 1.5, w1 = 120 * G / R.erguida, w2 = 330 * G / (R.total - R.erguida - volta);
+      const arranca = (x, r) => x <= 0 ? 0 : x < r ? x * x / (2 * r) : x - r / 2, giro = t => w1 * t + (w2 - w1) * arranca(t - R.erguida, volta) - w2 * arranca(Math.min(volta, t - R.total + volta), volta); // devagar na obra, um pouco mais rápido na casa pronta, e para
+      const visao = t => parado ? az0 + 90 * G * Math.max(0, Math.floor((t - R.erguida) / 4) + 1) * (t >= R.erguida ? 1 : 0) : az0 + giro(t), gente = [J.mestre, J.cao].map(b => b.grupo).filter(g => { const c = v => Math.floor(v / S); return g.position.y > (J.nivel ? J.nivel(c(g.position.x), c(g.position.z)) * H : 0) + 0.1; }).map(g => [g, g.visible]); // quem está em cima da casa ficaria no ar
+      let az0 = az, D = 20, els = [], prox = 0, som = 0, movendo = [], relogioSombra = -1, disse = 0, vista = null;
+      const cru = (t, el) => ({ ...eixo, az: visao(t), el: el ?? 30 * G - 8 * G * suaviza(entre((t - R.erguida) / 3, 0, 1)), d: D });
+      const mede = () => {
+        D = distanciaInteira(eixo, 30); els = [];
+        for (let i = 0; i <= n; i++) { const q = cru(i / n * R.total); for (let j = 0; j < 9; j++) { const b = base(q), m = [q.x, q.y, q.z].map((v, e) => v + (b.o[e] - v) * 0.6); if (b.o[1] > 1 && !morro(b.o, m) && !M.cheio(b.o, 0.9)) break; q.el = Math.min(60 * G, q.el + 4 * G); } els.push(q.el); }
+        for (let r = 0; r < 4; r++) { const e = [...els]; for (let i = 0; i <= n; i++) { let s = 0, m = 0; for (let j = -3; j <= 3; j++) if (e[i + j] !== undefined) { s += e[i + j]; m++; } els[i] = Math.max(s / m, r < 2 ? e[i] * 0.97 : 0); } }
+        D = distanciaInteira(eixo, Math.max(...els) / G);
+      };
+      const encaixa = c => { c.o.position.copy(c.pos); c.o.scale.copy(c.esc); }, dizer = (nome, t) => { texto = nome; legenda.textContent = nome; textoAte = tt + t; };
+      function pecasAte(t) {
+        let mudou = false;
+        while (prox < casas.length && t >= R.entra[prox]) { const c = casas[prox]; c.o.visible = true; c.t = R.entra[prox++]; movendo.push(c); mudou = true; }
+        movendo = movendo.filter(c => { const x = (t - c.t) / Obra.QUEDA, y = (t - c.t - Obra.QUEDA) / Obra.ASSENTA; mudou = true; if (parado || y >= 1) { encaixa(c); return false; }
+          if (x < 1) { const s = x * x * (3 - 2 * x); c.o.position.set(c.pos.x, c.pos.y + 1.3 * (1 - s), c.pos.z); c.o.scale.copy(c.esc).multiplyScalar(0.7 + 0.3 * s); } else { const a = Math.sin(y * Math.PI) * 0.09; c.o.position.copy(c.pos); c.o.scale.set(c.esc.x * (1 + a), c.esc.y * (1 - a), c.esc.z * (1 + a)); } return true; });
+        if (mudou && (tt - relogioSombra > (casas.length > 150 || J.toque ? 0.12 : 0) || (!movendo.length && prox === casas.length))) { relogioSombra = tt; sombra(); } // refazer a sombra da casa grande a cada quadro é o que mais pesa
+        let toca = null; while (som < R.sons.length && t >= R.sons[som].t) toca = R.sons[som++]; if (toca && t - toca.t < 0.15) { const p = casas[toca.j].p; Som.efeito('encaixar', { material: Som.material(p.t, p.m), volume: 0.7 }); }
+      }
+      return { nome: o.nome || '', seg: R.total, relogio: true, mede,
+        entra() { az0 = az; mede(); for (const c of casas) c.o.visible = false; for (const [g] of gente) g.visible = false; sombra(); },
+        sai() { for (const c of casas) { encaixa(c); c.o.visible = true; } for (const [g, v] of gente) g.visible = v; sombra(); },
+        salta: t => t < R.erguida ? R.erguida : null, // Pular: primeiro a casa pronta, depois o fim
+        f(u) {
+          const t = u * R.total; pecasAte(t); if (!disse && t > 3.3) { disse = 1; if (frase && R.erguida > 6) dizer(frase, 3.2); } if (disse < 2 && t >= R.erguida) { disse = 2; dizer('Pronta!', 2.6); if (t - R.erguida < 0.3) Som.efeito('etapa'); for (const [g, v] of gente) g.visible = v; }
+          const v = visao(t); if (parado && vista !== null && v !== vista) { funde(); relogio = 0; } vista = v;
+          const x = u * n, i = Math.min(n - 1, x | 0); return { q: cru(t, mistura(els[i], els[i + 1], x - i)), foco: D - Math.hypot(lado(xs), lado(zs)) * 0.9 };
+        } };
+    }
+    const qs = o.obra ? [] : quartos(J), cenas = [], resumo = { quartos: qs.length, vistas: 0, preparo: 0 }; let pronto = false, fechou = false;
+    if (o.obra) { cenas.push(levanta(o.obra.pecas, o.obra.frase)); pronto = true; }
+    else if (parado) cenas.push(parada(o.nome || '', 0), parada('', 180)); else cenas.push(porFora(o.nome || '', P.length ? 15 : 12, P.length ? 300 : 120, P.length > 0));
+    if (!o.obra) (async () => { // os cômodos são calculados aos poucos, enquanto a volta por fora já está rodando
       let primeira = true; const t = performance.now();
       await respira(); let plan = null; if (qs.length && !parado && window.Caminhada) try { plan = Caminhada.planeja(J, T); } catch (e) { console.error(e); }
       if (fechou) return;
@@ -258,7 +302,7 @@
     function vai(j) { // troca de cena
       if (cenas[n]) cenas[n].sai(); n = j; tc = 0; const c = cenas[n]; c.entra(); if (c.nome) { texto = c.nome; textoAte = tt + 3.2; legenda.textContent = texto; } if (o.aoMudar) o.aoMudar(c.nome); relogio = 0;
     }
-    const proxima = () => { if (n + 1 < cenas.length) { funde(); vai(n + 1); } else if (pronto) termina(true); }; // cômodos ainda sendo calculados: segura o último quadro
+    const proxima = () => { const t = cenas[n]?.salta?.(tc) ?? null; if (t !== null) { funde(); tc = t; relogio = 0; } else if (n + 1 < cenas.length) { funde(); vai(n + 1); } else if (pronto) termina(true); }; // cômodos ainda sendo calculados: segura o último quadro
     const rec = o.gravar ? gravador(tela, (x, w, h) => {
       if (some > 0.01) { x.globalAlpha = suaviza(some); x.drawImage(fusao, 0, 0, w, h); }
       const a = entre(Math.min((textoAte - tt) / 0.6, (tt - textoAte + 3.2) / 0.6), 0, 1); if (a > 0 && texto) { x.globalAlpha = a; x.font = `700 ${Math.round(Math.min(w, h) * 0.062)}px "Averia Serif Libre",serif`; x.textAlign = 'center'; x.fillStyle = '#fff0dc'; x.shadowColor = '#2a2350'; x.shadowBlur = 16; for (let j = 0; j < 2; j++) x.fillText(texto, w / 2, h * 0.9, w * 0.9); x.shadowBlur = 0; }
@@ -274,7 +318,7 @@
       const t = performance.now(), dt = antes ? Math.min(0.1, (t - antes) / 1000) * (o.ritmo ? o.ritmo() : 1) : 0; antes = t; tt += dt; tc += dt;
       if (comeco) { comeco = false; funde(); vai(0); } else if (tc >= cenas[n].seg) proxima();
       if (fechou) return;
-      const c = cenas[n], r = c.f(parado ? 0.5 : entre(tc / c.seg, 0, 1)), b = r.q ? base(r.q) : null, fov = b ? L.fora : r.fov || L.dentro, near = b ? 0.6 : 0.12;
+      const c = cenas[n], r = c.f(parado && !c.relogio ? 0.5 : entre(tc / c.seg, 0, 1)), b = r.q ? base(r.q) : null, fov = b ? L.fora : r.fov || L.dentro, near = b ? 0.6 : 0.12;
       if (cam.view && cam.view.enabled) cam.clearViewOffset(); if (cam.fov !== fov || cam.near !== near) { cam.fov = fov; cam.near = near; cam.updateProjectionMatrix(); }
       if (b) { cam.position.set(...b.o); cam.lookAt(b.o[0] + b.f[0], b.o[1] + b.f[1], b.o[2] + b.f[2]); } else { cam.position.set(...r.o); cam.lookAt(...r.a); } cam.updateMatrixWorld();
       if (b && tt >= relogio) { const cortou = !relogio; relogio = tt + 0.13; for (const a of arvores) { a.some = atrapalha(a, b, r.foco); if (cortou) { a.op = a.some ? 0.02 : 0.98; } } } // na troca de cena já entra no lugar, sem piscar
@@ -300,7 +344,7 @@
       if (o.painel === false) return; e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); termina(false); } else if (e.key === 'ArrowRight' || (e.key === ' ' && e.target.tagName !== 'BUTTON')) { e.preventDefault(); proxima(); } else mostrar(4);
     };
     addEventListener('keydown', tecla, true);
-    quadroUI.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) quadroUI.classList.contains('mostra') && e.pointerType !== 'mouse' ? quadroUI.classList.remove('mostra') : mostrar(4); else if (b.dataset.p === 'sair') termina(false); else { mostrar(4); proxima(); } });
+    quadroUI.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) quadroUI.classList.contains('mostra') && e.pointerType !== 'mouse' ? quadroUI.classList.remove('mostra') : mostrar(4); else if (b.dataset.p === 'sair') termina(false); else if (b.dataset.p === 'salvar') { termina(false); o.salvar(); } else { mostrar(4); proxima(); } });
     quadroUI.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mostrar(2.5); });
     J.filmando = true; controles.enabled = false; controles.update = () => dormindo ? orig.call(controles) : filma(); const orig = proprio ? proprio.value : Object.getPrototypeOf(controles).update; J.aoDesenhar = aoRender; mostrar(4);
     atual = { promessa, sair: () => termina(false), pular: proxima, estado: () => estado, resumo };

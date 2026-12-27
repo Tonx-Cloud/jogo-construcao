@@ -32,7 +32,7 @@
 body[data-modo=ver] .linha{flex-wrap:wrap;justify-content:center}body.jeito :is(#placar,#adiante,#etapas,#guiar,#sobra){display:none}
 @media(max-width:700px){#modo{right:12px;top:calc(68px + env(safe-area-inset-top))}}`;
   const HTML = `<dialog id="cartao"><h2></h2><p></p><canvas width="560" height="420" role="img" aria-label="A casa do projeto"></canvas><button type="button" class="op"><b></b><small></small></button><button type="button" class="op"><b></b><small></small></button><button type="button" id="fecharcartao">Fechar</button></dialog>
-<dialog id="pronto"><h2>Sua casa ficou pronta!</h2><p></p><button type="button" class="ok" id="passear">Passear pela casa</button><button type="button" id="seguinte">Próxima fase</button><button type="button" id="voltardicas">Seguir as dicas</button><button type="button" id="seguirobra">Continuar construindo</button></dialog>
+<dialog id="pronto"><h2>Sua casa ficou pronta!</h2><p></p><button type="button" class="ok" id="erguer">Ver a construção</button><button type="button" id="passear">Passear pela casa</button><button type="button" id="seguinte">Próxima fase</button><button type="button" id="voltardicas">Seguir as dicas</button><button type="button" id="seguirobra">Continuar construindo</button></dialog>
 <button type="button" id="modo" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg><span></span></button>`;
 
   function confete() {
@@ -151,7 +151,7 @@ body[data-modo=ver] .linha{flex-wrap:wrap;justify-content:center}body.jeito :is(
           const f = feita(); el('pronto').querySelector('p').textContent = `Ela está em Minhas construções.${f ? '' : ' Pra abrir a próxima fase, siga as dicas: o que já combina com o projeto conta.'}`; el('seguinte').hidden = !f; el('seguinte').textContent = ultima ? 'Ver as fases' : 'Próxima fase'; el('voltardicas').hidden = f;
           setTimeout(() => { if (modo === JEITO && !document.querySelector('dialog[open]')) el('pronto').showModal(); }, 1700);
         };
-        el('passear').onclick = () => { el('pronto').close(); GAL.assistir(false); }; el('seguirobra').onclick = () => el('pronto').close(); el('voltardicas').onclick = () => { el('pronto').close(); irDicas(); }; el('seguinte').onclick = () => { el('pronto').close(); seguir(); };
+        el('passear').onclick = () => { el('pronto').close(); GAL.assistir(false); }; el('erguer').onclick = () => { el('pronto').close(); GAL.assistir(false, 'obra'); }; el('seguirobra').onclick = () => el('pronto').close(); el('voltardicas').onclick = () => { el('pronto').close(); irDicas(); }; el('seguinte').onclick = () => { el('pronto').close(); seguir(); };
 
         api.dicas = liga => { if (liga) irDicas(); else aplicar(QUIETO); };
         if (robo) { aplicar(null); if (!estado.certas) abrirProjeto(); }
