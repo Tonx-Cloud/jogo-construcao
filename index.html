@@ -142,6 +142,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/pecas-novas.js"></script>
 <script src="comum/pecas-metade.js"></script>
 <script src="comum/pecas-cidade.js"></script>
+<script src="comum/moveis-comercio.js"></script>
 <script src="comum/materiais.js"></script>
 <script src="comum/paletas.js"></script>
 <script src="comum/cenario.js"></script>
@@ -240,7 +241,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
       el('sobra').hidden = !estado.erradas.length; el('sobra').textContent = estado.erradas.length === 1 ? 'Tem 1 peça diferente do projeto. Ligue a guia pra ver em vermelho e tire.' : `Tem ${estado.erradas.length} peças diferentes do projeto. Ligue a guia pra ver em vermelho e tire.`;
       el('etapas').innerHTML = estado.etapas.map((e, n) => {
         const cont = new Map(); if (n === atual) for (const p of e.faltam) { const c = p.t + ',' + p.m; cont.set(c, (cont.get(c) || 0) + 1); }
-        const ps = [...cont].map(([c, q]) => { const [t, m] = c.split(','); return `<button type="button" data-t="${t}" data-m="${m}"><img alt="" src="${J.miniatura(t, +m)}"><span>${J.PECAS[t]}<small>${q === 1 ? 'falta 1' : `faltam ${q}`}${Pecas.ESTRUTURA.includes(t) ? ', ' + Pecas.ACABAMENTOS[m].nome.toLowerCase() : ''}</small></span></button>`; }).join('');
+        const ps = [...cont].map(([c, q]) => { const [t, m] = c.split(','); return `<button type="button" data-t="${t}" data-m="${m}"><img alt="" src="${J.miniatura(t, +m)}"><span>${J.PECAS[t]}<small>${q === 1 ? 'falta 1' : `faltam ${q}`}${Pecas.ESTRUTURA.includes(t) ? ', ' + Pecas.ACABAMENTOS[m].nome.toLowerCase() : (Pecas.VARIANTES || {})[t] ? ', ' + Pecas.VARIANTES[t][m].nome.toLowerCase() : ''}</small></span></button>`; }).join('');
         return `<li><div class="t ${!e.faltam.length ? 'feita' : n === atual ? '' : 'depois'}"><span>${e.nome}</span><span>${!e.faltam.length ? 'pronta' : `${e.total - e.faltam.length} de ${e.total}`}</span></div>${ps ? `<div class="ps">${ps}</div>` : ''}</li>`;
       }).join('');
     }
@@ -269,7 +270,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     let px = null; tela.onpointerdown = e => { px = e.clientX; tela.setPointerCapture(e.pointerId); }; tela.onpointermove = e => { if (px === null) return; girado -= (e.clientX - px) * 0.012; px = e.clientX; desenhar(); }; tela.onpointerup = tela.onpointercancel = () => { px = null; };
     el('dentro').onclick = () => { porDentro = !porDentro; el('dentro').setAttribute('aria-pressed', porDentro); desenhar(); };
     el('guiar').onclick = () => { guia = !guia; el('guiar').setAttribute('aria-pressed', guia); el('guiar').textContent = guia ? 'Guia ligada' : 'Mostrar guia'; versao = -1; conferir(); };
-    el('etapas').onclick = e => { const b = e.target.closest('button'); if (!b) return; dlg.close(); if (Pecas.ESTRUTURA.includes(b.dataset.t)) J.acabar(+b.dataset.m); J.escolher(b.dataset.t); };
+    el('etapas').onclick = e => { const b = e.target.closest('button'); if (!b) return; dlg.close(); if (Pecas.ESTRUTURA.includes(b.dataset.t)) J.acabar(+b.dataset.m); else if ((Pecas.VARIANTES || {})[b.dataset.t]) J.variar(+b.dataset.m); J.escolher(b.dataset.t); };
     el('proxima').onclick = () => { if (NF === Fases.FASES.length - 1) { el('venceu').close(); mostrarFases(); } else abrirFase(NF + 2); };
     if (NF === Fases.FASES.length - 1) el('adiante').textContent = 'Ver as fases';
     el('adiante').onclick = el('proxima').onclick; el('ficar').onclick = () => el('venceu').close();
@@ -278,7 +279,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
   // ---------- apagar por tipo ----------
   { const dlg = el('apagar'), qtd = (n, um, varios) => n === 1 ? `1 ${um}` : `${n} ${varios}`; let alvo = null, escolha = null;
     const grupos = () => { const g = new Map(); for (const p of J.mapa.values()) { const c = p.t + ',' + (p.m || 0); g.set(c, [...(g.get(c) || []), p]); } return [...g].sort((a, b) => b[1].length - a[1].length); };
-    const nome = c => { const [t, m] = c.split(','); return J.PECAS[t] + (Pecas.ESTRUTURA.includes(t) ? ', ' + Pecas.ACABAMENTOS[m].nome.toLowerCase() : ''); };
+    const nome = c => { const [t, m] = c.split(','); const v = (Pecas.VARIANTES || {})[t]; return J.PECAS[t] + (Pecas.ESTRUTURA.includes(t) ? ', ' + Pecas.ACABAMENTOS[m].nome.toLowerCase() : v ? ', ' + (v[m] || v[0]).nome.toLowerCase() : ''); };
     const listar = () => {
       alvo = null; const g = grupos(), n = J.mapa.size; el('tipos').hidden = false;
       el('apagardiz').textContent = n ? 'Toque num tipo pra trocar ou apagar todas as peças dele de uma vez. Dá pra voltar atrás em Desfazer.' : 'O terreno já está vazio.';
@@ -289,8 +290,8 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
     const perguntar = (ps, titulo, trocar) => {
       const junto = J.caemCom(ps); alvo = [...ps, ...junto]; el('tipos').hidden = !trocar;
       if (trocar) { // na fase o projeto é fixo, então lá só dá para apagar
-        const { t } = ps[0], m = ps[0].m || 0, mats = Pecas.ESTRUTURA.includes(t) ? Pecas.ACABAMENTOS.map((a, n) => n).filter(n => n !== m) : [], outras = J.trocasDe(ps); escolha = ps;
-        el('tipos').innerHTML = (mats.length ? `<h3>Trocar o material</h3>${mats.map(n => cartao(t, n, Pecas.ACABAMENTOS[n].nome, Carteira.tem(n) ? 'trocar todas' : 'ainda não é seu, está na loja', `data-mat="${n}"`, !Carteira.tem(n))).join('')}` : '') + (outras.length ? `<h3>Trocar por outra peça</h3>${outras.map(n => cartao(n, Pecas.ESTRUTURA.includes(n) ? m : 0, J.PECAS[n], 'trocar todas que couberem', `data-peca="${n}"`)).join('')}` : '');
+        const { t } = ps[0], m = ps[0].m || 0, mats = Pecas.ESTRUTURA.includes(t) ? Pecas.ACABAMENTOS.map((a, n) => n).filter(n => n !== m) : [], outras = J.trocasDe(ps), cores = ((Pecas.VARIANTES || {})[t] || []).map((v, n) => [v.nome, n]).filter(([, n]) => n !== m); escolha = ps;
+        el('tipos').innerHTML = (cores.length ? `<h3>Trocar a cor</h3>${cores.map(([v, n]) => cartao(t, n, v, 'trocar todas', `data-mat="${n}"`)).join('')}` : '') + (mats.length ? `<h3>Trocar o material</h3>${mats.map(n => cartao(t, n, Pecas.ACABAMENTOS[n].nome, Carteira.tem(n) ? 'trocar todas' : 'ainda não é seu, está na loja', `data-mat="${n}"`, !Carteira.tem(n))).join('')}` : '') + (outras.length ? `<h3>Trocar por outra peça</h3>${outras.map(n => cartao(n, Pecas.ESTRUTURA.includes(n) ? m : 0, J.PECAS[n], 'trocar todas que couberem', `data-peca="${n}"`)).join('')}` : '');
       }
       el('apagardiz').textContent = titulo + (junto.length ? ` ${junto.length === 1 ? 'Se apagar, vai junto 1 peça que está apoiada nelas.' : `Se apagar, vão junto ${junto.length} peças que estão apoiadas nelas.`}` : '');
       el('apagarsim').hidden = false; el('apagarsim').textContent = `Apagar ${qtd(alvo.length, 'peça', 'peças')}`; el('apagarnao').textContent = 'Voltar';
@@ -323,8 +324,8 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
 // roda de peças: anel de dentro escolhe a categoria, anel de fora escolhe a peça
 (function () {
   const veu = document.getElementById('veu'), roda = document.getElementById('roda'), abrir = document.getElementById('abrir');
-  let cat = 0;
-  const daVez = () => !!J.CATEGORIAS[cat].cidade; // a roda tem duas páginas: casa e cidade
+  let cat = 0; const VAR = Pecas.VARIANTES || {}, tons = ps => Math.max(1, ...ps.map(t => (VAR[t] || []).length));
+  const pagDe = c => c.pagina || (c.cidade ? 'Cidade' : 'Casa'), PAGINAS = [...new Set(J.CATEGORIAS.map(pagDe))]; // páginas da roda: casa, cidade, comércio
   const pt = (r, a) => [50 + Math.sin(a) * r, 50 - Math.cos(a) * r];
   function fatia(r0, r1, a0, a1) {
     const g = 0.45, d0 = g / r0, d1 = g / r1, G = a1 - a0 > Math.PI ? 1 : 0, f = p => p.map(n => n.toFixed(2)).join(' ');
@@ -332,7 +333,7 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
   }
   function desenhar() {
     const cs = J.CATEGORIAS, ps = cs[cat].pecas, esc = J.estado().escolhida; let svg = '', rot = '';
-    const pagina = cs.map((c, i) => [c.nome, i]).filter(([, i]) => !!cs[i].cidade === daVez()); pagina.push([daVez() ? 'Casa' : 'Cidade', daVez() ? 0 : cs.findIndex(c => c.cidade)]);
+    const pag = pagDe(cs[cat]), outra = PAGINAS[(PAGINAS.indexOf(pag) + 1) % PAGINAS.length], pagina = cs.map((c, i) => [c.nome, i]).filter(([, i]) => pagDe(cs[i]) === pag); pagina.push([outra, cs.findIndex(c => pagDe(c) === outra)]);
     pagina.forEach(([nome, i], n) => {
       const u = 2 * Math.PI / pagina.length, a = n * u, troca = n === pagina.length - 1, [x, y] = pt(24.5, a);
       svg += `<path class="cat ${troca ? 'pag' : i === cat ? 'sim' : ''}" tabindex="0" role="button" aria-label="${troca ? `Ver peças de ${nome.toLowerCase()}` : nome}" data-c="${i}" d="${fatia(17.5, 31, a - u / 2, a + u / 2)}"/>`;
@@ -344,13 +345,14 @@ new MutationObserver(() => Som.efeito(document.getElementById('veu').classList.c
       const curto = cs[cat].nome === 'Metade' ? J.PECAS[t].replace(/^Mei[ao] (.)/, (_, l) => l.toUpperCase()) : J.PECAS[t]; // a categoria já diz que é metade
       rot += `<div class="rot${ps.length > 12 ? ' cheia' : ''}" style="left:${x}%;top:${y}%"><img alt="" src="${J.miniatura(t)}">${curto}</div>`;
     });
-    roda.innerHTML = `<svg viewBox="0 0 100 100">${svg}</svg>${rot}${ps.some(t => Pecas.ESTRUTURA.includes(t)) ? `<button type="button" id="centro" data-m="1"><small>Acabamento</small>${Pecas.ACABAMENTOS[J.estado().acabamento].nome}<small>toque pra trocar</small></button>` : `<div id="centro">${cs[cat].nome}</div>`}`;
+    roda.innerHTML = `<svg viewBox="0 0 100 100">${svg}</svg>${rot}${ps.some(t => Pecas.ESTRUTURA.includes(t)) ? `<button type="button" id="centro" data-m="1"><small>Acabamento</small>${Pecas.ACABAMENTOS[J.estado().acabamento].nome}<small>toque pra trocar</small></button>` : ps.some(t => VAR[t]) ? `<button type="button" id="centro" data-v="1"><small>Cor e estilo</small>${J.estado().cor + 1} de ${tons(ps)}<small>toque pra trocar</small></button>` : `<div id="centro">${cs[cat].nome}</div>`}`;
   }
   const fechar = () => { veu.classList.remove('aberto'); abrir.focus({ preventScroll: true }); abrir.blur(); };
   abrir.onclick = () => { desenhar(); veu.classList.add('aberto'); };
   function usar(el) {
     if (el.closest('[data-m]')) { let m = J.estado().acabamento; do m = (m + 1) % Pecas.ACABAMENTOS.length; while (!FASE && !Carteira.tem(m)); J.acabar(m); desenhar(); } // na fase o material é emprestado
-    else if (el.dataset.c) { cat = +el.dataset.c; desenhar(); }
+    else if (el.closest('[data-v]')) { J.variar((J.estado().cor + 1) % tons(J.CATEGORIAS[cat].pecas)); desenhar(); }
+    else if (el.dataset.c) { cat = +el.dataset.c; if (J.estado().cor >= tons(J.CATEGORIAS[cat].pecas)) J.variar(0); desenhar(); }
     else if (el.dataset.t) { if (J.estado().escolhida !== el.dataset.t) J.escolher(el.dataset.t); fechar(); }
     else fechar();
   }

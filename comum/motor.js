@@ -279,7 +279,7 @@
       return g;
     }
     const cache = {};
-    const geosDe = (t, m = 0) => cache[t + m] || (cache[t + m] = (() => { const o = new Obra(Pecas.comAcabamento(est, m)); FORMAS[t](o); return o.geos(); })());
+    const geosDe = (t, m = 0) => cache[t + m] || (cache[t + m] = (() => { const v = (Pecas.VARIANTES || {})[t], o = new Obra(v ? est : Pecas.comAcabamento(est, m)); if (v) o.variante = v[m] || v[0]; FORMAS[t](o); return o.geos(); })()); // no móvel com variantes, o m é a cor
 
     const cenario = new Obra(est); est.cenario(cenario); cena.add(montar(cenario.geos()));
 
@@ -342,11 +342,11 @@
     const fantasma = new T.Group(); fantasma.visible = false; cena.add(fantasma);
     const VERDE = new T.Color(est.verde || '#39d66b'), VERM = new T.Color(est.vermelho || '#ff3b3b');
     let acabamento = 0, api_guia, api_planta;
-    const acabDe = t => Pecas.ESTRUTURA.includes(t) ? acabamento : 0;
+    let cor = 0; const acabDe = t => { const v = (Pecas.VARIANTES || {})[t]; return v ? cor % v.length : Pecas.ESTRUTURA.includes(t) ? acabamento : 0; };
     let escolhida = null, giro = 0, prev = null, tirando = false, marcada = null, tipoFantasma = null;
     const ponteiro = new T.Vector2(0, 0); let temPonteiro = false;
     const ouvintes = [];
-    const estado = () => ({ acabamento, escolhida, giro, prev, tirando, marcada, telhadoVisivel, podeDesfazer: historico.length > 0, toque });
+    const estado = () => ({ acabamento, cor, escolhida, giro, prev, tirando, marcada, telhadoVisivel, podeDesfazer: historico.length > 0, toque });
     const avisar = extra => ouvintes.forEach(f => f({ ...estado(), ...extra }));
 
     function vestir(t) {
@@ -485,6 +485,7 @@
       passa: (i, k, l, r) => fechado(tem, i, k, l, r) !== 3, // dá para atravessar essa borda? meia aberta conta
       motivo: p => foraDaArea(p) || faltaApoio(p, tem) || ocupado(p, tem),
       nivel: nivelDo, area: { ...AREA }, centro: CENTRO.clone(),
+      variar(n) { cor = n; Som.efeito('toque'); if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
       acabar(m) { acabamento = m; Som.efeito('toque'); if (escolhida) procurar(!temPonteiro || toque); mostrar(); avisar(); },
       salvar: guardar,
       // apagar um grupo leva junto o que ficaria sem apoio; o que já estava solto não entra na conta
