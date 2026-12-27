@@ -40,7 +40,7 @@
     // meia célula do lado da frente (z de 0 a 1)
     meiabase: meia('fundacao', 'z', -0.5, 0.5, 1), meiopiso: meia('piso', 'z', -0.5, 0.5, 1),
     meiotelhado: meia('telhado', 'x', -0.5, 0.5), meiotelhadodir: meia('telhado', 'x', -0.5, 0.5, 1),
-    meiaescada: meia('escada', 'x', -0.42, 0.42, -0.02), meiaescadadir: meia('escada', 'x', -0.42, 0.42, 0.86),
+    meiaescada: meia('escada', 'x', -0.14, 0.14, -0.3), meiaescadadir: meia('escada', 'x', -0.14, 0.14, 0.58),
     parededomeio: inteira('parede'), portadomeio: inteira('porta'), janeladomeio: inteira('janela'), cercadomeio: inteira('cerca'), empenadomeio: inteira('empena'),
   };
   Object.assign(FORMAS, N);

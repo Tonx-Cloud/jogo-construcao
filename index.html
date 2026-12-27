@@ -31,7 +31,7 @@ body{font-family:"Averia Serif Libre",serif;font-weight:400;color:var(--lua);bac
 .linha{display:flex;align-items:center;gap:12px}
 .acoes{display:none;gap:8px}
 body:not([data-modo=ver]) .acoes{display:flex}
-body[data-modo=tirar] .girar{display:none}
+body[data-modo=tirar] .girar,body[data-modo=revestir] .girar,body[data-modo=revestir] .ok{display:none}
 .acoes button{display:flex;align-items:center;gap:7px;min-height:52px;padding:4px 16px;font-size:17px;background:var(--noite);border-radius:14px}
 .acoes .ok{background:#17695f;color:#fff}
 .acoes .ok:disabled{background:#4d4672;color:#c3bbe0}
@@ -143,6 +143,8 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/pecas-metade.js"></script>
 <script src="comum/pecas-cidade.js"></script>
 <script src="comum/materiais.js"></script>
+<script src="comum/revestimentos.js"></script>
+<script src="comum/pecas-ripado.js"></script>
 <script src="comum/paletas.js"></script>
 <script src="comum/cenario.js"></script>
 <script src="comum/cenario-vida.js"></script>
@@ -158,6 +160,7 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p{margin-bottom:12px}
 <script src="comum/marceneiro.js"></script>
 <script src="comum/carteira.js"></script>
 <script src="comum/estilo.js"></script>
+<script src="comum/lotes.js"></script>
 <script src="comum/motor.js"></script>
 <script src="comum/caminhada.js"></script>
 <script src="comum/passeio.js"></script>
@@ -172,7 +175,7 @@ if (MAPA) document.body.style.background = `linear-gradient(${MAPA.ceu})`;
 const cores = OBRA ? OBRA.cores : '';
 Galeria.preparar();
 const base = Pecas.comPaleta(estilo, FASE ? FASE.paleta : cores);
-try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: [], guarda: `jogo-construcao:fase:${NF + 1}` } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, salvar: ps => Galeria.salvar(OBRA, ps) }); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
+try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: [], guarda: `jogo-construcao:fase:${NF + 1}` } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, pisos: OBRA.pisos, salvar: (ps, pisos) => Galeria.salvar(OBRA, ps, pisos) }); } catch (e) { document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
 Motor.ligarInterface(J);
 const GAL = Galeria.ligar({ J, obra: OBRA, fase: FASE ? NF + 1 : 0 });
 const musicaDaqui = MAPA ? MAPA.id : 'campo';

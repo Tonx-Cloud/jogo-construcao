@@ -40,20 +40,24 @@
   FORMAS.canto = o => {
     const e = o.est, f = s => curva(e, s);
     manta(o, (x, z) => f(Math.min((1 - x) / 2, (1 - z) / 2)), -1, 1.4, e.c.beiral2);
-    agua(o, 2, z => [-1, z]); o.dentro({ ry: G }, () => agua(o, 2, z => [-z, 1]));
+    const n = o.partes.length; agua(o, 2, z => [-1, z]); o.dentro({ ry: G }, () => agua(o, 2, z => [-z, 1]));
+    if (!e.transparente) Pecas.apara(o, n, (x, z) => f(Math.min((1 - x) / 2, (1 - z) / 2)), -1, 1.4);
     tubo(o, [-0.2, 0, 0.25, 0.5, 0.75, 1].map(s => [1 - 2 * s, f(s) + 0.2, 1 - 2 * s]), 0.15, e.c.cumeeira);
     o.bola(0.2, e.c.cumeeira, { x: -1, y: R + 0.2, z: -1, lados: 12 });
   };
   FORMAS.vale = o => {
     const e = o.est, f = s => curva(e, s);
     manta(o, (x, z) => f(Math.max((1 - x) / 2, (1 - z) / 2)), -1, 1, e.c.beiral2);
-    agua(o, 2, z => [z, 1], 0); o.dentro({ ry: G }, () => agua(o, 2, z => [-1, -z], 0));
+    const n = o.partes.length; agua(o, 2, z => [z, 1], 0); o.dentro({ ry: G }, () => agua(o, 2, z => [-1, -z], 0));
+    if (!e.transparente) Pecas.apara(o, n, (x, z) => f(Math.max((1 - x) / 2, (1 - z) / 2)), -1, 1);
     o.cil(0.17, 0.17, 2, e.c.cumeeira, { y: R + 0.2, z: -1, rz: G, lados: 14 }).cil(0.17, 0.17, 2, e.c.cumeeira, { y: R + 0.2, x: -1, rx: G, lados: 14 }).bola(0.19, e.c.cumeeira, { x: -1, y: R + 0.2, z: -1, lados: 12 });
   };
   FORMAS.piramide = o => {
     const e = o.est, f = s => curva(e, s);
     manta(o, (x, z) => f(1 - Math.max(Math.abs(x), Math.abs(z))), -1.2, 1.2, e.c.beiral2);
-    for (let g = 0; g < 4; g++) o.dentro({ ry: g * G }, () => { agua(o, 1, z => [-z, z]); tubo(o, [-0.2, 0, 0.33, 0.66, 1].map(s => [1 - s, f(s) + 0.18, 1 - s]), 0.11, e.c.cumeeira); });
+    const n = o.partes.length; for (let g = 0; g < 4; g++) o.dentro({ ry: g * G }, () => { const n0 = o.partes.length; agua(o, 1, z => [-z, z]); if (!e.transparente) for (const { attributes: { position: p } } of o.partes.slice(n0)) for (let i = 0; i < p.count; i++) p.setZ(i, Math.max(p.getZ(i), Math.abs(p.getX(i)))); }); // a telha para na quina: a ponta furava o forro da água vizinha
+    if (!e.transparente) Pecas.apara(o, n, (x, z) => f(1 - Math.max(Math.abs(x), Math.abs(z))), -1.2, 1.2);
+    for (let g = 0; g < 4; g++) o.dentro({ ry: g * G }, () => { tubo(o, [-0.2, 0, 0.33, 0.66, 1].map(s => [1 - s, f(s) + 0.18, 1 - s]), 0.11, e.c.cumeeira); });
     o.bola(0.2, e.c.cumeeira, { y: R + 0.25, lados: 14 }).bola(0.12, e.c.metal, { y: R + 0.5, lados: 12 });
   };
 
