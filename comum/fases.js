@@ -57,7 +57,7 @@
       ['Jardim', [['fonte', 3, 3, G, 0], ['lanternap', 1, 3, G, 0], ['lanternap', 3, 5, G, 0], ['arvore', 1, 5, G, 0], ['canteiro', 1, 4, G, 0], ['varal', 5, 3, G, 0]]],
     ] },
   ];
-  FASES.forEach((f, n) => { f.mapa = Pecas.MAPAS[n]; f.etapas = f.etapas.map(([nome, ps]) => ({ nome, pecas: ps.map(([t, i, k, l, r, m = 0]) => ({ t, i, k, l, r, m })) })); });
+  FASES.forEach((f, n) => { f.mapa = f.mapa ? Pecas.MAPAS.find(m => m.id === f.mapa) || Pecas.MAPAS[n % 5] : Pecas.MAPAS[n]; f.etapas = f.etapas.map(([nome, ps]) => ({ nome, pecas: ps.map(([t, i, k, l, r, m = 0]) => ({ t, i, k, l, r, m })) })); });
 
   // nestas o giro faz parte do desenho; nas outras (parede, mesa, poço...) tanto faz o lado
   const EXATAS = ['telhado', 'canto', 'vale', 'empena', 'rampa', 'rampainv', 'fundtri', 'pisotri', 'escada', 'cantoescada', 'degrau', 'calcadacurva'], RETAS = ['calcada', 'paredediag', 'cercadiag'];

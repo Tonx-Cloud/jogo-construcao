@@ -4,7 +4,7 @@
   const S = 2, H = 2.2, F = 0.4, R = 1.5; // módulo, altura da parede, altura da fundação, subida do telhado
 
   class Obra {
-    constructor(est) { this.est = est; this.partes = []; this.luzes = []; this.brilhos = []; }
+    constructor(est) { this.est = est; this.partes = []; this.luzes = []; this.vidros = []; this.brilhos = []; }
 
     por(geo, cor, o = {}) {
       let g = geo.index ? geo.toNonIndexed() : geo;
@@ -39,7 +39,7 @@
         const v = this.est.deforma(p.getX(i), p.getY(i), p.getZ(i));
         p.setXYZ(i, p.getX(i) + v[0], p.getY(i) + v[1], p.getZ(i) + v[2]);
       }
-      (o.luz ? this.luzes : this.partes).push(g);
+      (o.luz ? this.luzes : o.vidro ? this.vidros : this.partes).push(g);
       return this;
     }
     bloco(w, h, d, cor, o = {}) {
@@ -64,7 +64,7 @@
     }
     geos() {
       const j = a => a.length ? T.mergeGeometries(a) : null;
-      return { corpo: j(this.partes), luz: j(this.luzes), brilhos: this.brilhos };
+      return { corpo: j(this.partes), luz: j(this.luzes), vidro: j(this.vidros), brilhos: this.brilhos };
     }
   }
 

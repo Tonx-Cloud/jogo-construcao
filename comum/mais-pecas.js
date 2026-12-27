@@ -5,10 +5,10 @@
 
   // desenha um pedaço girado/deslocado/esticado
   Obra.prototype.dentro = function (o, fn) {
-    const a = this.partes.length, b = this.luzes.length, c = this.brilhos.length;
+    const a = this.partes.length, b = this.luzes.length, d = this.vidros.length, c = this.brilhos.length;
     fn(this);
     const m = new T.Matrix4().compose(new T.Vector3(o.x || 0, o.y || 0, o.z || 0), new T.Quaternion().setFromEuler(new T.Euler(0, o.ry || 0, 0)), new T.Vector3(o.sx || 1, o.sy || 1, o.sz || 1));
-    for (const g of [...this.partes.slice(a), ...this.luzes.slice(b)]) g.applyMatrix4(m);
+    for (const g of [...this.partes.slice(a), ...this.luzes.slice(b), ...this.vidros.slice(d)]) g.applyMatrix4(m);
     for (const q of this.brilhos.slice(c)) { const v = new T.Vector3(q[0], q[1], q[2]).applyMatrix4(m); q[0] = v.x; q[1] = v.y; q[2] = v.z; }
     return this;
   };

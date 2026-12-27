@@ -158,6 +158,7 @@
       const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(0.35, 'rgba(255,255,255,.25)'); g.addColorStop(1, 'rgba(255,255,255,0)');
       x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c);
     })();
+    const matVidro = new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false, side: T.DoubleSide });
     const matBrilho = new T.SpriteMaterial({ map: texBrilho, color: est.corBrilho || '#ffb454', blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 });
 
     function montar(geos) {
@@ -167,6 +168,7 @@
         if (matTraco) g.add(new T.Mesh(geos.corpo, matTraco));
       }
       if (geos.luz) g.add(new T.Mesh(geos.luz, matLuz));
+      if (geos.vidro) g.add(new T.Mesh(geos.vidro, matVidro));
       for (const [x, y, z, t] of geos.brilhos) { const s = new T.Sprite(matBrilho); s.position.set(x, y, z); s.scale.setScalar(t); g.add(s); }
       return g;
     }
@@ -241,7 +243,7 @@
       const m = acabDe(t);
       if (tipoFantasma === t + m) return; tipoFantasma = t + m; fantasma.clear();
       const g = geosDe(t, m);
-      for (const geo of [g.corpo, g.luz]) if (geo) { const m = new T.Mesh(geo, matFantasma); m.renderOrder = 5; fantasma.add(m); }
+      for (const geo of [g.corpo, g.luz, g.vidro]) if (geo) { const m = new T.Mesh(geo, matFantasma); m.renderOrder = 5; fantasma.add(m); }
     }
     function mostrar() {
       fantasma.visible = !!(escolhida && prev);
@@ -304,7 +306,7 @@
     api_guia = (faltam, erradas, confere) => {
       guia.clear(); guiando = confere || null;
       for (const [ps, mt, e] of [[faltam || [], matGuia, 1], [erradas || [], matMarca, 1.01]]) for (const p of ps) {
-        const q = geosDe(p.t, p.m), g = new T.Group(); for (const geo of [q.corpo, q.luz]) if (geo) g.add(new T.Mesh(geo, mt));
+        const q = geosDe(p.t, p.m), g = new T.Group(); for (const geo of [q.corpo, q.luz, q.vidro]) if (geo) g.add(new T.Mesh(geo, mt));
         g.position.copy(lugar(p)); g.rotation.y = p.r * Math.PI / 2; g.scale.setScalar(e); g.renderOrder = 4; guia.add(g);
       }
     };
@@ -318,7 +320,7 @@
     const marca = new T.Group(); cena.add(marca);
     function marcar(p) {
       marcada = p; marca.clear(); if (!p) return;
-      const g = geosDe(p.t, p.m); for (const geo of [g.corpo, g.luz]) if (geo) marca.add(new T.Mesh(geo, matMarca));
+      const g = geosDe(p.t, p.m); for (const geo of [g.corpo, g.luz, g.vidro]) if (geo) marca.add(new T.Mesh(geo, matMarca));
       marca.position.copy(p.obj.position); marca.rotation.copy(p.obj.rotation);
     }
     function pecaNoPonteiro() {

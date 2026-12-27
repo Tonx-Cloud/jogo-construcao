@@ -64,7 +64,7 @@
 
   // lista = objetos grandes [x, z, ...]; o cachorro também desvia deles
   const M = [
-    { nome: 'Campo', ceu: '#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%', hemi: ['#a99bf0', '#d07a78', 1.55], sol: ['#ffc59a', 2.7], morador: [-5.2, 6.4],
+    { id: 'campo', nome: 'Campo', ceu: '#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%', hemi: ['#a99bf0', '#d07a78', 1.55], sol: ['#ffc59a', 2.7], morador: [-5.2, 6.4],
       lista: [[-6.6, 1.5, 1.15], [-5.6, -3.2, 0.9], [-2.2, -6, 1.2], [6.2, -6.6, 1.25], [13.6, -1.6, 1.1], [14.8, 4, 0.85], [10.2, -5.6, 0], [2.2, -6.4, 0], [-6.8, 9, 0]],
       cenario(o) {
         ilha(o, '#6fa56c', '#7d6a8f', '#4d3f73', '#5f9a72');
@@ -74,7 +74,7 @@
         florzinhas(o, ['#ffe08a', '#ff8f9e', '#fff0dc'], 26, 0.6);
       },
       ambiente(cena, est) { return longe(cena, est, [[-16, -20, colina(11, 5, '#7f7fae', '#5a4f8a')], [2, -25, colina(14, 6.5, '#8a78a8', '#5d4c86')], [20, -17, colina(11, 4.6, '#7f7fae', '#5a4f8a')], [-26, 0, colina(10, 4.4, '#8a78a8', '#5d4c86')]]); } },
-    { nome: 'Praia', ceu: '#2b2a66 0%,#7a4a94 34%,#ee7f80 64%,#ffc27d 100%', hemi: ['#b0a4f2', '#e09a80', 1.6], sol: ['#ffc89a', 2.7], morador: [-5.4, 5.6],
+    { id: 'praia', nome: 'Praia', ceu: '#2b2a66 0%,#7a4a94 34%,#ee7f80 64%,#ffc27d 100%', hemi: ['#b0a4f2', '#e09a80', 1.6], sol: ['#ffc89a', 2.7], morador: [-5.4, 5.6],
       lista: [[-6, 0.6, 1.15], [-4.8, -4.6, 1.3], [1, -6.8, 1.05], [12.6, -4.2, 1.25], [14.4, 2.6, 1], [7.4, -7, 0]],
       cenario(o) {
         ilha(o, '#eac890', '#d9a878', '#8a5f7a', '#dcb27f');
@@ -89,7 +89,7 @@
         this.vivo = t => e.forEach((m, j) => { m.scale.setScalar(1 + Math.sin(t * 0.8 + j * 1.4) * 0.018); m.material.opacity = [0.5, 0.28][j] + Math.sin(t * 0.8 + j) * 0.12; });
         return longe(cena, est, [[-10, -36, o => o.bola(5.5, '#ffd98a', { y: 1.5, luz: true, base: '#ff8f6b', lados: 40 })], [18, -26, colina(7, 3.6, '#7a7aa8', '#5d4c86')], [-26, -14, colina(6, 2.6, '#7a7aa8', '#5d4c86')]]);
       } },
-    { nome: 'Montanha com neve', ceu: '#1f2558 0%,#4b4a96 40%,#a873ae 72%,#f3a5a0 100%', hemi: ['#b8b6ff', '#a08cc8', 1.7], sol: ['#ffcfb0', 2.3], morador: [-5.4, 6],
+    { id: 'neve', nome: 'Montanha com neve', ceu: '#1f2558 0%,#4b4a96 40%,#a873ae 72%,#f3a5a0 100%', hemi: ['#b8b6ff', '#a08cc8', 1.7], sol: ['#ffcfb0', 2.3], morador: [-5.4, 6],
       lista: [[-6.4, 2, 1.1], [-5.4, -3, 1.3], [-1.6, -6.2, 1.05], [2.4, -7, 1.35], [8.4, -6.6, 1.1], [12.8, -3.6, 1.35], [14.6, 1.8, 1], [-6.8, 9.6, 0.7]],
       cenario(o) {
         ilha(o, '#e4e2f6', '#8f8ab8', '#4d4a80', '#c9c6ea');
@@ -98,7 +98,7 @@
         for (let j = 0; j < 12; j++) { const a = j * 1.9 + 0.4, r = 12 + (j % 3) * 0.4; o.bola(0.7, '#f1f0ff', { x: CX + Math.cos(a) * r, z: CZ + Math.sin(a) * r, y: -0.05, sy: 0.3, base: '#cfccee', lados: 14 }); }
       },
       ambiente(cena, est) { this.vivo = caindo(cena, 150, '#ffffff', 0.16, 1); return longe(cena, est, [[-18, -20, pico(12, 13, '#7d7cb0', '#4b4a86', '#f1f0ff')], [0, -27, pico(15, 18, '#8a86ba', '#4f4c8a', '#ffffff')], [18, -21, pico(12, 12, '#7d7cb0', '#4b4a86', '#f1f0ff')], [-27, -4, pico(9, 9, '#8a86ba', '#4f4c8a', '#f1f0ff')], [29, -8, pico(8, 8, '#8a86ba', '#4f4c8a', '#f1f0ff')]]); } },
-    { nome: 'Deserto', ceu: '#2e2560 0%,#84437f 36%,#e8685f 68%,#ffb765 100%', hemi: ['#b49af0', '#e08a68', 1.5], sol: ['#ffbd88', 2.8], morador: [-5.3, 6.2],
+    { id: 'deserto', nome: 'Deserto', ceu: '#2e2560 0%,#84437f 36%,#e8685f 68%,#ffb765 100%', hemi: ['#b49af0', '#e08a68', 1.5], sol: ['#ffbd88', 2.8], morador: [-5.3, 6.2],
       lista: [[-6.2, 1, 1.2], [-4.9, -4.2, 0.9], [2, -6.6, 1.25], [9.6, -6.2, 0.95], [13.4, -2.4, 1.3], [14.6, 4.6, 0.8]],
       cenario(o) {
         ilha(o, '#e2a06c', '#b86a5a', '#6a3f66', '#d08d62');
@@ -108,7 +108,7 @@
         for (let j = 0; j < 9; j++) { const a = j * 2.4, r = 11.8; o.bola(0.9, '#e8ab78', { x: CX + Math.cos(a) * r, z: CZ + Math.sin(a) * r, y: -0.1, sy: 0.22, base: '#d59468', lados: 14 }); }
       },
       ambiente(cena, est) { return longe(cena, est, [[-17, -20, mesa(5.5, 8)], [-6, -27, mesa(3.4, 11)], [9, -26, mesa(6.5, 7)], [23, -16, mesa(4.4, 9)], [-27, -5, mesa(4, 6)], [2, -44, o => o.bola(6, '#ffd07a', { y: 3, luz: true, base: '#ff7f5c', lados: 40 })]]); } },
-    { nome: 'Vale das cerejeiras', ceu: '#2a2560 0%,#6f4492 36%,#e07aa0 68%,#ffb9a0 100%', hemi: ['#b9a8f8', '#d88aa0', 1.6], sol: ['#ffc8ac', 2.6], morador: [-5.4, 6.2],
+    { id: 'cerejeiras', nome: 'Vale das cerejeiras', ceu: '#2a2560 0%,#6f4492 36%,#e07aa0 68%,#ffb9a0 100%', hemi: ['#b9a8f8', '#d88aa0', 1.6], sol: ['#ffc8ac', 2.6], morador: [-5.4, 6.2],
       lista: [[-6.4, 1.4, 1.2], [-5, -3.8, 1.1], [0.4, -6.6, 1.3], [7.6, -6.9, 1.1], [13, -3.8, 1.25], [14.7, 2.6, 0.95], [-6.6, 9.6, 0.8]],
       cenario(o) {
         ilha(o, '#7faa84', '#80698f', '#4d3f73', '#6b9a80');
