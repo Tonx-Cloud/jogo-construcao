@@ -57,3 +57,6 @@ body[data-modo=revestir] .asa{flex:none}
 body #semsalvar{left:12px;transform:none;top:calc(80px + var(--st));width:min(420px,calc(100vw - 96px))}
 
 body:has(#veu.aberto) :is(#proximas,.base){visibility:hidden}
+/* a pinça em cima de barra ou botão ampliava a página inteira, sem volta pela tela 3D. Só a pinça sai, e só no que fica por cima do jogo: nas janelas e na tela inicial o zoom de quem enxerga pouco continua. Quem fechou a janela com a página ampliada desfaz a pinça nas barras */
+body>:not(dialog,#tela,#inicio){touch-action:pan-x pan-y}
+body.ampliada>:not(dialog,#tela,#inicio){touch-action:pan-x pan-y pinch-zoom}

@@ -10,7 +10,8 @@
   const boa = p => Array.isArray(p) && Object.hasOwn(Pecas.PECAS, p[0]) && (p.length === 5 || p.length === 6) && p.slice(1).every(Number.isInteger) && (p[5] || 0) >= 0 && (p[5] || 0) < Pecas.ACABAMENTOS.length;
   const pisosBons = v => { const r = {}; if (v && typeof v === 'object') for (const [c, n] of Object.entries(v)) if (/^c(,-?\d+){3}(,[ab])?$/.test(c) && Number.isInteger(n) && n > 0) r[c] = n; return r; }; // revestimento de cada piso, por vaga
   const mapaDe = id => Pecas.MAPAS.find(m => m.id === id);
-  let problema = ''; const ouvintes = [];
+  let problema = ''; const ouvintes = [], vigias = []; // vigia = pergunta "o que eu abri mudou fora desta página?" (outra aba, ou página antiga devolvida pelo Voltar)
+  const mudouFora = () => vigias.some(f => { try { return f(); } catch { return false; } });
 
   // '' = gravou e conferiu; 'cheio' ou 'bloqueado' = não gravou
   function gravar(k, texto) {
@@ -19,7 +20,7 @@
     if (r === 'cheio') { try { if (!localStorage.length) r = 'bloqueado'; } catch { r = 'bloqueado'; } }
     return r;
   }
-  const avisa = r => { problema = r; ouvintes.forEach(f => f(r)); return !r; };
+  const avisa = r => { if (problema === 'outra') r = 'outra'; /* só abrir de novo resolve */ problema = r; ouvintes.forEach(f => f(r)); return !r; };
 
   // cor dos móveis: chave só dela (docs/pintura-moveis.md). de = data de criação da obra, 0 nas fases
   function lerTintas(id, de) { const d = json(TINTA + id), t = {}; if (!d || typeof d.t !== 'object' || !d.t || (d.de || 0) !== (de || 0)) return t; for (const [k, c] of Object.entries(d.t)) if (c && Pecas.Tintas.valida(c)) t[k] = c; return t; }
@@ -29,9 +30,9 @@
     return { id, nome: String(d.nome || 'Construção').slice(0, 40), mapa: mapaDe(d.mapa) ? d.mapa : '', mapaPedido: d.mapa || '', cores: d.cores || '', criada: d.criada || 0, mudou: d.mudou || 0, pecas: ps.filter(boa), estranhas: ps.filter(p => !boa(p)), pisos: pisosBons(d.pisos), terra: terraBoa(d.terra), tintas: lerTintas(id, d.criada), guardada: true };
   }
   function ler(id) {
-    const d = json(OBRA + id); if (d && Array.isArray(d.pecas)) return montar(id, d);
+    const d = json(OBRA + id); if (d && Array.isArray(d.pecas)) return { ...montar(id, d), cru: pega(OBRA + id) };
     const velha = id === 'casa' ? RAIZ + 'casa:1' : id.startsWith('livre-') ? RAIZ + 'livre:' + id.slice(6) : null, ps = velha && json(velha); if (!Array.isArray(ps)) return null;
-    const mapa = id === 'casa' ? '' : id.slice(6); return montar(id, { nome: mapa ? mapaDe(mapa)?.nome || 'Construção' : 'Minha casa', mapa, cores: pega(PALETA) || '', pecas: ps });
+    const mapa = id === 'casa' ? '' : id.slice(6); return { ...montar(id, { nome: mapa ? mapaDe(mapa)?.nome || 'Construção' : 'Minha casa', mapa, cores: pega(PALETA) || '', pecas: ps }), cru: pega(OBRA + id) };
   }
   function lista() {
     const ids = new Set(); for (const k of chaves()) { if (k.startsWith(OBRA)) ids.add(k.slice(OBRA.length)); else if (k === RAIZ + 'casa:1') ids.add('casa'); else if (k.startsWith(RAIZ + 'livre:') && json(k)?.length) ids.add('livre-' + k.slice(RAIZ.length + 6)); }
@@ -40,10 +41,14 @@
   // terra da colina: { 'i,k': blocos }
   const terraBoa = v => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter(([c, n]) => /^-?\d+,-?\d+$/.test(c) && Number.isInteger(n) && n > 0 && n < 7));
   function salvar(o, pecas, pisos, tintas, terra) {
-    if (o.apagada) return true; if (pecas) o.pecas = pecas; if (pisos) o.pisos = pisos; if (tintas) o.tintas = tintas; if (terra) o.terra = terra; const agora = Date.now(); o.criada = o.criada || agora; o.mudou = agora;
-    const ok = avisa(gravar(OBRA + o.id, JSON.stringify({ v: 1, nome: o.nome, mapa: o.mapa || o.mapaPedido, cores: o.cores, criada: o.criada, mudou: o.mudou, pecas: [...o.pecas, ...o.estranhas], ...(Object.keys(o.pisos || {}).length ? { pisos: o.pisos } : {}), ...(Object.keys(o.terra || {}).length ? { terra: o.terra } : {}) }))); if (ok) o.guardada = true; return ok && gravarTintas(o.id, o.tintas || {}, o.criada);
+    if (o.apagada) return true; if (pega(OBRA + o.id) !== (o.cru ?? null)) return avisa('outra'); // o que está guardado não é mais o que esta página leu: gravar agora apagaria o trabalho da outra
+    if (pecas) o.pecas = pecas; if (pisos) o.pisos = pisos; if (tintas) o.tintas = tintas; if (terra) o.terra = terra; const agora = Date.now(); o.criada = o.criada || agora; o.mudou = agora;
+    const texto = JSON.stringify({ v: 1, nome: o.nome, mapa: o.mapa || o.mapaPedido, cores: o.cores, criada: o.criada, mudou: o.mudou, pecas: [...o.pecas, ...o.estranhas], ...(Object.keys(o.pisos || {}).length ? { pisos: o.pisos } : {}), ...(Object.keys(o.terra || {}).length ? { terra: o.terra } : {}) }), ok = avisa(gravar(OBRA + o.id, texto)); if (ok) { o.guardada = true; o.cru = texto; } return ok && gravarTintas(o.id, o.tintas || {}, o.criada);
   }
-  const nova = (id, nome, mapa, pecas = []) => ({ id, nome, mapa, mapaPedido: mapa, cores: '', criada: 0, mudou: 0, pecas, estranhas: [], pisos: {}, tintas: {}, terra: {}, guardada: false });
+  const nova = (id, nome, mapa, pecas = []) => ({ id, nome, mapa, mapaPedido: mapa, cores: '', criada: 0, mudou: 0, pecas, estranhas: [], pisos: {}, tintas: {}, terra: {}, guardada: false, cru: pega(OBRA + id) });
+  // lista das fases vencidas: sempre relida na hora, porque outra aba pode ter vencido outra fase
+  const vencidas = () => { const f = json(FEITAS); return Array.isArray(f) ? f : []; };
+  function venceu(n) { const f = vencidas(); if (f.includes(n)) return true; f.push(n); return avisa(gravar(FEITAS, JSON.stringify(f))); }
   const idNovo = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   function apagar(o) { o.apagada = true; apagaChave(OBRA + o.id); apagaChave(CAPA + o.id); apagaChave(TINTA + o.id); apagaChave(ORDEM + o.id); if (o.id === 'casa') apagaChave(RAIZ + 'casa:1'); if (o.id.startsWith('livre-')) apagaChave(RAIZ + 'livre:' + o.id.slice(6)); if (pega(ABERTA) === o.id) apagaChave(ABERTA); }
 
@@ -74,7 +79,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
 <dialog id="filme"><h2></h2><p></p><button type="button" class="ok" id="editar">Continuar construindo</button><button type="button" id="gravar">Salvar ou compartilhar o vídeo</button><button type="button" id="denovo">Ver de novo</button><button type="button" id="outrofilme"></button></dialog>
 <dialog id="gravado"><h2>Vídeo pronto</h2><video controls playsinline></video><a>Salvar vídeo</a><button type="button" id="mandar" hidden>Compartilhar</button></dialog>
 <button type="button" id="semsalvar" role="alert" hidden></button>`;
-  const MOTIVO = { cheio: 'Não deu pra salvar: o espaço deste navegador acabou. Apague uma construção que você não quer mais.', bloqueado: 'Este navegador não está deixando salvar. Se for uma aba anônima, abra o jogo numa aba normal.' };
+  const MOTIVO = { outra: 'Esta construção mudou em outra janela. Toque aqui para abrir a mais nova.', cheio: 'Não deu pra salvar: o espaço deste navegador acabou. Apague uma construção que você não quer mais.', bloqueado: 'Este navegador não está deixando salvar. Se for uma aba anônima, abra o jogo numa aba normal.' };
   const icone = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, VIDEO = icone('M4 6.5h11v11H4zM15 11l5.5-3.5v9L15 13'), MAIS = icone('M5.5 12h.01M12 12h.01M18.5 12h.01');
 
   // chamar antes de Motor.criar: põe os diálogos na página para a interface e os sons acharem
@@ -88,7 +93,16 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
 
     // ---------- aviso de armazenamento ----------
     const pinta = r => { el('semsalvar').hidden = !r; el('semsalvar').textContent = MOTIVO[r] || ''; for (const d of ['obras', 'nova']) { const p = el(d).querySelector('.ruim'); p.hidden = !r; p.textContent = MOTIVO[r] || ''; } if (!r) titulo(); };
-    ouvintes.push(pinta); el('semsalvar').onclick = () => { if (problema === 'cheio') mostrar(); else el('semsalvar').hidden = true; };
+    ouvintes.push(pinta); el('semsalvar').onclick = () => { if (problema === 'outra') location.reload(); else if (problema === 'cheio') mostrar(); else el('semsalvar').hidden = true; };
+    // ---------- a mesma construção aberta em dois lugares ----------
+    const RELEU = RAIZ + 'releu'; let avisouOutra = false;
+    ouvintes.push(r => { if (r !== 'outra' || avisouOutra || vitrine) return; avisouOutra = true; J.cancelar(); if (el('pergunta').open) return; perguntar({ titulo: 'Esta construção mudou em outra janela', texto: 'Para não apagar o que foi feito lá, nada mais é salvo aqui. Abra a mais nova para continuar. A última peça posta nesta janela pode não ter sido guardada.', sim: 'Abrir a mais nova' }).then(v => { if (v) location.reload(); }); });
+    vigias.push(() => { const o = daVez(); return !!o && !o.apagada && pega(OBRA + o.id) !== (o.cru ?? null); });
+    if (!vitrine) {
+      addEventListener('storage', () => { if (mudouFora()) avisa('outra'); });
+      addEventListener('pageshow', e => { if (e.persisted && mudouFora()) { try { sessionStorage.setItem(RELEU, '1'); } catch {} location.reload(); } }); // o Voltar do aparelho devolve a página como estava: se a obra andou depois, abre de novo em vez de gravar a velha por cima
+      try { if (sessionStorage.getItem(RELEU)) { sessionStorage.removeItem(RELEU); setTimeout(() => J.recado('Abri a versão mais nova desta construção.'), 600); } } catch {}
+    }
 
     // ---------- em que ordem as peças entraram ----------
     const rastro = vitrine ? null : Obra.rastro({ J, id: fotoId, le: id => json(ORDEM + id), grava: (id, v) => { try { localStorage.setItem(ORDEM + id, JSON.stringify(v)); } catch {} } }); // sem espaço o vídeo usa a ordem sensata
@@ -151,7 +165,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
           abrir: () => aberta ? continuar() : ir(`?livre&obra=${o.id}`), video: o.pecas.length ? qual => aberta ? (Inicio.entrar(true), assistir(false, qual)) : ir(`?livre&obra=${o.id}&video${qual === 'obra' ? '=obra' : ''}`) : null,
           opcoes: {
             async renomear() { const n = await perguntar({ titulo: 'Renomear', campo: o.nome, sim: 'Salvar nome' }); if (typeof n !== 'string') return; viva.nome = n; salvar(viva, aberta ? pecasDe() : undefined); titulo(); listar(); },
-            duplicar() { const c = { ...viva, id: idNovo(), nome: `${o.nome.slice(0, 32)} (cópia)`, criada: 0, pecas: aberta ? pecasDe() : viva.pecas, pisos: aberta ? J.pisos() : viva.pisos, terra: aberta ? J.terras() : viva.terra, tintas: aberta ? J.tintas() : viva.tintas }; if (salvar(c)) for (const [k, v] of [[CAPA, foto], [ORDEM, pega(ORDEM + o.id)]]) if (v) { try { localStorage.setItem(k + c.id, v); } catch {} } listar(); },
+            duplicar() { const c = { ...viva, cru: null, id: idNovo(), nome: `${o.nome.slice(0, 32)} (cópia)`, criada: 0, pecas: aberta ? pecasDe() : viva.pecas, pisos: aberta ? J.pisos() : viva.pisos, terra: aberta ? J.terras() : viva.terra, tintas: aberta ? J.tintas() : viva.tintas }; if (salvar(c)) for (const [k, v] of [[CAPA, foto], [ORDEM, pega(ORDEM + o.id)]]) if (v) { try { localStorage.setItem(k + c.id, v); } catch {} } listar(); },
             async apagar() { if (!await perguntar({ titulo: `Apagar ${o.nome}?`, texto: `${quantas(o.pecas.length)}. Depois de apagar não dá pra recuperar.`, sim: 'Apagar', perigo: true })) return; const devia = problema; /* o que ficou de fora entra agora que abriu espaço */ apagar(viva); avisa(''); if (aberta) { location.search = fase ? `?fase=${fase}&modo=projeto` : '?livre'; return; } if (devia) J.salvar(); listar(); },
           } });
       }));
@@ -182,5 +196,5 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
     return { mostrar, assistir, fotografar };
   }
 
-  window.Galeria = { lerTintas, gravarTintas, daPagina, preparar, ligar, lista, ler, nova, idNovo, boa, pisosBons, terraBoa, salvar, apagar };
+  window.Galeria = { gravar, avisar: avisa, vigiar: f => vigias.push(f), vencidas, venceu, lerTintas, gravarTintas, daPagina, preparar, ligar, lista, ler, nova, idNovo, boa, pisosBons, terraBoa, salvar, apagar };
 })();

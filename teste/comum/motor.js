@@ -641,7 +641,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       },
       desfazer() {
         const h = historico.pop(); if (!h) return; Som.efeito('desfazer');
-        if (h.pintou) { const p = tem(h.onde); if (p && nomeTinta(p) === h.pintou) { repintar(p, h.antes); } } else if (h.trocou) trocarCasa(h.trocou, h.pisos, h.tintas, h.terra); else if (h.aterrou) for (const [c, n] of h.aterrou) aterrar(...c.split(',').map(Number), n); else if (h.revestiu) { for (const [c, n] of h.revestiu) if (tem(c)) vestirPiso(tem(c), n); mudouSombra(); } else if (h.pos) { excluir(h.pos); if (h.antiga) incluir(h.antiga, true); } else incluir(h.tirou, true);
+        if (h.pintou) { const p = tem(h.onde); if (p && nomeTinta(p) === h.pintou) { repintar(p, h.antes); } } else if (h.trocou) trocarCasa(h.trocou, h.pisos, h.tintas, h.terra); else if (h.aterrou) for (const [c, n] of h.aterrou) aterrar(...c.split(',').map(Number), n); else if (h.revestiu) { for (const [c, n] of h.revestiu) if (tem(c)) vestirPiso(tem(c), n); mudouSombra(); } else { const some = p => { const q = p && tem(chave(p)); if (q) excluir(q); }; /* trocar em lote, apagar e recomeçar refazem todas as peças: a que vale é a que está na vaga agora, não a que o histórico guardou */ if (h.pos) { some(h.pos); if (h.antiga) { some(h.antiga); incluir(h.antiga, true); } } else { some(h.tirou); incluir(h.tirou, true); } }
         guardar();
         marcar(null); procurar(!temPonteiro); mostrar(); avisar();
       },

@@ -25,5 +25,12 @@
     for (const d of janelas) vigia(d, 'open', segura); for (const o of outras) vigia(o.el, 'class', segura);
     addEventListener('popstate', () => { if (history.state?.guarda) return; const fs = abertas(); if (!fs.length) return history.back(); fs.at(-1)(); segura(); });
   }
+  // página ampliada (zoom de acessibilidade dentro de uma janela): as barras sobre o jogo voltam a aceitar a pinça até a página voltar ao tamanho
+  // (bancada.css), e ao fechar a última janela o navegador é convidado a desfazer a ampliação sozinho
+  if (window.visualViewport && window.parent === window) {
+    const vv = visualViewport, meta = document.querySelector('meta[name=viewport]'), olha = () => document.body.classList.toggle('ampliada', vv.scale > 1.01);
+    vv.addEventListener('resize', olha); vv.addEventListener('scroll', olha);
+    document.addEventListener('close', () => { if (vv.scale <= 1.01 || !meta || document.querySelector('dialog[open]')) return; const c = meta.content; meta.content = c + ',maximum-scale=1'; setTimeout(() => { meta.content = c; olha(); }, 300); }, true);
+  }
   window.Janelas = { arrumar, voltar, aoTopo: d => { const m = d.querySelector('.miolo'); if (m) m.scrollTop = 0; } };
 })();
