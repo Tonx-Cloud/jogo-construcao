@@ -784,7 +784,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     addEventListener('resize', medidas); medidas();
 
     // ---------- entrada ----------
-    let apertou = null, pendente = false;
+    let apertou = null, pendente = false, ultimoLugar = null; // o toque anterior com peça na mão, para o toque duplo
     const ler = e => { ponteiro.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); temPonteiro = true; };
     // dois dedos: a pinça e o arrasto são do OrbitControls; o giro por torção é feito aqui
     const dedos = new Map(), CIMA = new T.Vector3(0, 1, 0);
@@ -853,8 +853,11 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
         const p = pecaNoPonteiro(); marcar(p); avisar();
         if (mouse && p) api.tirarMarcada();
       } else if (escolhida) {
-        procurar(); mostrar(); avisar();
-        if (mouse) api.colocar();
+        // dois toques rápidos no mesmo lugar confirmam: o primeiro escolhe, o segundo coloca
+        const antes = ultimoLugar, agora = performance.now();
+        ultimoLugar = mouse ? null : { t: agora, x: e.clientX, y: e.clientY, peca: escolhida };
+        if (antes && !mouse && prev?.ok && antes.peca === escolhida && agora - antes.t < 450 && Math.hypot(e.clientX - antes.x, e.clientY - antes.y) < 40) { ultimoLugar = null; api.colocar(); }
+        else { procurar(); mostrar(); avisar(); if (mouse) api.colocar(); }
       } else { ray.setFromCamera(ponteiro, cam); if (ray.intersectObject(cao.grupo, true).length) { cao.carinho(); Som.voz('carinho'); } else if (ray.intersectObject(mestre.grupo, true).length) mestre.acenar(); else { const p = pecaNoPonteiro(); if (abre.pode(p)) abre.alternar(p); else chamar(p); } } // com peça na mão ou tirando, o toque é da obra
     });
     // mão vazia: o toque chama o carpinteiro para aquele lugar, por fora ou por dentro da casa
@@ -1011,7 +1014,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       let txt = J.mapa.size ? '' : 'Toque em Peças pra começar.';
       if (e.pintando) txt = e.marcada ? `Pintando: ${PECAS[e.marcada.t].toLowerCase()}. Escolha a cor.` : `${J.toque ? 'Toque' : 'Clique'} no móvel que você quer pintar.`;
       else if (e.tirando) txt = e.marcada ? `Selecionada: ${PECAS[e.marcada.t].toLowerCase()}. ${J.toque ? 'Toque em Tirar.' : 'Clique pra tirar.'}` : `${J.toque ? 'Toque' : 'Passe o mouse'} na peça que você quer tirar.`;
-      else if (e.escolhida && e.prev) txt = e.prev.ok ? (J.toque ? 'Cabe aqui. Toque em outro lugar pra mudar, ou em Confirmar.' : 'Cabe aqui. Clique pra confirmar, aperte R pra girar.') : `Não cabe: ${e.prev.motivo}.`;
+      else if (e.escolhida && e.prev) txt = e.prev.ok ? (J.toque ? 'Cabe aqui. Toque de novo rapidinho pra confirmar.' : 'Cabe aqui. Clique pra confirmar, aperte R pra girar.') : `Não cabe: ${e.prev.motivo}.`;
       if (e.revestindo !== null) txt = `${J.toque ? 'Toque' : 'Clique'} num piso ou numa base para pôr ${PECAS[e.escolhida].toLowerCase()}. Arraste para fazer vários.${J.toque ? ' Dois dedos giram.' : ' O botão direito gira.'}`;
       if (e.cavando) txt = `${J.toque ? 'Passe o dedo' : 'Clique e arraste'} no gramado para ${e.cavando > 0 ? 'levantar' : 'abaixar'} a terra.${J.toque ? ' Dois dedos giram.' : ' O botão direito gira.'}`;
       if (e.erro) txt = e.erro; else if (e.recado) txt = e.recado;
