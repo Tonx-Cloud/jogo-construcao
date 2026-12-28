@@ -1,6 +1,8 @@
 // O que mudou no jogo, do mais novo para o mais velho. Só entra o que vai junto nesta versão.
 // id: qualquer texto que não se repita; quando o primeiro da lista muda, a bolinha volta para todo mundo. t: peça da figura.
 window.NOVIDADES = [
+  { id: '28-12-passeio', dia: '28 de dezembro', t: 'porta', titulo: 'Ande pela casa', texto: 'Com a mão vazia, toque num lugar e o carpinteiro vai até lá: entra pela porta, sobe a escada e passeia no gramado.' },
+  { id: '28-12-livre', dia: '28 de dezembro', t: 'fundacao', titulo: 'Construção livre do seu jeito', texto: 'Escolha a paisagem e comece vazio ou com uma fundação sorteada. A lâmpada sugere peças que combinam com a sua casa.' },
   { id: '27-12-estante', dia: '27 de dezembro', t: 'estante', titulo: 'Prateleira nova', texto: 'As peças e as latas de tinta ficam em tábuas de madeira clara, no mesmo estilo das janelas.' },
   { id: '27-12-tudo-no-lugar', dia: '27 de dezembro', t: 'arvore', titulo: 'Tudo no lugar', texto: 'Árvores e casas do fundo ficam firmes no chão. Nada mais no ar, nem barco na areia.' },
   { id: '27-12-colina', dia: '27 de dezembro', t: 'portaonda', titulo: 'Casa na colina', texto: 'Paredes curvas, porta em arco e telhado de grama. Monte a casa e toque em Cobrir a casa para a terra subir em volta.' },

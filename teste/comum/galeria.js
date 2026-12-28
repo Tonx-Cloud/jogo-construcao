@@ -62,6 +62,43 @@
     return o;
   }
 
+  // ---------- fundações prontas: só a base, em desenhos sorteados, para a pessoa continuar do jeito dela ----------
+  const BASE = RAIZ + 'base';
+  const ret = (x, y, w, h) => { const c = []; for (let i = 0; i < w; i++) for (let k = 0; k < h; k++) c.push([x + i, y + k]); return c; };
+  const sorte = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const DESENHOS = [
+    ['Retângulo', () => ret(0, 0, sorte(3, 5), sorte(2, 4))],
+    ['Em L', () => [...ret(0, 0, sorte(4, 5), 2), ...ret(0, 2, 2, sorte(2, 3))]],
+    ['Em U', () => { const w = sorte(4, 6), a = w > 4 ? 2 : 1, h = sorte(2, 3); return [...ret(0, 0, w, 2), ...ret(0, 2, a, h), ...ret(w - a, 2, a, h)]; }],
+    ['Em T', () => { const w = sorte(4, 5); return [...ret(0, 0, w, 2), ...ret(1, 2, w - 2, sorte(2, 3))]; }],
+    ['Em cruz', () => [...ret(0, 2, 6, 2), ...ret(2, 0, 2, 2), ...ret(2, 4, 2, 2)]],
+    ['Com varanda', () => { const w = sorte(3, 4), h = sorte(3, 4); return [...ret(0, 0, w, h), ...ret(w, 0, sorte(1, 2), 1)]; }],
+    ['Duas alas', () => [...ret(0, 0, 3, 3), ...ret(3, 2, sorte(2, 3), 3)]],
+    ['Pátio no meio', () => { const w = sorte(4, 5), h = sorte(4, 5); return ret(0, 0, w, h).filter(([x, y]) => !x || !y || x === w - 1 || y === h - 1); }],
+  ];
+  const sortearBases = (n = 5) => [...DESENHOS].sort(() => Math.random() - 0.5).slice(0, n).map(([nome, f]) => ({ nome, cel: f() }));
+  const vira = cel => { const r = cel.map(([x, y]) => [y, -x]), m = Math.min(...r.map(c => c[1])); return r.map(([x, y]) => [x, y - m]); };
+  const desenho = cel => { const w = 1 + Math.max(...cel.map(c => c[0])), h = 1 + Math.max(...cel.map(c => c[1])), n = Math.max(w, h); return `<svg viewBox="${(w - n) / 2} ${(h - n) / 2} ${n} ${n}" aria-hidden="true">${cel.map(([x, y]) => `<rect x="${x + 0.06}" y="${y + 0.06}" width=".88" height=".88" rx=".14"/>`).join('')}</svg>`; };
+  // procura no terreno deste cenário onde o desenho cabe inteiro (sem água, poste ou morador), o mais perto do meio
+  function fundar(J, id) {
+    let p; try { p = JSON.parse(sessionStorage.getItem(BASE)); sessionStorage.removeItem(BASE); } catch {}
+    if (!p || p.id !== id || J.mapa.size) return;
+    const A = J.area; let cel = p.cel, melhor = null, parte = [];
+    const chao = (i, k) => ['fundacao', 'palafita'].map(t => ({ t, i, k, l: 0, r: 0, m: 0 })).find(q => !J.motivo(q)); // na água a base é palafita
+    for (let g = 0; g < 4 && !melhor; g++, cel = vira(cel)) {
+      const w = 1 + Math.max(...cel.map(c => c[0])), h = 1 + Math.max(...cel.map(c => c[1]));
+      for (let i = A.i0; i <= A.i1 - w + 1; i++) for (let k = A.k0; k <= A.k1 - h + 1; k++) {
+        const ps = cel.map(([x, y]) => chao(i + x, k + y)).filter(Boolean), d = Math.hypot(i + w / 2 - 2, k + h / 2 - 2);
+        if (ps.length === cel.length && (!melhor || d < melhor[0])) melhor = [d, ps];
+        if (ps.length > parte.length) parte = ps;
+      }
+    }
+    const ps = melhor ? melhor[1] : parte.length >= 4 ? parte : null; // em cenário apertado vai o pedaço que couber
+    if (!ps) return J.recado('Essa fundação não coube neste cenário. Monte a sua com as Peças.');
+    J.carregar(ps.map(q => [q.t, q.i, q.k, q.l, q.r, q.m])); J.salvar();
+    if (!melhor) J.recado('Coube só uma parte da fundação neste cenário. Complete com as Peças.');
+  }
+
   // ---------- telas ----------
   const CSS = `#obras{width:min(720px,95vw)}#obras h3{font-size:19px;margin:20px 0 10px}
 .obras{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
@@ -69,12 +106,12 @@
 #obras .obra .foto{display:flex;align-items:flex-end;width:100%;aspect-ratio:400/230;margin:0;padding:0;border-radius:0;text-align:left;background-size:cover;background-position:center}
 .obra .foto span{display:block;width:100%;padding:26px 12px 8px;background:linear-gradient(#1f194200,#1f1942e6 45%);line-height:1.2;overflow-wrap:anywhere}.obra b{display:block;font-size:18px}.obra small{font-size:13.5px}
 .obra .bs{display:flex;gap:6px;padding:8px}.obra .bs button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:4px 8px;border-radius:12px;background:#4d3f88;font-size:15.5px}.obra .bs .ok{background:var(--lume);color:var(--noite);font-weight:700}.obra .bs .mais{flex:0 0 50px}.obra .bs[hidden]{display:none}.obra .bs+.bs{padding-top:0}.obra .filmes button{font-size:14.5px;line-height:1.15}.obra .bs svg{width:19px;height:19px}.obra .bs .mais svg{width:26px;height:26px;stroke-width:3.6}.obra .bs .apaga{background:#8e1f3c;color:#fff}
-#paisagens{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin:6px 0 4px;max-height:44vh;overflow:auto;padding:3px}#paisagens button{padding:0;min-height:84px;border-radius:12px;overflow:hidden;display:flex;align-items:flex-end;text-align:left;background-size:cover;background-position:center;font-size:14.5px}#paisagens span{width:100%;background:#1f1942d9;padding:6px 9px;line-height:1.15}#paisagens [aria-pressed=true]{outline:3px solid var(--lume)}#paisagens [aria-pressed=true] span{background:var(--lume);color:var(--noite);font-weight:700}
+#paisagens{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin:6px 0 4px;max-height:23vh;overflow:auto;padding:3px}body #outrasbases{min-height:40px;padding:4px 10px;font-size:14px;margin:4px 0}#bases{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;margin:6px 0 4px;padding:3px}body #bases button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:76px;margin:0;padding:4px;font-size:13px;border-radius:12px}#bases svg{width:46px;height:46px;fill:currentColor;stroke:none}body #bases button[aria-pressed=true]{background:var(--acao);color:#fff}#paisagens button{padding:0;min-height:84px;border-radius:12px;overflow:hidden;display:flex;align-items:flex-end;text-align:left;background-size:cover;background-position:center;font-size:14.5px}#paisagens span{width:100%;background:#1f1942d9;padding:6px 9px;line-height:1.15}#paisagens [aria-pressed=true]{outline:3px solid var(--lume)}#paisagens [aria-pressed=true] span{background:var(--lume);color:var(--noite);font-weight:700}
 dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:block;width:100%;min-height:48px;margin-top:4px;padding:6px 14px;border-radius:12px;border:2px solid #6b5fa3;background:#1f1942;color:inherit;font:inherit}.miolo>.ruim{background:#8e1f3c;color:#fff;border-radius:12px;padding:9px 14px}.miolo>.ruim[hidden]{display:none}
 #nova{width:min(560px,94vw)}#pergunta .perigo{background:#a3264a;color:#fff;font-weight:700}#gravado video{display:block;width:100%;max-height:50vh;border-radius:12px;background:#1f1942}#gravado a{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:8px;border-radius:14px;background:var(--lume);color:var(--noite);font-weight:700}
 #semsalvar{position:fixed;left:50%;transform:translateX(-50%);top:calc(122px + env(safe-area-inset-top));width:min(420px,92vw);min-height:48px;padding:9px 16px;border-radius:12px;background:#8e1f3c;color:#fff;font-size:15.5px;line-height:1.25}#semsalvar[hidden]{display:none}`;
   const HTML = `<dialog id="obras"><h2>Minhas construções</h2><p class="ruim" hidden></p><button type="button" class="ok" id="obranova">Nova construção</button><p id="semobras" style="margin:14px 0 4px">Quando você construir alguma coisa, ela aparece aqui.</p><h3 id="tlivres">Construção livre</h3><div class="obras" id="livres"></div><h3 id="tfases">Fases concluídas</h3><div class="obras" id="prontas"></div></dialog>
-<dialog id="nova"><h2>Nova construção</h2><p class="ruim" hidden></p><label class="campo">Nome<input id="nomenova" maxlength="40" autocomplete="off" enterkeyhint="done"></label><p style="margin:0">Paisagem</p><div id="paisagens"></div><button type="button" class="ok" id="criar">Criar</button><button type="button" id="fecharnova">Cancelar</button></dialog>
+<dialog id="nova"><h2>Nova construção</h2><p class="ruim" hidden></p><label class="campo">Nome<input id="nomenova" maxlength="40" autocomplete="off" enterkeyhint="done"></label><p style="margin:0">Paisagem</p><div id="paisagens"></div><p style="margin:8px 0 0">Começar com</p><div id="bases"></div><button type="button" id="outrasbases">Sortear outros desenhos</button><button type="button" id="jafeitas" hidden>Continuar uma que já fiz</button><button type="button" class="ok" id="criar">Criar</button><button type="button" id="fecharnova">Cancelar</button></dialog>
 <dialog id="pergunta"><h2></h2><p></p><label class="campo">Nome<input maxlength="40" autocomplete="off" enterkeyhint="done"></label><button type="button" class="ok" id="sim"></button><button type="button" id="nao">Cancelar</button></dialog>
 <dialog id="filme"><h2></h2><p></p><button type="button" class="ok" id="editar">Continuar construindo</button><button type="button" id="gravar">Salvar ou compartilhar o vídeo</button><button type="button" id="denovo">Ver de novo</button><button type="button" id="outrofilme"></button></dialog>
 <dialog id="gravado"><h2>Vídeo pronto</h2><video controls playsinline></video><a>Salvar vídeo</a><button type="button" id="mandar" hidden>Compartilhar</button></dialog>
@@ -89,7 +126,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
     const el = id => document.getElementById(id), abre = d => { if (!d.open) d.showModal(); }, daVez = () => fase ? jeito() : livre, fotoId = () => daVez() ? daVez().id : 'fase-' + fase, nomeAtual = () => daVez() ? daVez().nome : Fases.FASES[fase - 1].nome;
     const feitas = () => { const f = json(FEITAS); return Array.isArray(f) ? f.filter(n => Fases.FASES[n - 1]).sort((a, b) => a - b) : []; };
     const paisagem = id => { const n = Fases.FASES.findIndex(f => f.mapa.id === id) + 1, m = mapaDe(id); if (m && !n) return Cenario.capa(m); return `url(mapas/${m ? n : 0}.jpg),linear-gradient(${m ? m.ceu : '#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%'})`; };
-    const titulo = () => { if (!fase) document.querySelector('#nomeobra').textContent = livre.guardada ? livre.nome : 'Fim de tarde'; }; titulo();
+    const titulo = () => { if (fase) return; const n = J.mapa.size; el('nomeobra').textContent = 'Construção livre'; el('placar').textContent = `${livre.guardada ? livre.nome : 'Fim de tarde'} · ${n === 1 ? '1 peça' : `${n} peças`}`; }; titulo();
 
     // ---------- aviso de armazenamento ----------
     const pinta = r => { el('semsalvar').hidden = !r; el('semsalvar').textContent = MOTIVO[r] || ''; for (const d of ['obras', 'nova']) { const p = el(d).querySelector('.ruim'); p.hidden = !r; p.textContent = MOTIVO[r] || ''; } if (!r) titulo(); };
@@ -185,15 +222,27 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
       el('paisagens').replaceChildren(...[{ id: '', nome: 'Fim de tarde' }, ...Pecas.MAPAS].map(m => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = m.id; b.style.backgroundImage = paisagem(m.id); b.setAttribute('aria-pressed', m.id === escolhido); const s = document.createElement('span'); s.textContent = m.nome; b.append(s); return b; }));
       if (!digitou) el('nomenova').value = sugere();
     }
-    el('obranova').onclick = () => { escolhido = ''; digitou = false; paisagens(); abre(el('nova')); };
+    let bases = [], base = -1;
+    function mostraBases() {
+      el('bases').replaceChildren(...[null, ...bases].map((d, n) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.n = n - 1; b.setAttribute('aria-pressed', n - 1 === base); b.innerHTML = d ? `${desenho(d.cel)}<span>${d.nome}</span>` : '<span>Vazio</span>'; return b; }));
+    }
+    function novaObra(jaFeitas) { // jaFeitas: veio de "Construção livre", então oferece voltar para uma obra começada
+      escolhido = ''; digitou = false; base = -1; bases = sortearBases(); paisagens(); mostraBases();
+      el('jafeitas').hidden = !(jaFeitas && lista().some(o => o.pecas.length)); abre(el('nova'));
+    }
+    el('obranova').onclick = () => novaObra(false);
+    el('bases').onclick = e => { const b = e.target.closest('button'); if (!b) return; base = +b.dataset.n; for (const x of el('bases').children) x.setAttribute('aria-pressed', x === b); };
+    el('outrasbases').onclick = () => { bases = sortearBases(); base = -1; mostraBases(); };
+    el('jafeitas').onclick = () => { el('nova').close(); el('obranova').blur(); mostrar(); };
     el('nomenova').oninput = () => { digitou = true; }; el('nomenova').onkeydown = e => { if (e.key === 'Enter') el('criar').click(); };
     el('paisagens').onclick = e => { const b = e.target.closest('button'); if (!b) return; escolhido = b.dataset.id; if (!digitou) el('nomenova').value = sugere(); for (const x of el('paisagens').children) x.setAttribute('aria-pressed', x === b); };
     el('fecharnova').onclick = () => el('nova').close();
-    el('criar').onclick = () => { const o = nova(idNovo(), el('nomenova').value.trim() || sugere(), escolhido); if (salvar(o)) ir(`?livre&obra=${o.id}`); };
+    el('criar').onclick = () => { const o = nova(idNovo(), el('nomenova').value.trim() || sugere(), escolhido); if (!salvar(o)) return; if (bases[base]) { try { sessionStorage.setItem(BASE, JSON.stringify({ id: o.id, cel: bases[base].cel })); } catch {} } ir(`?livre&obra=${o.id}`); };
 
     if (/[?&]video\b/.test(location.search)) { const qual = /[?&]video=obra\b/.test(location.search) ? 'obra' : 'passeio'; history.replaceState(null, '', location.search.replace(/&video\b(=\w*)?/, '')); document.querySelectorAll('dialog[open]').forEach(d => d.close()); if (J.mapa.size) setTimeout(() => assistir(false, qual), 700); }
     if (problema) pinta(problema);
-    return { mostrar, assistir, fotografar };
+    if (!fase) fundar(J, livre.id);
+    return { mostrar, assistir, fotografar, nova: () => novaObra(true), rotulo: titulo };
   }
 
   window.Galeria = { gravar, avisar: avisa, vigiar: f => vigias.push(f), vencidas, venceu, lerTintas, gravarTintas, daPagina, preparar, ligar, lista, ler, nova, idNovo, boa, pisosBons, terraBoa, salvar, apagar };

@@ -184,5 +184,27 @@ const Caminhada = window.Caminhada = (() => { // const de script não vai para w
           return { o: [x, y, z], a: [x + Math.sin(r), y + i, z + Math.cos(r)], abre: pecasQueAbrem.map(([p, es]) => { let u = 0, s = es[0].sentido; for (const e of es) { const v = abertura(e, t); if (v > u) { u = v; s = e.sentido; } } return [p, u, s]; }), portas: veus.map(([p, c]) => { const d = Math.hypot(c.x - x, c.z - z); return [p, Math.abs(c.y + 1.4 - y) > 1.6 ? 1 : macio((d - 1.1) / 0.9)]; }) }; } };
     }
   }
-  return { planeja };
+  // toque no jogo: por onde o carpinteiro vai de `de` (casa {i,k,l}) até o lugar em pé mais perto de `alvo`; sem alvo, sai para o chão de fora
+  function trajeto(J, T, de, alvo, soFora) {
+    const M = mundo(J, T), c = M.caminhos([de]); let fim = null, nota = 1e9;
+    for (const q of c.values()) { const { i, k, l } = q.n; if (!M.pisa(i, k, l) || (soFora && l >= 0)) continue; const [x, z] = meio(i, k);
+      const n = alvo ? Math.hypot(x - alvo.x, z - alvo.z) + Math.abs(M.altura(q.n) - alvo.y) * 1.5 + q.d * 0.01 : l < 0 ? q.d : 1e9;
+      if (n < nota) { nota = n; fim = q; } }
+    if (!fim) return null;
+    const passos = M.volta(fim), pontos = [], poe = (x, z, y, mais) => pontos.push({ x, y, z, ...mais });
+    poe(...meio(de.i, de.k), M.altura(de), { no: de });
+    for (let j = 1; j < passos.length; j++) {
+      const p = passos[j], ant = passos[j - 1], [x, z] = meio(ant.n.i, ant.n.k), ya = M.altura(ant.n), yb = M.altura(p.n);
+      if (p.al) { poe(x, z, yb, { no: p.n }); continue; }
+      const [a, b] = DIR[p.g], mx = x + a, mz = z + b, lado = p.via?.lado || passos[j + 1]?.via?.lado || [0, 0];
+      if (p.porta) pontos.at(-1).porta = [p.porta, DIR[p.porta.r][0] * a + DIR[p.porta.r][1] * b > 0 ? 1 : -1];
+      for (const [u, w] of p.via || []) poe(x + u, z + w, ya);
+      if (p.sobe) { poe(mx, mz, ya); poe(mx + a * 2, mz + b * 2, yb); }
+      else { poe(mx + lado[0] - a * 0.35, mz + lado[1] - b * 0.35, ya); poe(mx + lado[0] + a * 0.35, mz + lado[1] + b * 0.35, yb); }
+      if (M.pisa(p.n.i, p.n.k, p.n.l)) poe(...meio(p.n.i, p.n.k), yb, { no: p.n }); else pontos.at(-1).no = p.n;
+      if (p.porta) pontos.at(-1).fecha = p.porta;
+    }
+    return { pontos, fim: fim.n };
+  }
+  return { planeja, trajeto };
 })();

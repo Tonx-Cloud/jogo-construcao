@@ -541,10 +541,11 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       const g = geosDe(p.t, p.m, p.x); for (const geo of [g.corpo, g.luz, g.vidro]) if (geo) marca.add(new T.Mesh(geo, matMarca));
       marca.position.copy(p.obj.position); marca.rotation.copy(p.obj.rotation);
     }
+    let ultimoToque = null; // o ponto da peça onde o último toque bateu
     function pecaNoPonteiro() {
       ray.setFromCamera(ponteiro, cam);
       const alvos = casa.children.filter(o => o.visible).flatMap(o => o.children.filter(q => q.isMesh));
-      const h = ray.intersectObjects(alvos, false)[0];
+      const h = ray.intersectObjects(alvos, false)[0]; ultimoToque = h ? h.point.clone() : null;
       const p = h && h.object.parent.userData.peca; return p && p.t !== 'terra' ? p : null;
     }
     function repintar(p, c) { p.c = c; revestir(p); versao++; mudouSombra(); }
@@ -684,10 +685,11 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
         historico.push({ trocou: lista(), pisos: pisosDe(), tintas: tintas(), terra: terraTem() }); trocarCasa(vazio ? [] : CASA); guardar();
         api.cancelar();
       },
+      cobre: ehTelhado,
       telhado() {
         telhadoVisivel = !telhadoVisivel; Som.efeito(telhadoVisivel ? 'fechar' : 'abrir');
         for (const p of mapa.values()) if (ehTelhado(p.t)) p.obj.visible = telhadoVisivel;
-        mudouSombra(); avisar();
+        mudouSombra(); avisar({ recado: telhadoVisivel ? 'Telhado de volta.' : 'Telhado escondido. Toque de novo para pôr de volta.' });
       },
       // usado só para conferir o desempenho e as regras durante os testes
       medir() { return { chamadas: rend.info.render.calls, triangulos: rend.info.render.triangles, pecas: mapa.size, semApoio, pr: rend.getPixelRatio() }; },
@@ -841,8 +843,20 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       } else if (escolhida) {
         procurar(); mostrar(); avisar();
         if (mouse) api.colocar();
-      } else { ray.setFromCamera(ponteiro, cam); if (ray.intersectObject(cao.grupo, true).length) { cao.carinho(); Som.voz('carinho'); } else if (ray.intersectObject(mestre.grupo, true).length) mestre.acenar(); else { const p = pecaNoPonteiro(); if (abre.pode(p)) abre.alternar(p); } } // com peça na mão ou tirando, o toque é da obra
+      } else { ray.setFromCamera(ponteiro, cam); if (ray.intersectObject(cao.grupo, true).length) { cao.carinho(); Som.voz('carinho'); } else if (ray.intersectObject(mestre.grupo, true).length) mestre.acenar(); else { const p = pecaNoPonteiro(); if (abre.pode(p)) abre.alternar(p); else chamar(p); } } // com peça na mão ou tirando, o toque é da obra
     });
+    // mão vazia: o toque chama o carpinteiro para aquele lugar, por fora ou por dentro da casa
+    function chamar(p) {
+      const telha = p && telhadoVisivel && ehTelhado(p.t); // tocou no telhado: é o lugar atrás dele, por fora
+      const alvo = p && ultimoToque && !telha ? ultimoToque : ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -nivelBase * H), new T.Vector3()); if (!alvo) return;
+      const r = trajeto(mestre.casaAtual(), alvo, telha); if (!r) return;
+      mestre.andar(r.pontos); Som.efeito('toque');
+      const { i, k, l } = r.fim; if (l >= 0 && telhadoVisivel && [1, 2, 3].some(n => mapa.has(`t,${i},${k},${l + n}`) || mapa.has(`c,${i},${k},${l + n}`))) avisar({ recado: 'Ele entrou. Toque na casinha para ver por dentro.' });
+    }
+    function trajeto(de, alvo, soFora) { // o mapa de caminhada é o mesmo do passeio em vídeo; no campo sem lista própria, árvore e pedra também barram
+      const fixos = est.fixos || [...obstaculos, ...Pecas.PAISAGEM.arvores, ...Pecas.PAISAGEM.moitas, ...Pecas.PAISAGEM.pedras].map(([x, z]) => [x, z]);
+      try { return Caminhada.trajeto({ mapa, chave, area: api.area, nivel: api.nivel, terra: api.terra, abre, est: { ...est, fixos } }, T, de, alvo, soFora); } catch (e) { console.error(e); return null; }
+    }
     addEventListener('keydown', e => {
       if (e.target.matches && e.target.matches('input')) return; // digitando o nome da construção
       if (e.key === 'r' || e.key === 'R') { if (!e.ctrlKey) api.girar(); }
@@ -855,7 +869,9 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
 
     // ---------- mascote ----------
     const caminhos = Pecas.caminhos(nivelBase ? c => tem(subirChave(c, nivelBase)) : tem, obstaculos, est.fixos && [...est.fixos, ...(est.cheios || [])], (i, k) => nivelDo(i, k) !== nivelBase || (agua.has(`${i},${k}`) && !tem(`k,${i},${k},${nivelBase - 1}`)), AREA);
-    const mestre = api.mestre = Pecas.marceneiro(cena, { est, material, cam, caminhos, parado: semMovimento });
+    const mestre = api.mestre = Pecas.marceneiro(cena, { est, material, cam, caminhos, parado: semMovimento, casa: {
+      existe: n => mapa.has(`c,${n.i},${n.k},${n.l}`), sair: de => trajeto(de, null),
+      abre: (p, sentido) => abre.pode(p) && !abre.aberta(p) && (abre.abrir(p, { sentido }), true), fecha: p => { if (mapa.has(chave(p))) abre.fechar(p); } } });
     const cao = api.cao = Pecas.cachorro(cena, { est, material, cam, caminhos, dono: mestre, parado: semMovimento });
     if (nivelBase) mestre.grupo.position.y = cao.grupo.position.y = nivelBase * H;
     const naMao = () => escolhida && prev ? { chave: escolhida + prev.m + corDe(escolhida), montar: () => { const g = montar(geosDe(prev.t, prev.m, corDe(prev.t) && '~' + corDe(prev.t))); g.traverse(o => { o.castShadow = false; }); return g; }, lugar: lugar(prev), giro: prev.r * Math.PI / 2, centro: alvo(prev) } : null;
@@ -914,7 +930,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     desfazer: '<path d="M9 6L4.5 10.5 9 15M5 10.5h9a5 5 0 0 1 0 10h-3"/>', tirar: '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5"/>',
     pintar: '<path d="M4 20c0-3 1.5-4.5 3.5-4.5S11 17 11 18.5 9.5 21 7.5 21 5 20.5 4 20zM9.5 14.5L18 4.2c1.2-1.3 3 .4 1.9 1.8L12 16"/>',
     sugestao: '<path d="M9.5 20.5h5M9 17.5h6v-2.3a5.8 5.8 0 1 0-6 0z"/>', estante: '<path d="M3 11h18M3 20h18M5 11V5h5v6M14 11V7.5h5V11M6 20v-5h4v5M14 20l2.5-5 2.5 5"/>', modo: '<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>', material: '<path d="M4 5h16v14H4zM4 9.7h16M4 14.3h16M10 5v4.7M15 9.7v4.6M9 14.3V19"/>',
-    telhado: '<path d="M3 12l9-7.5L21 12M6 11v8.5h12V11"/>', voltar: '<path d="M14.5 5.5L8 12l6.5 6.5"/>', construir: '<path d="M4 20l9.5-9.5M11 5.5l3-2 6.5 6.5-2 3-2.5-.5-4.5-4.5z"/>',
+    telhado: '<path d="M4 8.5L12 3l8 5.5M6 14v6.5h12V14M5 14h14"/>', voltar: '<path d="M14.5 5.5L8 12l6.5 6.5"/>', construir: '<path d="M4 20l9.5-9.5M11 5.5l3-2 6.5 6.5-2 3-2.5-.5-4.5-4.5z"/>',
   };
   function ligarInterface(J) {
     const $ = s => document.querySelectorAll(s);
@@ -947,7 +963,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       for (const b of $('[data-acao=desfazer]')) b.disabled = !e.podeDesfazer;
       for (const b of $('[data-acao=tirar]')) b.setAttribute('aria-pressed', e.tirando);
       for (const b of $('[data-acao=pintar]')) b.setAttribute('aria-pressed', e.pintando);
-      for (const b of $('[data-acao=telhado]')) { b.setAttribute('aria-pressed', !e.telhadoVisivel); b.querySelector('span').textContent = e.telhadoVisivel ? 'Ver por dentro' : 'Pôr o telhado'; }
+      for (const b of $('[data-acao=telhado]')) { b.hidden = e.telhadoVisivel && ![...J.mapa.values()].some(p => J.cobre(p.t)); b.setAttribute('aria-pressed', !e.telhadoVisivel); b.querySelector('span').textContent = e.telhadoVisivel ? 'Ver por dentro' : 'Pôr o telhado'; }
       let txt = J.mapa.size ? '' : 'Toque em Peças pra começar.';
       if (e.pintando) txt = e.marcada ? `Pintando: ${PECAS[e.marcada.t].toLowerCase()}. Escolha a cor.` : `${J.toque ? 'Toque' : 'Clique'} no móvel que você quer pintar.`;
       else if (e.tirando) txt = e.marcada ? `Selecionada: ${PECAS[e.marcada.t].toLowerCase()}. ${J.toque ? 'Toque em Tirar.' : 'Clique pra tirar.'}` : `${J.toque ? 'Toque' : 'Passe o mouse'} na peça que você quer tirar.`;

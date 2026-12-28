@@ -61,7 +61,7 @@
 
     // ---------- botões ----------
     const FAZ = {
-      jogar: () => novo ? abrirFase(1) : entrar(), fases: mostrarFases, obras: () => GAL.mostrar(), livre: () => FASE ? abrirFase(0) : entrar(), som, inicio: voltar,
+      jogar: () => novo ? abrirFase(1) : entrar(), fases: mostrarFases, obras: () => GAL.mostrar(), livre: () => GAL.nova(), som, inicio: voltar,
       como() { figuras(el('como')); troca('como'); }, mais: () => troca('mais'),
       novidades() { el('novas').innerHTML = window.NOVIDADES.map(v => `<li><img alt="" data-fig="${v.t}"><div><b>${v.titulo}</b><p>${v.texto}</p><small>${v.dia}</small></div></li>`).join(''); figuras(el('novidades')); grava(VISTA, nova()); bolinha(); troca('novidades'); },
     };

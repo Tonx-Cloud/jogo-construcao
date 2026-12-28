@@ -5,7 +5,7 @@
   const limitar = (v, a, b) => Math.max(a, Math.min(b, v)), curto = a => Math.atan2(Math.sin(a), Math.cos(a)), suave = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
   const BAIXO = new T.Vector3(0, -1, 0), CIMA = new T.Vector3(0, 1, 0);
 
-  Pecas.marceneiro = function (cena, { est, material, cam, caminhos, montarPeca, parado }) {
+  Pecas.marceneiro = function (cena, { est, material, cam, caminhos, montarPeca, parado, casa: predio }) {
     const matLuz = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     const parte = (pai, pos, fn) => {
       const o = new Obra({ ...est, contorno: null }); fn(o); const g = new T.Group(); g.position.set(...pos);
@@ -76,8 +76,33 @@
       d.lerp(meio.set(lado * 0.34, -0.94, 0.06), 1 - peso).normalize(); q.setFromUnitVectors(BAIXO, d); b.quaternion.slerp(q, 1 - Math.exp(-k * dt));
     }
 
+    // marca no chão: onde a pessoa tocou para ele ir
+    const destino = new T.Mesh(new T.RingGeometry(0.22, 0.33, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffc46b', transparent: true, opacity: 0.9, depthWrite: false })); destino.visible = false; cena.add(destino);
+
+    // passeio: a pessoa tocou e ele vai, inclusive por dentro. `aqui_` é a casa de dentro onde ele está (null = no chão de fora)
+    let passeando = false, aqui_ = null, chaoY = null;
+    const abertas = new Set();
+    const fecha = p => { if (abertas.delete(p)) predio.fecha(p); };
+    function seguirPontos(pontos) {
+      for (const p of [...abertas]) fecha(p);
+      rota = pontos.map(q => Object.assign(new T.Vector3(q.x, q.y, q.z), { alto: q.y, no: q.no, porta: q.porta, fecha: q.fecha }));
+    }
+    function chegou(q) {
+      if (q.no) aqui_ = q.no.l < 0 ? null : q.no;
+      if (q.porta && predio.abre(...q.porta)) abertas.add(q.porta[0]);
+      if (q.fecha) fecha(q.fecha);
+    }
+    function paraFora() { rota = []; aqui_ = null; raiz.position.y = chaoY ?? raiz.position.y; }
+
     return {
       grupo: raiz,
+      // de onde sai o próximo passeio
+      casaAtual: () => aqui_ || { i: Math.floor(raiz.position.x / S), k: Math.floor(raiz.position.z / S), l: -1 },
+      andar(pontos) {
+        if (chaoY === null) chaoY = raiz.position.y;
+        seguirPontos(pontos); passeando = true; focoAte = 0; acenaAte = 0;
+        const f = rota.at(-1); destino.position.set(f.x, f.y + 0.05, f.z); destino.visible = true;
+      },
       onde: () => raiz.position,
       celula: () => caminhos.celula(raiz.position),
       estado: () => ({ pos: raiz.position.toArray().map(n => +n.toFixed(2)), rota: rota.length, forca: +forca.toFixed(2), flutua: peca.visible, altura: +peca.position.y.toFixed(2), giro: +gira.toFixed(2), pulso: +pulso.toFixed(2) }),
@@ -110,17 +135,26 @@
         const ativo = alvo || mira, olhaPeca = ativo || (foco && t < focoAte);
         if (alvo) foco = centro; else if (mira) foco = mira;
         // ---------- andar ----------
+        if (aqui_ && !predio.existe(aqui_)) paraFora(); // tiraram o piso debaixo dele
+        if (passeando && (ativo || t <= festaAte)) { // hora de trabalhar: se está lá dentro, sai primeiro
+          passeando = false; destino.visible = false;
+          if (aqui_) { const s = predio.sair(aqui_); if (s) seguirPontos(s.pontos); else paraFora(); } else rota = [];
+        }
         const aqui = caminhos.livre(...caminhos.celula(raiz.position));
         if (!parado && t > festaAte) {
           const longe = foco && olhaPeca ? Math.hypot(foco.x - raiz.position.x, foco.z - raiz.position.z) : 3.6;
-          if (!aqui && !rota.length) ir(foco || raiz.position);
+          if (aqui_) { /* dentro de casa só anda pelo trajeto */ }
+          else if (!aqui && !rota.length && !passeando) ir(foco || raiz.position);
           else if (olhaPeca && t > proximaIda && (longe < 2 || longe > 5.4 || (!rota.length && !segue && foraDaTela(raiz.position.x, raiz.position.z) > 0.12)) && !(rota.length && longe > 5.4 && t < proximaIda + 1.2)) ir(foco);
         }
+        if (destino.visible) { if (!rota.length || ativo) destino.visible = false; else destino.scale.setScalar(1 + Math.sin(t * 7) * 0.12); }
         let andando = 0;
         if (rota.length) {
-          d.subVectors(rota[0], raiz.position).setY(0); const falta = d.length();
-          if (falta < 0.1) rota.shift();
-          else { const vira = curto(Math.atan2(d.x, d.z) - raiz.rotation.y); if (!olhaPeca) raiz.rotation.y += limitar(vira, -9 * dt, 9 * dt); if (olhaPeca || Math.abs(vira) < 1.1) raiz.position.addScaledVector(d.normalize(), Math.min(falta, ((segue ? 5.2 : 3) + Math.min(4, Math.max(0, rota.length - caminhos.folga) * 0.8)) * dt)); andando = 1; }
+          const ponto = rota[0], sobeY = ponto.alto === undefined ? 0 : ponto.alto - raiz.position.y;
+          d.subVectors(ponto, raiz.position).setY(0); const falta = d.length();
+          if (falta < 0.1 && Math.abs(sobeY) < 0.05) { rota.shift(); chegou(ponto); }
+          else if (falta < 0.1) raiz.position.y += limitar(sobeY, -2.4 * dt, 2.4 * dt); // escada de alçapão: sobe no lugar
+          else { const vira = curto(Math.atan2(d.x, d.z) - raiz.rotation.y); if (!olhaPeca) raiz.rotation.y += limitar(vira, -9 * dt, 9 * dt); if (olhaPeca || Math.abs(vira) < 1.1) { const passada = Math.min(falta, ((segue ? 5.2 : 3) + Math.min(4, Math.max(0, rota.length - caminhos.folga) * 0.8)) * dt); raiz.position.addScaledVector(d.normalize(), passada); raiz.position.y += sobeY * passada / falta; } andando = 1; }
         }
         { const p = Math.floor(passo / Math.PI); passo += dt * (segue ? 15 : 11) * andando; if (Math.floor(passo / Math.PI) !== p) Som.efeito('passo', { volume: 0.2 }); }
         // ---------- olhar ----------

@@ -46,13 +46,18 @@
     });
     // ---------- coluna das próximas ----------
     let antes = ''; const parado = matchMedia('(prefers-reduced-motion: reduce)').matches, ANDA = { duration: 260, easing: 'ease-out' };
-    const cabem = () => { const h = innerHeight, deitado = h < 500; return Math.max(1, Math.min(4, Math.floor((h - (deitado ? 84 : 244) - (deitado ? 112 : 150)) / 62))); };
+    const cabem = (reserva = 0) => { const h = innerHeight, deitado = h < 500; return Math.max(1, Math.min(4, Math.floor((h - (deitado ? 84 : 244) - (deitado ? 112 : 150) - reserva) / 62))); };
+    // na construção livre a coluna mostra sugestões, e a lâmpada no pé dela liga e recolhe
+    const SUG = 'jc-teste:sugestoes'; let ligadas = true, sugeridas = [], olhou = ''; try { ligadas = localStorage.getItem(SUG) !== '0'; } catch {}
+    const sugestoes = () => { const n = cabem(62), k = `${J.versao()}:${n}`; if (k !== olhou) { olhou = k; sugeridas = L.sugerir(n); } return ligadas ? sugeridas : []; }; // só olha de novo quando a obra muda
+    const lampada = () => `<button type="button" class="lampada" data-lampada="1" aria-pressed="${ligadas}" aria-label="${ligadas ? 'Esconder sugestões' : 'Mostrar sugestões'}" title="${ligadas ? 'Esconder sugestões' : 'Mostrar sugestões'}"><svg viewBox="0 0 24 24" aria-hidden="true">${Motor.ICONES.sugestao}</svg></button>`;
+    if (!FASE) coluna.setAttribute('aria-label', 'Sugestões de peças');
     // a peça que acabou sai deslizando para cima, as outras sobem e a nova entra embaixo
     function trocar(h, fila) {
       const nome = b => b.dataset.t + ',' + b.dataset.m, velhas = new Map(); if (!parado) for (const b of coluna.children) if (b.dataset.t && !b.classList.contains('indo')) velhas.set(nome(b), [b, b.offsetTop]);
       coluna.innerHTML = h; if (!velhas.size) return;
       for (const b of [...coluna.children]) {
-        const v = velhas.get(nome(b)); velhas.delete(nome(b)); if (!v) { b.animate([{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], ANDA); continue; }
+        if (!b.dataset.t) continue; const v = velhas.get(nome(b)); velhas.delete(nome(b)); if (!v) { b.animate([{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], ANDA); continue; }
         b.querySelector('img').replaceWith(v[0].querySelector('img')); if (v[1] !== b.offsetTop) b.animate([{ transform: `translateY(${v[1] - b.offsetTop}px)` }, { transform: 'none' }], ANDA); // a mesma figura, já pronta, não pisca
       }
       for (const [n, [b, y]] of velhas) {
@@ -62,12 +67,12 @@
       }
     }
     function proximas() {
-      const fila = MODO ? MODO.fila() : [], e = J.estado(), pronta = !!MODO && MODO.pronta(), mao = e.escolhida && e.escolhida + L.jeito(e), ps = pronta ? [] : (fila.length ? fila : L.ultimas()).slice(0, cabem());
+      const fila = MODO ? MODO.fila() : [], e = J.estado(), pronta = !!MODO && MODO.pronta(), mao = e.escolhida && e.escolhida + L.jeito(e), ps = !FASE ? sugestoes() : pronta ? [] : (fila.length ? fila : L.ultimas()).slice(0, cabem());
       // obra completa: não há próxima peça, então no lugar da coluna fica só a entrada da estante
-      const h = pronta ? (e.escolhida || e.tirando ? '' : '<button type="button" class="bl todas" data-abrir="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18M3 20h18M5 11V5h5v6M14 11V7.5h5V11M6 20v-5h4v5M14 20l2.5-5 2.5 5"/></svg><span>Peças</span></button>') : ps.map(p => `<button type="button" class="${p.t + p.m === mao ? 'sim' : ''}${p.da === false ? ' espera' : ''}" data-t="${p.t}" data-m="${p.m}" aria-label="${J.PECAS[p.t]}${p.n ? `, ${p.n === 1 ? 'falta 1' : `faltam ${p.n}`}` : ''}" title="${J.PECAS[p.t]}"><img alt="" src="${L.figura(p.t, p.m)}">${p.n ? `<em>${p.n}</em>` : ''}</button>`).join('');
+      const h = pronta ? (e.escolhida || e.tirando ? '' : '<button type="button" class="bl todas" data-abrir="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18M3 20h18M5 11V5h5v6M14 11V7.5h5V11M6 20v-5h4v5M14 20l2.5-5 2.5 5"/></svg><span>Peças</span></button>') : ps.map(p => `<button type="button" class="${p.t + p.m === mao ? 'sim' : ''}${p.da === false ? ' espera' : ''}" data-t="${p.t}" data-m="${p.m}" aria-label="${J.PECAS[p.t]}${p.n ? `, ${p.n === 1 ? 'falta 1' : `faltam ${p.n}`}` : ''}" title="${J.PECAS[p.t]}"><img alt="" src="${L.figura(p.t, p.m)}">${p.n ? `<em>${p.n}</em>` : ''}</button>`).join('') + (FASE ? '' : lampada());
       document.body.classList.toggle('completa', pronta); coluna.hidden = !h; const obra = e.escolhida && L.estrutura(e.escolhida); el('material').hidden = !!fila.length || !(obra || e.escolhida && L.estilos(e.escolhida).length > 1); /* com projeto a ponta fica para a Sugestão; material e estilo continuam no pé da estante */ el('material').lastElementChild.textContent = obra ? 'Material' : 'Estilo'; el('sugestao').hidden = !fila.length; if (h !== antes) { antes = h; trocar(h, fila); }
     }
-    coluna.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.abrir) return mostrar(''); const { t, m } = b.dataset; if (MODO && MODO.fila().length) MODO.pegar(t, +m); else L.escolher(t, +m); };
+    coluna.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.abrir) return mostrar(''); if (b.dataset.lampada) { ligadas = !ligadas; try { localStorage.setItem(SUG, ligadas ? '1' : '0'); } catch {} return proximas(); } const { t, m } = b.dataset; if (MODO && MODO.fila().length) MODO.pegar(t, +m); else L.escolher(t, +m); };
     el('sugestao').onclick = () => MODO.sugerir();
     addEventListener('resize', () => { proximas(); afasta(); }); J.ouvir(proximas);
     window.Estante.fechar = fechar; window.Estante.vai = p => { vendo = ''; L.irParaPagina(p); veu.classList.add('aberto'); desenhar(); }; // para os testes chegarem numa aba
