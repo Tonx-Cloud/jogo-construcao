@@ -3,7 +3,7 @@
 // Caminhada.planeja(J, THREE) -> null se não dá para entrar, ou { dur, pose(t), paradas: [{ t, l, moveis }], salas, semAcesso, vistos }
 //   pose(t em segundos) -> { o: [x,y,z], a: [x,y,z] para olhar, abre: [[peça, abertura 0 a 1, sentido]], portas: [[peça, opacidade]] }. Quem chama aplica a pose na câmera (fov ~62), passa `abre` para J.abre.caminhada() e a opacidade nas portas.
 //   Com J.abre as portas abrem de verdade antes da lente chegar e fecham depois; `portas` fica só para a que não tem espaço para a folha girar (essa desaparece, como antes). O alçapão só entra no caminho com J.abre.
-const Caminhada = (() => {
+const Caminhada = window.Caminhada = (() => { // const de script não vai para window, e o passeio.js pergunta por lá
   const DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]], OLHO = 1.45, G = Math.PI / 180, S = 2, H = 2.2, F = 0.4, MAXGIRO = 36;
   const curto = a => Math.atan2(Math.sin(a), Math.cos(a)), entre = (v, a, b) => Math.max(a, Math.min(b, v)), macio = x => { x = entre(x, 0, 1); return x * x * (3 - 2 * x); };
   const meio = (i, k) => [(i + 0.5) * S, (k + 0.5) * S], nome = n => n.i + ',' + n.k + ',' + n.l;
