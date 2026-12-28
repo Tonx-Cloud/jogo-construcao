@@ -976,7 +976,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     desfazer: '<path d="M9 6L4.5 10.5 9 15M5 10.5h9a5 5 0 0 1 0 10h-3"/>', tirar: '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5"/>',
     pintar: '<path d="M4 20c0-3 1.5-4.5 3.5-4.5S11 17 11 18.5 9.5 21 7.5 21 5 20.5 4 20zM9.5 14.5L18 4.2c1.2-1.3 3 .4 1.9 1.8L12 16"/>',
     sugestao: '<path d="M9.5 20.5h5M9 17.5h6v-2.3a5.8 5.8 0 1 0-6 0z"/>', estante: '<path d="M3 11h18M3 20h18M5 11V5h5v6M14 11V7.5h5V11M6 20v-5h4v5M14 20l2.5-5 2.5 5"/>', modo: '<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>', material: '<path d="M4 5h16v14H4zM4 9.7h16M4 14.3h16M10 5v4.7M15 9.7v4.6M9 14.3V19"/>',
-    telhado: '<path d="M4 8.5L12 3l8 5.5M6 14v6.5h12V14M5 14h14"/>', voltar: '<path d="M14.5 5.5L8 12l6.5 6.5"/>', inicio: '<path d="M3 12l9-7.5L21 12M6 11v8.5h12V11"/>', ver: '<path d="M3 8h11v9H3zM14 11.5l7-3.5v9l-7-3.5"/>', construir: '<path d="M4 20l9.5-9.5M11 5.5l3-2 6.5 6.5-2 3-2.5-.5-4.5-4.5z"/>',
+    telhado: '<path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12zM12 14.8a2.8 2.8 0 100-5.6 2.8 2.8 0 000 5.6z"/>', voltar: '<path d="M14.5 5.5L8 12l6.5 6.5"/>', inicio: '<path d="M3 12l9-7.5L21 12M6 11v8.5h12V11"/>', ver: '<path d="M3 8h11v9H3zM14 11.5l7-3.5v9l-7-3.5"/>', construir: '<path d="M4 20l9.5-9.5M11 5.5l3-2 6.5 6.5-2 3-2.5-.5-4.5-4.5z"/>',
   };
   function ligarInterface(J) {
     const $ = s => document.querySelectorAll(s);
@@ -1009,8 +1009,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       for (const b of $('[data-acao=desfazer]')) b.disabled = !e.podeDesfazer;
       for (const b of $('[data-acao=tirar]')) b.setAttribute('aria-pressed', e.tirando);
       for (const b of $('[data-acao=pintar]')) b.setAttribute('aria-pressed', e.pintando);
-      // andando, o telhado some sozinho: o botão só serve para pôr peça lá dentro
-      for (const b of $('[data-acao=telhado]')) { b.hidden = e.telhadoVisivel && !(e.escolhida && [...J.mapa.values()].some(p => J.cobre(p.t))); b.setAttribute('aria-pressed', !e.telhadoVisivel); b.querySelector('span').textContent = e.telhadoVisivel ? 'Ver por dentro' : 'Pôr o telhado'; }
+      for (const b of $('[data-acao=telhado]')) { b.hidden = e.telhadoVisivel && ![...J.mapa.values()].some(p => J.cobre(p.t)); b.setAttribute('aria-pressed', !e.telhadoVisivel); b.querySelector('span').textContent = e.telhadoVisivel ? 'Ver por dentro' : 'Pôr o telhado'; }
       let txt = J.mapa.size ? '' : 'Toque em Peças pra começar.';
       if (e.pintando) txt = e.marcada ? `Pintando: ${PECAS[e.marcada.t].toLowerCase()}. Escolha a cor.` : `${J.toque ? 'Toque' : 'Clique'} no móvel que você quer pintar.`;
       else if (e.tirando) txt = e.marcada ? `Selecionada: ${PECAS[e.marcada.t].toLowerCase()}. ${J.toque ? 'Toque em Tirar.' : 'Clique pra tirar.'}` : `${J.toque ? 'Toque' : 'Passe o mouse'} na peça que você quer tirar.`;
