@@ -2,7 +2,7 @@
 // Cada obra é uma chave que se explica sozinha (nome, paisagem, cores, datas e peças): não há índice para estragar nem dessincronizar.
 // As chaves antigas (casa:1 e livre:<mapa>) aparecem na lista como estão; a primeira mudança grava a cópia nova e a antiga continua intacta.
 (function () {
-  const RAIZ = 'jc-teste:', OBRA = RAIZ + 'obra:', CAPA = RAIZ + 'capa:', TINTA = RAIZ + 'tinta:', ABERTA = RAIZ + 'obra-aberta', PALETA = RAIZ + 'paleta', FEITAS = RAIZ + 'fases';
+  const RAIZ = 'jc-teste:', OBRA = RAIZ + 'obra:', CAPA = RAIZ + 'capa:', ORDEM = RAIZ + 'ordem:', TINTA = RAIZ + 'tinta:', ABERTA = RAIZ + 'obra-aberta', PALETA = RAIZ + 'paleta', FEITAS = RAIZ + 'fases';
   const vitrine = window.parent !== window; // dentro da live não mexe na obra aberta nem tira retrato
   const pega = k => { try { return localStorage.getItem(k); } catch { return null; } }, json = k => { try { return JSON.parse(pega(k)); } catch { return null; } };
   const apagaChave = k => { try { localStorage.removeItem(k); } catch {} };
@@ -15,7 +15,7 @@
   // '' = gravou e conferiu; 'cheio' ou 'bloqueado' = não gravou
   function gravar(k, texto) {
     const tenta = () => { try { localStorage.setItem(k, texto); return localStorage.getItem(k) === texto ? '' : 'bloqueado'; } catch (e) { return e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22) ? 'cheio' : 'bloqueado'; } };
-    let r = tenta(); if (r === 'cheio') { const capas = chaves().filter(c => c.startsWith(CAPA)); if (capas.length) { capas.forEach(apagaChave); r = tenta(); } } // a foto se tira de novo; a construção não
+    let r = tenta(); if (r === 'cheio') { for (const some of [CAPA, ORDEM]) { const l = chaves().filter(c => c.startsWith(some)); if (r === 'cheio' && l.length) { l.forEach(apagaChave); r = tenta(); } } } // a foto se tira de novo e o vídeo vive sem a ordem; a construção não
     if (r === 'cheio') { try { if (!localStorage.length) r = 'bloqueado'; } catch { r = 'bloqueado'; } }
     return r;
   }
@@ -43,7 +43,7 @@
   }
   const nova = (id, nome, mapa, pecas = []) => ({ id, nome, mapa, mapaPedido: mapa, cores: '', criada: 0, mudou: 0, pecas, estranhas: [], pisos: {}, tintas: {}, guardada: false });
   const idNovo = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-  function apagar(o) { o.apagada = true; apagaChave(OBRA + o.id); apagaChave(CAPA + o.id); apagaChave(TINTA + o.id); if (o.id === 'casa') apagaChave(RAIZ + 'casa:1'); if (o.id.startsWith('livre-')) apagaChave(RAIZ + 'livre:' + o.id.slice(6)); if (pega(ABERTA) === o.id) apagaChave(ABERTA); }
+  function apagar(o) { o.apagada = true; apagaChave(OBRA + o.id); apagaChave(CAPA + o.id); apagaChave(TINTA + o.id); apagaChave(ORDEM + o.id); if (o.id === 'casa') apagaChave(RAIZ + 'casa:1'); if (o.id.startsWith('livre-')) apagaChave(RAIZ + 'livre:' + o.id.slice(6)); if (pega(ABERTA) === o.id) apagaChave(ABERTA); }
 
   // qual obra este endereço abre: ?livre&obra=<id>, ?livre&mapa=<mapa> ou a última em que se mexeu
   function daPagina(q) {
@@ -61,7 +61,7 @@
 .obra{background:#372c69;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}.obra.aberta{outline:3px solid var(--lume);outline-offset:-3px}
 #obras .obra .foto{display:flex;align-items:flex-end;width:100%;aspect-ratio:400/230;margin:0;padding:0;border-radius:0;text-align:left;background-size:cover;background-position:center}
 .obra .foto span{display:block;width:100%;padding:26px 12px 8px;background:linear-gradient(#1f194200,#1f1942e6 45%);line-height:1.2;overflow-wrap:anywhere}.obra b{display:block;font-size:18px}.obra small{font-size:13.5px}
-.obra .bs{display:flex;gap:6px;padding:8px}.obra .bs button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:4px 8px;border-radius:12px;background:#4d3f88;font-size:15.5px}.obra .bs .ok{background:var(--lume);color:var(--noite);font-weight:700}.obra .bs .mais{flex:0 0 50px}.obra .bs[hidden]{display:none}.obra .bs+.bs{padding-top:0}.obra .bs svg{width:19px;height:19px}.obra .bs .mais svg{width:26px;height:26px;stroke-width:3.6}.obra .bs .apaga{background:#8e1f3c;color:#fff}
+.obra .bs{display:flex;gap:6px;padding:8px}.obra .bs button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:4px 8px;border-radius:12px;background:#4d3f88;font-size:15.5px}.obra .bs .ok{background:var(--lume);color:var(--noite);font-weight:700}.obra .bs .mais{flex:0 0 50px}.obra .bs[hidden]{display:none}.obra .bs+.bs{padding-top:0}.obra .filmes button{font-size:14.5px;line-height:1.15}.obra .bs svg{width:19px;height:19px}.obra .bs .mais svg{width:26px;height:26px;stroke-width:3.6}.obra .bs .apaga{background:#8e1f3c;color:#fff}
 #paisagens{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin:6px 0 4px;max-height:44vh;overflow:auto;padding:3px}#paisagens button{padding:0;min-height:84px;border-radius:12px;overflow:hidden;display:flex;align-items:flex-end;text-align:left;background-size:cover;background-position:center;font-size:14.5px}#paisagens span{width:100%;background:#1f1942d9;padding:6px 9px;line-height:1.15}#paisagens [aria-pressed=true]{outline:3px solid var(--lume)}#paisagens [aria-pressed=true] span{background:var(--lume);color:var(--noite);font-weight:700}
 dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:block;width:100%;min-height:48px;margin-top:4px;padding:6px 14px;border-radius:12px;border:2px solid #6b5fa3;background:#1f1942;color:inherit;font:inherit}.miolo>.ruim{background:#8e1f3c;color:#fff;border-radius:12px;padding:9px 14px}.miolo>.ruim[hidden]{display:none}
 #nova{width:min(560px,94vw)}#pergunta .perigo{background:#a3264a;color:#fff;font-weight:700}#gravado video{display:block;width:100%;max-height:50vh;border-radius:12px;background:#1f1942}#gravado a{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:8px;border-radius:14px;background:var(--lume);color:var(--noite);font-weight:700}
@@ -69,7 +69,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
   const HTML = `<dialog id="obras"><h2>Minhas construções</h2><p class="ruim" hidden></p><button type="button" class="ok" id="obranova">Nova construção</button><p id="semobras" style="margin:14px 0 4px">Quando você construir alguma coisa, ela aparece aqui.</p><h3 id="tlivres">Construção livre</h3><div class="obras" id="livres"></div><h3 id="tfases">Fases concluídas</h3><div class="obras" id="prontas"></div></dialog>
 <dialog id="nova"><h2>Nova construção</h2><p class="ruim" hidden></p><label class="campo">Nome<input id="nomenova" maxlength="40" autocomplete="off" enterkeyhint="done"></label><p style="margin:0">Paisagem</p><div id="paisagens"></div><button type="button" class="ok" id="criar">Criar</button><button type="button" id="fecharnova">Cancelar</button></dialog>
 <dialog id="pergunta"><h2></h2><p></p><label class="campo">Nome<input maxlength="40" autocomplete="off" enterkeyhint="done"></label><button type="button" class="ok" id="sim"></button><button type="button" id="nao">Cancelar</button></dialog>
-<dialog id="filme"><h2></h2><p>Esse foi o passeio pela construção.</p><button type="button" class="ok" id="editar">Continuar construindo</button><button type="button" id="denovo">Ver de novo</button><button type="button" id="gravar">Gravar em arquivo de vídeo</button></dialog>
+<dialog id="filme"><h2></h2><p></p><button type="button" class="ok" id="editar">Continuar construindo</button><button type="button" id="gravar">Salvar ou compartilhar o vídeo</button><button type="button" id="denovo">Ver de novo</button><button type="button" id="outrofilme"></button></dialog>
 <dialog id="gravado"><h2>Vídeo pronto</h2><video controls playsinline></video><a>Salvar vídeo</a><button type="button" id="mandar" hidden>Compartilhar</button></dialog>
 <button type="button" id="semsalvar" role="alert" hidden></button>`;
   const MOTIVO = { cheio: 'Não deu pra salvar: o espaço deste navegador acabou. Apague uma construção que você não quer mais.', bloqueado: 'Este navegador não está deixando salvar. Se for uma aba anônima, abra o jogo numa aba normal.' };
@@ -88,6 +88,10 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
     const pinta = r => { el('semsalvar').hidden = !r; el('semsalvar').textContent = MOTIVO[r] || ''; for (const d of ['obras', 'nova']) { const p = el(d).querySelector('.ruim'); p.hidden = !r; p.textContent = MOTIVO[r] || ''; } if (!r) titulo(); };
     ouvintes.push(pinta); el('semsalvar').onclick = () => { if (problema === 'cheio') mostrar(); else el('semsalvar').hidden = true; };
 
+    // ---------- em que ordem as peças entraram ----------
+    const rastro = vitrine ? null : Obra.rastro({ J, id: fotoId, le: id => json(ORDEM + id), grava: (id, v) => { try { localStorage.setItem(ORDEM + id, JSON.stringify(v)); } catch {} } }); // sem espaço o vídeo usa a ordem sensata
+    if (rastro) J.ouvir(rastro.olhar);
+
     // ---------- capa: tirada quando a pessoa para de mexer ----------
     let vista = J.versao(), suja = J.mapa.size > 0 && !pega(CAPA + fotoId()), hora = 0;
     function fotografar() {
@@ -99,10 +103,13 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
     addEventListener('pagehide', fotografar);
 
     // ---------- vídeo ----------
-    async function assistir(gravar) {
+    const NOMES = { passeio: 'Passear pela casa', obra: 'Ver a construção' }; let filme = 'passeio';
+    async function assistir(gravar, qual = 'passeio') {
+      if (!J.mapa.size) return J.recado('Coloque uma peça primeiro.'); filme = qual; let obra = null, daPessoa = false;
+      if (qual === 'obra') { if (rastro) rastro.olhar(); obra = Obra.fila(J, rastro ? rastro.ordem() : []); daPessoa = obra.daPessoa; obra.frase = daPessoa ? 'Na ordem em que você construiu' : 'Do terreno vazio até a casa pronta'; }
       if (!gravar) Som.mudo(Som.mudo()); // acorda o som se o navegador deixar
-      let r; try { r = await Passeio.ver(J, { nome: nomeAtual(), gravar }); } catch (e) { console.error(e); return perguntar({ titulo: gravar ? 'Não deu pra gravar' : 'O vídeo parou', texto: gravar ? 'Este navegador não conseguiu gravar o vídeo. Você ainda pode assistir ao passeio.' : 'Algo deu errado no passeio. Sua construção está salva.', sim: 'Entendi' }); }
-      if (r.video) mostrarGravado(r.video); else if (r.inteiro) { el('filme').querySelector('h2').textContent = nomeAtual(); el('gravar').hidden = !Passeio.podeGravar(); abre(el('filme')); }
+      let r; try { r = await Passeio.ver(J, { nome: nomeAtual(), gravar, obra, salvar: qual === 'obra' && !gravar && Passeio.podeGravar() ? () => assistir(true, qual) : null }); } catch (e) { console.error(e); return perguntar({ titulo: gravar ? 'Não deu pra gravar' : 'O vídeo parou', texto: gravar ? 'Este navegador não conseguiu gravar o vídeo. Você ainda pode assistir.' : 'Algo deu errado no vídeo. Sua construção está salva.', sim: 'Entendi' }); }
+      if (r.video) mostrarGravado(r.video); else if (r.inteiro) { el('filme').querySelector('h2').textContent = nomeAtual(); el('filme').querySelector('p').textContent = qual !== 'obra' ? 'Esse foi o passeio pela construção.' : daPessoa ? 'Foi assim que você construiu, peça por peça.' : 'Do terreno vazio até a casa pronta.'; el('outrofilme').textContent = NOMES[qual === 'obra' ? 'passeio' : 'obra']; el('gravar').hidden = !Passeio.podeGravar(); abre(el('filme')); }
     }
     let endereco = null;
     function mostrarGravado({ blob, tipo }) {
@@ -111,7 +118,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
       let pode = false; try { pode = J.toque && navigator.canShare && navigator.canShare({ files: [arq] }); } catch {} el('mandar').hidden = !pode; el('mandar').onclick = () => navigator.share({ files: [arq], title: nomeAtual() }).catch(() => {}); abre(d);
     }
     el('gravado').addEventListener('close', () => { const v = el('gravado').querySelector('video'); v.pause(); v.removeAttribute('src'); v.load(); setTimeout(() => URL.revokeObjectURL(endereco), 60000); }); // o download pode ainda estar lendo o arquivo
-    el('editar').onclick = () => el('filme').close(); el('denovo').onclick = () => assistir(false); el('gravar').onclick = () => assistir(true);
+    el('editar').onclick = () => el('filme').close(); el('denovo').onclick = () => assistir(false, filme); el('gravar').onclick = () => assistir(true, filme); el('outrofilme').onclick = () => assistir(false, filme === 'obra' ? 'passeio' : 'obra');
 
     // ---------- pergunta (nome ou confirmação) ----------
     let responde = null;
@@ -124,11 +131,12 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
     el('pergunta').querySelector('input').onkeydown = e => { if (e.key === 'Enter') el('sim').click(); };
 
     // ---------- galeria ----------
+    const continuar = () => { el('obras').close(); Inicio.entrar(); };
     const ir = q => { fotografar(); location.search = q; };
     function cartao({ nome, detalhe, fundo, aberta, video, opcoes, abrir }) {
       const d = document.createElement('article'); d.className = 'obra' + (aberta ? ' aberta' : '');
-      d.innerHTML = `<button type="button" class="foto"><span><b></b><small></small></span></button><div class="bs"><button type="button" class="ok">${aberta ? 'Continuar' : 'Abrir'}</button>${video ? `<button type="button" class="v">${VIDEO}Vídeo</button>` : ''}${opcoes ? `<button type="button" class="mais" aria-expanded="false">${MAIS}</button>` : ''}</div>${opcoes ? '<div class="bs" hidden><button type="button" class="ren">Renomear</button><button type="button" class="dup">Duplicar</button><button type="button" class="apaga">Apagar</button></div>' : ''}`;
-      const q = s => d.querySelector(s); q('b').textContent = nome; q('small').textContent = detalhe; q('.foto').style.backgroundImage = fundo; q('.foto').onclick = q('.ok').onclick = abrir; q('.ok').setAttribute('aria-label', `Abrir ${nome}`); if (video) q('.v').onclick = video;
+      d.innerHTML = `<button type="button" class="foto"><span><b></b><small></small></span></button><div class="bs"><button type="button" class="ok">${aberta ? 'Continuar' : 'Abrir'}</button>${opcoes ? `<button type="button" class="mais" aria-expanded="false">${MAIS}</button>` : ''}</div>${video ? `<div class="bs filmes"><button type="button" class="v">${NOMES.passeio}</button><button type="button" class="o">${NOMES.obra}</button></div>` : ''}${opcoes ? '<div class="bs" hidden><button type="button" class="ren">Renomear</button><button type="button" class="dup">Duplicar</button><button type="button" class="apaga">Apagar</button></div>' : ''}`;
+      const q = s => d.querySelector(s); q('b').textContent = nome; q('small').textContent = detalhe; q('.foto').style.backgroundImage = fundo; q('.foto').onclick = q('.ok').onclick = abrir; q('.ok').setAttribute('aria-label', `Abrir ${nome}`); if (video) { q('.v').onclick = () => video('passeio'); q('.o').onclick = () => video('obra'); }
       if (opcoes) { const m = q('.mais'), l = d.lastElementChild; m.setAttribute('aria-label', `Mais opções de ${nome}`); m.onclick = () => { l.hidden = !l.hidden; m.setAttribute('aria-expanded', !l.hidden); if (!l.hidden) l.scrollIntoView({ block: 'nearest' }); }; q('.ren').onclick = opcoes.renomear; q('.dup').onclick = opcoes.duplicar; q('.apaga').onclick = opcoes.apagar; }
       return d;
     }
@@ -138,17 +146,17 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
       el('livres').replaceChildren(...todas.map(o => {
         const aberta = o.id === daVez()?.id, viva = aberta ? daVez() : o, foto = pega(CAPA + o.id);
         return cartao({ nome: o.nome, detalhe: `${mapaDe(o.mapa)?.nome || 'Fim de tarde'}, ${quantas(o.pecas.length)}${dia(o.mudou)}`, fundo: foto ? `url(${foto})` : paisagem(o.mapa), aberta,
-          abrir: () => aberta ? el('obras').close() : ir(`?livre&obra=${o.id}`), video: o.pecas.length ? () => aberta ? assistir(false) : ir(`?livre&obra=${o.id}&video`) : null,
+          abrir: () => aberta ? continuar() : ir(`?livre&obra=${o.id}`), video: o.pecas.length ? qual => aberta ? (Inicio.entrar(true), assistir(false, qual)) : ir(`?livre&obra=${o.id}&video${qual === 'obra' ? '=obra' : ''}`) : null,
           opcoes: {
             async renomear() { const n = await perguntar({ titulo: 'Renomear', campo: o.nome, sim: 'Salvar nome' }); if (typeof n !== 'string') return; viva.nome = n; salvar(viva, aberta ? pecasDe() : undefined); titulo(); listar(); },
-            duplicar() { const c = { ...viva, id: idNovo(), nome: `${o.nome.slice(0, 32)} (cópia)`, criada: 0, pecas: aberta ? pecasDe() : viva.pecas, pisos: aberta ? J.pisos() : viva.pisos, tintas: aberta ? J.tintas() : viva.tintas }; if (salvar(c) && foto) { try { localStorage.setItem(CAPA + c.id, foto); } catch {} } listar(); },
+            duplicar() { const c = { ...viva, id: idNovo(), nome: `${o.nome.slice(0, 32)} (cópia)`, criada: 0, pecas: aberta ? pecasDe() : viva.pecas, pisos: aberta ? J.pisos() : viva.pisos, tintas: aberta ? J.tintas() : viva.tintas }; if (salvar(c)) for (const [k, v] of [[CAPA, foto], [ORDEM, pega(ORDEM + o.id)]]) if (v) { try { localStorage.setItem(k + c.id, v); } catch {} } listar(); },
             async apagar() { if (!await perguntar({ titulo: `Apagar ${o.nome}?`, texto: `${quantas(o.pecas.length)}. Depois de apagar não dá pra recuperar.`, sim: 'Apagar', perigo: true })) return; const devia = problema; /* o que ficou de fora entra agora que abriu espaço */ apagar(viva); avisa(''); if (aberta) { location.search = fase ? `?fase=${fase}&modo=projeto` : '?livre'; return; } if (devia) J.salvar(); listar(); },
           } });
       }));
       el('semobras').hidden = todas.length + f.length > 0; el('tlivres').hidden = !todas.length; el('tfases').hidden = !f.length;
       el('prontas').replaceChildren(...f.map(n => {
         const F = Fases.FASES[n - 1], foto = pega(CAPA + 'fase-' + n), aberta = n === fase && !daVez(), ps = json(`${RAIZ}fase:${n}`)?.length || 0;
-        return cartao({ nome: `${n}. ${F.nome}`, detalhe: `${F.mapa.nome}, ${quantas(ps)}`, fundo: foto ? `url(${foto})` : `url(mapas/${n}.jpg),linear-gradient(${F.mapa.ceu})`, aberta, abrir: () => aberta ? el('obras').close() : ir(`?fase=${n}&modo=projeto`), video: ps ? () => aberta ? assistir(false) : ir(`?fase=${n}&modo=projeto&video`) : null });
+        return cartao({ nome: `${n}. ${F.nome}`, detalhe: `${F.mapa.nome}, ${quantas(ps)}`, fundo: foto ? `url(${foto})` : `url(mapas/${n}.jpg),linear-gradient(${F.mapa.ceu})`, aberta, abrir: () => aberta ? continuar() : ir(`?fase=${n}&modo=projeto`), video: ps ? qual => aberta ? (Inicio.entrar(true), assistir(false, qual)) : ir(`?fase=${n}&modo=projeto&video${qual === 'obra' ? '=obra' : ''}`) : null });
       }));
     }
     const pecasDe = () => [...J.mapa.values()].map(p => [p.t, p.i, p.k, p.l, p.r, p.m || 0]);
@@ -167,7 +175,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
     el('fecharnova').onclick = () => el('nova').close();
     el('criar').onclick = () => { const o = nova(idNovo(), el('nomenova').value.trim() || sugere(), escolhido); if (salvar(o)) ir(`?livre&obra=${o.id}`); };
 
-    if (/[?&]video\b/.test(location.search)) { history.replaceState(null, '', location.search.replace(/&video\b/, '')); document.querySelectorAll('dialog[open]').forEach(d => d.close()); if (J.mapa.size) setTimeout(() => assistir(false), 700); }
+    if (/[?&]video\b/.test(location.search)) { const qual = /[?&]video=obra\b/.test(location.search) ? 'obra' : 'passeio'; history.replaceState(null, '', location.search.replace(/&video\b(=\w*)?/, '')); document.querySelectorAll('dialog[open]').forEach(d => d.close()); if (J.mapa.size) setTimeout(() => assistir(false, qual), 700); }
     if (problema) pinta(problema);
     return { mostrar, assistir, fotografar };
   }

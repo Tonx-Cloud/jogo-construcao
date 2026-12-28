@@ -169,7 +169,7 @@
   Merge.ligar = () => {
     const el = id => document.getElementById(id), campo = el('campo'), tela = el('tela'), x = tela.getContext('2d'), som = criarSom();
     const calmo = matchMedia('(prefers-reduced-motion: reduce)'), params = new URLSearchParams(location.search), fase = parseInt(params.get('fase'));
-    const volta = fase > 0 ? `./?fase=${fase}` : './';
+    const volta = fase > 0 ? `./?fase=${fase}` : './?livre';
     document.querySelectorAll('[data-volta]').forEach(a => { a.href = volta; });
     const fotos = Merge.fotografar(CORRENTE.map(c => [c.t, 0])), urls = fotos.map(f => f.toDataURL());
 
