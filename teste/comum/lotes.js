@@ -21,11 +21,12 @@ vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); mvPosition.
     function lote(k) {
       if (lotes[k]) return lotes[k];
       const cabeV = k === 'corpo' ? 18e4 : 2e4, m = new T.BatchedMesh(256, cabeV, cabeV * 4, mats.novo(k)); m.frustumCulled = false; m.castShadow = m.receiveShadow = k === 'corpo'; m.matrixAutoUpdate = false; m.raycast = () => {}; if (k === 'corpo') m.customDepthMaterial = new T.MeshDepthMaterial(); if (k === 'vidro') m.renderOrder = 30; // depois da água e do céu, que o cenário pinta por último
-      pasta.add(m); return lotes[k] = { m, geos: new Map(), v: 0, i: 0, n: 0, cabeV, cabeI: cabeV * 4, cabeN: 256 };
+      pasta.add(m); return lotes[k] = { m, geos: new Map(), usos: new Map(), v: 0, i: 0, morto: 0, mortoI: 0, n: 0, cabeV, cabeI: cabeV * 4, cabeN: 256 };
     }
     function geometria(L, geo) {
       let id = L.geos.get(geo); if (id !== undefined) return id;
       const v = geo.attributes.position.count, i = geo.index.count;
+      if (L.morto && (L.v + v > L.cabeV || L.i + i > L.cabeI)) { L.m.optimize(); L.v -= L.morto; L.i -= L.mortoI; L.morto = L.mortoI = 0; } // antes de crescer, aproveita o lugar das malhas que saíram
       if (L.v + v > L.cabeV || L.i + i > L.cabeI) { L.cabeV = Math.max(L.cabeV * 1.6, L.v + v) | 0; L.cabeI = Math.max(L.cabeI * 1.6, L.i + i) | 0; L.m.setGeometrySize(L.cabeV, L.cabeI); }
       L.v += v; L.i += i; id = L.m.addGeometry(geo); L.geos.set(geo, id); return id;
     }
@@ -35,11 +36,14 @@ vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); mvPosition.
         if (o.isSprite) return f.brilhos.push(o);
         const k = TIPOS.find(t => mats[t] === o.material); if (!k || !o.geometry.index) return;
         const L = lote(k), geo = geometria(L, o.geometry); if (L.n === L.cabeN) { L.cabeN *= 2; L.m.setInstanceCount(L.cabeN); }
-        const id = L.m.addInstance(geo); L.n++; L.m.setVisibleAt(id, false); o.matrixAutoUpdate = false; f.ids.push([L, id, o, k, geo]);
+        const id = L.m.addInstance(geo); L.n++; L.usos.set(o.geometry, (L.usos.get(o.geometry) || 0) + 1); L.m.setVisibleAt(id, false); o.matrixAutoUpdate = false; f.ids.push([L, id, o, k, geo]);
       });
       fichas.set(g, f); return f;
     }
-    function solta(g, f) { for (const [L, id, o] of f.ids) { L.m.deleteInstance(id); L.n--; L.m.boundingSphere = null; o.visible = true; } for (const s of f.brilhos) s.visible = true; fichas.delete(g); }
+    function solta(g, f) { for (const [L, id, o] of f.ids) {
+        L.m.deleteInstance(id); L.n--; L.m.boundingSphere = null; o.visible = true; const g2 = o.geometry, n = L.usos.get(g2) - 1; L.usos.set(g2, n); if (n || !g2.userData.avulsa) continue;
+        L.m.deleteGeometry(L.geos.get(g2)); L.geos.delete(g2); L.usos.delete(g2); L.morto += g2.attributes.position.count; L.mortoI += g2.index.count; // malha feita para uma vizinhança que não existe mais
+      } for (const s of f.brilhos) s.visible = true; fichas.delete(g); }
 
     // de longe, a quina arredondada (5 cm) ocupa menos que LIMITE pixels: entra a versão simples. A folga evita ficar trocando na divisa
     const LIMITE = 2.2, FOLGA = 1.12, olho = new T.Vector3();

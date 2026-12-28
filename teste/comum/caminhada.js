@@ -3,7 +3,7 @@
 // Caminhada.planeja(J, THREE) -> null se não dá para entrar, ou { dur, pose(t), paradas: [{ t, l, moveis }], salas, semAcesso, vistos }
 //   pose(t em segundos) -> { o: [x,y,z], a: [x,y,z] para olhar, abre: [[peça, abertura 0 a 1, sentido]], portas: [[peça, opacidade]] }. Quem chama aplica a pose na câmera (fov ~62), passa `abre` para J.abre.caminhada() e a opacidade nas portas.
 //   Com J.abre as portas abrem de verdade antes da lente chegar e fecham depois; `portas` fica só para a que não tem espaço para a folha girar (essa desaparece, como antes). O alçapão só entra no caminho com J.abre.
-const Caminhada = (() => {
+const Caminhada = window.Caminhada = (() => { // const de script não vai para window, e o passeio.js pergunta por lá
   const DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]], OLHO = 1.45, G = Math.PI / 180, S = 2, H = 2.2, F = 0.4, MAXGIRO = 36;
   const curto = a => Math.atan2(Math.sin(a), Math.cos(a)), entre = (v, a, b) => Math.max(a, Math.min(b, v)), macio = x => { x = entre(x, 0, 1); return x * x * (3 - 2 * x); };
   const meio = (i, k) => [(i + 0.5) * S, (k + 0.5) * S], nome = n => n.i + ',' + n.k + ',' + n.l;
@@ -18,7 +18,7 @@ const Caminhada = (() => {
       if (porTipo.has(p.t)) v = porTipo.get(p.t); else if (v === 2) { const n = DIR[p.r], [cx, cz] = [p.obj.position.x, p.obj.position.z]; p.obj.updateMatrixWorld(true); for (const a of [-0.27, 0, 0.27]) for (const y of [0.45, 1, 1.55]) { rc.set(new T.Vector3(cx + n[1] * a - n[0], F + p.l * H + y, cz + n[0] * a - n[1]), new T.Vector3(n[0], 0, n[1])); rc.near = 0; rc.far = 2; if (rc.intersectObjects(p.obj.children.filter(m => m.isMesh), false).length) v = 0; } }
       porTipo.set(p.t, v); vaos.set(p, v); return v;
     }
-    const grama = (i, k) => i >= A.i0 - 3 && i <= A.i1 + 3 && k >= A.k0 - 3 && k <= A.k1 + 3 && !algum(`c,${i},${k},${niv(i, k)}`) && !algum(`m,${i},${k},${niv(i, k) - 1}`) && !tem(`v,${i},${k},${niv(i, k) - 1}`) && !fixos.has(i + ',' + k) && plano(i, k);
+    const grama = (i, k) => i >= A.i0 - 3 && i <= A.i1 + 3 && k >= A.k0 - 3 && k <= A.k1 + 3 && !algum(`c,${i},${k},${niv(i, k)}`) && !algum(`m,${i},${k},${niv(i, k) - 1}`) && !tem(`v,${i},${k},${niv(i, k) - 1}`) && !fixos.has(i + ',' + k) && plano(i, k) && !(J.terra && J.terra(i, k)) && !tem(`d,${i},${k},${niv(i, k)}`);
     const pisa = (i, k, l) => { if (l < 0) return grama(i, k); return !!chao(i, k, l) && !algum(`m,${i},${k},${l}`) && !tem(`n,${i},${k},${l}`) && !tem(`d,${i},${k},${l}`); };
     const caixas = new Map(); // móvel pequeno no meio do caminho: dá para passar ao lado dele
     function aperto(i, k, l) { const p = l >= 0 && chao(i, k, l) && !tem(`n,${i},${k},${l}`) && !tem(`d,${i},${k},${l}`) && tem(`m,${i},${k},${l}`); if (!p || /escada/.test(p.t)) return null; if (!caixas.has(p)) { p.obj.updateMatrixWorld(true); const b = new T.Box3(); for (const m of p.obj.children) if (m.isMesh) b.expandByObject(m); const [x, z] = meio(i, k); caixas.set(p, [b.min.x - x, b.max.x - x, b.min.z - z, b.max.z - z]); } return caixas.get(p); }

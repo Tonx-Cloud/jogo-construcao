@@ -234,16 +234,19 @@
     }
     // ---------- a construção sendo erguida ----------
     // a distância sai da conta: a obra inteira, jardim junto, cabe na tela em qualquer ponto da volta
+    // a terra da colina não é peça: cresce do chão no fim, em volta da casa já montada, do mais perto para o mais longe
+    const terras = o.obra ? [...J._.terras.values()] : [];
     function distanciaInteira(q, maisAlta) { // maisAlta = maior inclinação que a volta usa, em graus
       const th = Math.tan(L.fora * G / 2), LX = 0.88 * th * L.asp, LY = 0.78 * th, colunas = new Map(); let D = 14;
-      for (const p of P) { const c = p.i + ',' + p.k, y = CHAO + H * (p.l + 1) + 0.8; colunas.set(c, [(p.i + 0.5) * S - q.x, Math.max(y, colunas.get(c)?.[1] ?? 0), (p.k + 0.5) * S - q.z]); }
+      for (const p of [...P, ...terras]) { const c = p.i + ',' + p.k, y = CHAO + (p.n ? p.n * Pecas.encosta.BLOCO : H * (p.l + 1)) + 0.8; colunas.set(c, [(p.i + 0.5) * S - q.x, Math.max(y, colunas.get(c)?.[1] ?? 0), (p.k + 0.5) * S - q.z]); }
       const pontos = [...colunas.values()].flatMap(([x, y, z]) => [[x, -q.y, z], [x, y - q.y, z]]);
       for (let el = 20; el < maisAlta + 6; el += 6) for (let a = 0; a < 360; a += 15) { const b = base({ x: 0, y: 0, z: 0, az: a * G, el: el * G, d: 1 });
         for (const v of pontos) { const e = w => v[0] * w[0] + v[1] * w[1] + v[2] * w[2]; D = Math.max(D, Math.max((Math.abs(e(b.r)) + 1.5) / LX, (Math.abs(e(b.u)) + 0.8) / LY) - e(b.f)); } }
       return D;
     }
-    function levanta(pecas, frase) {
-      const R = Obra.tempos(pecas.length), xs = P.map(p => (p.i + 0.5) * S), zs = P.map(p => (p.k + 0.5) * S), lado = v => (Math.max(...v) - Math.min(...v)) / 2 + 1.6, centro = v => (Math.max(...v) + Math.min(...v)) / 2, alto = caixa.topo + 0.6, eixo = { x: centro(xs), y: alto * 0.42, z: centro(zs) };
+    function levanta(postas, frase) {
+      const longe = p => Math.hypot((p.i + 0.5) * S - caixa.mx, (p.k + 0.5) * S - caixa.mz), pecas = [...postas, ...terras.sort((a, b) => longe(a) - longe(b))];
+      const R = Obra.tempos(pecas.length), xs = pecas.map(p => (p.i + 0.5) * S), zs = pecas.map(p => (p.k + 0.5) * S), lado = v => (Math.max(...v) - Math.min(...v)) / 2 + 1.6, centro = v => (Math.max(...v) + Math.min(...v)) / 2, alto = caixa.topo + 0.6, eixo = { x: centro(xs), y: alto * 0.42, z: centro(zs) };
       const casas = pecas.map(p => ({ p, o: p.obj, pos: p.obj.position.clone(), esc: p.obj.scale.clone() })), n = 72, volta = 1.5, w1 = 120 * G / R.erguida, w2 = 330 * G / (R.total - R.erguida - volta);
       const arranca = (x, r) => x <= 0 ? 0 : x < r ? x * x / (2 * r) : x - r / 2, giro = t => w1 * t + (w2 - w1) * arranca(t - R.erguida, volta) - w2 * arranca(Math.min(volta, t - R.total + volta), volta); // devagar na obra, um pouco mais rápido na casa pronta, e para
       const visao = t => parado ? az0 + 90 * G * Math.max(0, Math.floor((t - R.erguida) / 4) + 1) * (t >= R.erguida ? 1 : 0) : az0 + giro(t), gente = [J.mestre, J.cao].map(b => b.grupo).filter(g => { const c = v => Math.floor(v / S); return g.position.y > (J.nivel ? J.nivel(c(g.position.x), c(g.position.z)) * H : 0) + 0.1; }).map(g => [g, g.visible]); // quem está em cima da casa ficaria no ar
@@ -260,9 +263,9 @@
         let mudou = false;
         while (prox < casas.length && t >= R.entra[prox]) { const c = casas[prox]; c.o.visible = true; c.t = R.entra[prox++]; movendo.push(c); mudou = true; }
         movendo = movendo.filter(c => { const x = (t - c.t) / Obra.QUEDA, y = (t - c.t - Obra.QUEDA) / Obra.ASSENTA; mudou = true; if (parado || y >= 1) { encaixa(c); return false; }
-          if (x < 1) { const s = x * x * (3 - 2 * x); c.o.position.set(c.pos.x, c.pos.y + 1.3 * (1 - s), c.pos.z); c.o.scale.copy(c.esc).multiplyScalar(0.7 + 0.3 * s); } else { const a = Math.sin(y * Math.PI) * 0.09; c.o.position.copy(c.pos); c.o.scale.set(c.esc.x * (1 + a), c.esc.y * (1 - a), c.esc.z * (1 + a)); } return true; });
+          if (x < 1) { const s = x * x * (3 - 2 * x); c.o.position.set(c.pos.x, c.pos.y + (c.p.n ? -1.3 : 1.3) * (1 - s), c.pos.z); c.o.scale.copy(c.esc).multiplyScalar(0.7 + 0.3 * s); } else { const a = Math.sin(y * Math.PI) * 0.09; c.o.position.copy(c.pos); c.o.scale.set(c.esc.x * (1 + a), c.esc.y * (1 - a), c.esc.z * (1 + a)); } return true; });
         if (mudou && (tt - relogioSombra > (casas.length > 150 || J.toque ? 0.12 : 0) || (!movendo.length && prox === casas.length))) { relogioSombra = tt; sombra(); } // refazer a sombra da casa grande a cada quadro é o que mais pesa
-        let toca = null; while (som < R.sons.length && t >= R.sons[som].t) toca = R.sons[som++]; if (toca && t - toca.t < 0.15) { const p = casas[toca.j].p; Som.efeito('encaixar', { material: Som.material(p.t, p.m), volume: 0.7 }); }
+        let toca = null; while (som < R.sons.length && t >= R.sons[som].t) toca = R.sons[som++]; if (toca && t - toca.t < 0.15) { const p = casas[toca.j].p; Som.efeito('encaixar', { material: p.n ? 'terra' : Som.material(p.t, p.m), volume: 0.7 }); }
       }
       return { nome: o.nome || '', seg: R.total, relogio: true, mede,
         entra() { az0 = az; mede(); for (const c of casas) c.o.visible = false; for (const [g] of gente) g.visible = false; sombra(); },

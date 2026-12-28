@@ -101,6 +101,7 @@ dialog button[hidden]{display:none}
 <script src="comum/pecas-metade.js"></script>
 <script src="comum/pecas-telhados.js"></script>
 <script src="comum/pecas-cidade.js"></script>
+<script src="comum/pecas-encosta.js"></script>
 <script src="comum/moveis-comercio.js"></script>
 <script src="comum/moveis-loja.js"></script>
 <script src="comum/moveis-apoio.js"></script>
@@ -151,7 +152,7 @@ const cores = OBRA ? OBRA.cores : '';
 Galeria.preparar(); ModoFase.telas(); Janelas.arrumar();
 const MODO = FASE ? ModoFase.preparar(NF + 1, FASE) : null;
 const base = Pecas.comPaleta(estilo, FASE ? FASE.paleta : cores);
-try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: MODO.pecas, pisos: MODO.pisos, tintas: MODO.tintas, salvar: MODO.salvar } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, pisos: OBRA.pisos, tintas: OBRA.tintas || {}, salvar: (ps, pisos, tintas) => Galeria.salvar(OBRA, ps, pisos, tintas) }); } catch (e) { document.body.classList.remove('inicio'); document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
+try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: MODO.pecas, pisos: MODO.pisos, tintas: MODO.tintas, terra: MODO.terra, salvar: MODO.salvar } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, pisos: OBRA.pisos, tintas: OBRA.tintas || {}, terra: OBRA.terra, salvar: (ps, pisos, tintas, terra) => Galeria.salvar(OBRA, ps, pisos, tintas, terra) }); } catch (e) { document.body.classList.remove('inicio'); document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
 Motor.ligarInterface(J);
 const GAL = Galeria.ligar({ J, obra: OBRA, fase: FASE ? NF + 1 : 0, jeito: () => MODO && MODO.obra() });
 const musicaDaqui = MAPA ? MAPA.id : 'campo';
@@ -327,6 +328,7 @@ Cartela.ligar(J);
   cor.onclick = () => Cartela.alternar(); Cartela.ouvir(s => { cor.hidden = !s.pode || s.pintando; cor.firstElementChild.innerHTML = Cartela.potes(s.cores); }); J.ouvir(() => { pintar.hidden = !temMovel(); });
   const naMao = () => { const t = J.estado().escolhida; return !!t && J.pintavel(t); };
   Estante.acoes.push({ nome: aba => aba !== 'Mobiliar' ? '' : naMao() ? 'Cor do móvel' : temMovel() ? 'Pintar um móvel' : '', faz: () => { if (naMao()) Cartela.alternar(); else if (!J.estado().pintando) J.modoPintar(); } }); }
+Estante.acoes.push({ nome: aba => aba === 'Construir' && [...J.mapa.values()].some(p => p.t === 'tetoonda') ? 'Cobrir a casa' : '', faz: () => J.cobrir() });
 Estante.ligar({ J, FASE, MODO });
 ligaInicio();
 Janelas.voltar([{ el: document.getElementById('veu'), classe: 'aberto', fechar: () => Estante.fechar() }, { el: document.body, classe: 'com-cartela', fechar: () => Cartela.fechar() }]);

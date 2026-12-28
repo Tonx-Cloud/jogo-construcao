@@ -26,7 +26,7 @@
   function gravarTintas(id, t, de) { if (!Object.keys(t).length) { apagaChave(TINTA + id); return true; } const s = JSON.stringify({ v: 1, de: de || 0, t }); return pega(TINTA + id) === s || avisa(gravar(TINTA + id, s)); }
   function montar(id, d) { // separa o que esta versão do jogo não conhece, para não perder na próxima gravação
     const ps = Array.isArray(d.pecas) ? d.pecas : [];
-    return { id, nome: String(d.nome || 'Construção').slice(0, 40), mapa: mapaDe(d.mapa) ? d.mapa : '', mapaPedido: d.mapa || '', cores: d.cores || '', criada: d.criada || 0, mudou: d.mudou || 0, pecas: ps.filter(boa), estranhas: ps.filter(p => !boa(p)), pisos: pisosBons(d.pisos), tintas: lerTintas(id, d.criada), guardada: true };
+    return { id, nome: String(d.nome || 'Construção').slice(0, 40), mapa: mapaDe(d.mapa) ? d.mapa : '', mapaPedido: d.mapa || '', cores: d.cores || '', criada: d.criada || 0, mudou: d.mudou || 0, pecas: ps.filter(boa), estranhas: ps.filter(p => !boa(p)), pisos: pisosBons(d.pisos), terra: terraBoa(d.terra), tintas: lerTintas(id, d.criada), guardada: true };
   }
   function ler(id) {
     const d = json(OBRA + id); if (d && Array.isArray(d.pecas)) return montar(id, d);
@@ -37,11 +37,13 @@
     const ids = new Set(); for (const k of chaves()) { if (k.startsWith(OBRA)) ids.add(k.slice(OBRA.length)); else if (k === RAIZ + 'casa:1') ids.add('casa'); else if (k.startsWith(RAIZ + 'livre:') && json(k)?.length) ids.add('livre-' + k.slice(RAIZ.length + 6)); }
     return [...ids].map(ler).filter(Boolean).sort((a, b) => b.mudou - a.mudou || (a.nome < b.nome ? -1 : 1));
   }
-  function salvar(o, pecas, pisos, tintas) {
-    if (o.apagada) return true; if (pecas) o.pecas = pecas; if (pisos) o.pisos = pisos; if (tintas) o.tintas = tintas; const agora = Date.now(); o.criada = o.criada || agora; o.mudou = agora;
-    const ok = avisa(gravar(OBRA + o.id, JSON.stringify({ v: 1, nome: o.nome, mapa: o.mapa || o.mapaPedido, cores: o.cores, criada: o.criada, mudou: o.mudou, pecas: [...o.pecas, ...o.estranhas], ...(Object.keys(o.pisos || {}).length ? { pisos: o.pisos } : {}) }))); if (ok) o.guardada = true; return ok && gravarTintas(o.id, o.tintas || {}, o.criada);
+  // terra da colina: { 'i,k': blocos }
+  const terraBoa = v => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter(([c, n]) => /^-?\d+,-?\d+$/.test(c) && Number.isInteger(n) && n > 0 && n < 7));
+  function salvar(o, pecas, pisos, tintas, terra) {
+    if (o.apagada) return true; if (pecas) o.pecas = pecas; if (pisos) o.pisos = pisos; if (tintas) o.tintas = tintas; if (terra) o.terra = terra; const agora = Date.now(); o.criada = o.criada || agora; o.mudou = agora;
+    const ok = avisa(gravar(OBRA + o.id, JSON.stringify({ v: 1, nome: o.nome, mapa: o.mapa || o.mapaPedido, cores: o.cores, criada: o.criada, mudou: o.mudou, pecas: [...o.pecas, ...o.estranhas], ...(Object.keys(o.pisos || {}).length ? { pisos: o.pisos } : {}), ...(Object.keys(o.terra || {}).length ? { terra: o.terra } : {}) }))); if (ok) o.guardada = true; return ok && gravarTintas(o.id, o.tintas || {}, o.criada);
   }
-  const nova = (id, nome, mapa, pecas = []) => ({ id, nome, mapa, mapaPedido: mapa, cores: '', criada: 0, mudou: 0, pecas, estranhas: [], pisos: {}, tintas: {}, guardada: false });
+  const nova = (id, nome, mapa, pecas = []) => ({ id, nome, mapa, mapaPedido: mapa, cores: '', criada: 0, mudou: 0, pecas, estranhas: [], pisos: {}, tintas: {}, terra: {}, guardada: false });
   const idNovo = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   function apagar(o) { o.apagada = true; apagaChave(OBRA + o.id); apagaChave(CAPA + o.id); apagaChave(TINTA + o.id); apagaChave(ORDEM + o.id); if (o.id === 'casa') apagaChave(RAIZ + 'casa:1'); if (o.id.startsWith('livre-')) apagaChave(RAIZ + 'livre:' + o.id.slice(6)); if (pega(ABERTA) === o.id) apagaChave(ABERTA); }
 
@@ -149,7 +151,7 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
           abrir: () => aberta ? continuar() : ir(`?livre&obra=${o.id}`), video: o.pecas.length ? qual => aberta ? (Inicio.entrar(true), assistir(false, qual)) : ir(`?livre&obra=${o.id}&video${qual === 'obra' ? '=obra' : ''}`) : null,
           opcoes: {
             async renomear() { const n = await perguntar({ titulo: 'Renomear', campo: o.nome, sim: 'Salvar nome' }); if (typeof n !== 'string') return; viva.nome = n; salvar(viva, aberta ? pecasDe() : undefined); titulo(); listar(); },
-            duplicar() { const c = { ...viva, id: idNovo(), nome: `${o.nome.slice(0, 32)} (cópia)`, criada: 0, pecas: aberta ? pecasDe() : viva.pecas, pisos: aberta ? J.pisos() : viva.pisos, tintas: aberta ? J.tintas() : viva.tintas }; if (salvar(c)) for (const [k, v] of [[CAPA, foto], [ORDEM, pega(ORDEM + o.id)]]) if (v) { try { localStorage.setItem(k + c.id, v); } catch {} } listar(); },
+            duplicar() { const c = { ...viva, id: idNovo(), nome: `${o.nome.slice(0, 32)} (cópia)`, criada: 0, pecas: aberta ? pecasDe() : viva.pecas, pisos: aberta ? J.pisos() : viva.pisos, terra: aberta ? J.terras() : viva.terra, tintas: aberta ? J.tintas() : viva.tintas }; if (salvar(c)) for (const [k, v] of [[CAPA, foto], [ORDEM, pega(ORDEM + o.id)]]) if (v) { try { localStorage.setItem(k + c.id, v); } catch {} } listar(); },
             async apagar() { if (!await perguntar({ titulo: `Apagar ${o.nome}?`, texto: `${quantas(o.pecas.length)}. Depois de apagar não dá pra recuperar.`, sim: 'Apagar', perigo: true })) return; const devia = problema; /* o que ficou de fora entra agora que abriu espaço */ apagar(viva); avisa(''); if (aberta) { location.search = fase ? `?fase=${fase}&modo=projeto` : '?livre'; return; } if (devia) J.salvar(); listar(); },
           } });
       }));
@@ -180,5 +182,5 @@ dialog label.campo{display:block;margin-bottom:10px}dialog .campo input{display:
     return { mostrar, assistir, fotografar };
   }
 
-  window.Galeria = { lerTintas, gravarTintas, daPagina, preparar, ligar, lista, ler, nova, idNovo, boa, pisosBons, salvar, apagar };
+  window.Galeria = { lerTintas, gravarTintas, daPagina, preparar, ligar, lista, ler, nova, idNovo, boa, pisosBons, terraBoa, salvar, apagar };
 })();

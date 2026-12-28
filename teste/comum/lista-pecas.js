@@ -1,7 +1,7 @@
 // Lista de peças do menu de construir: abas, prateleiras, materiais e o que cada toque faz. Não desenha nada: quem mostra é a estante.js.
 (function () {
   const PAGINAS = [
-    ['Construir', ['Base', 'Parede', 'Telhado', 'Pisos', 'Escada', 'Metade', 'Fachada']],
+    ['Construir', ['Base', 'Parede', 'Telhado', 'Pisos', 'Escada', 'Metade', 'Fachada', 'Colina']],
     ['Mobiliar', ['Sala', 'Quarto', 'Cozinha', 'Luz', 'Mesas', 'Bar', 'Japão', 'China', 'Viagem']],
     ['Lá fora', ['Jardim', 'Passeio', 'Água', 'Mundo', 'Quintal']],
     ['Cidade', ['Rua', 'Loja', 'Escola', 'Saúde', 'Academia', 'Cais', 'Feira', 'Barbearia', 'Mercado', 'Hotel']],
