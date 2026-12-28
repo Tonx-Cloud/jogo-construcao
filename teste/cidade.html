@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fim de tarde: a região</title>
+<meta name="theme-color" content="#2c2a63">
+<link rel="icon" href="icones/192.png">
+<script>
+// Página que não abre diz a causa certa, com um botão. Faltou arquivo ou veio de outra versão: recarrega uma vez sozinho (sem internet entra a cópia guardada, que é inteira). Erro ao rodar, como navegador sem 3D: nunca recarrega sozinho nem culpa a internet.
+function telaAviso(texto, botao) {
+  if (window.avisou) return; window.avisou = true;
+  const mostra = () => { const d = document.createElement('div'); d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;font:20px/1.4 Georgia,serif;background:#fffaf1;color:#2a2350'; const p = document.createElement('p'); p.style.cssText = 'margin:0;max-width:30em'; p.textContent = texto; d.append(p); if (botao) { const b = document.createElement('button'); b.textContent = 'Tentar de novo'; b.style.cssText = 'min-height:56px;padding:0 28px;border:0;border-radius:20px;font:700 20px Georgia,serif;background:#17695f;color:#fff'; b.onclick = () => location.reload(); d.append(b); } document.body.append(d); };
+  if (document.body) mostra(); else addEventListener('DOMContentLoaded', mostra);
+}
+function faltouArquivo() {
+  if (window.faltou) return; window.faltou = true; let n = 1; try { n = +sessionStorage.getItem('recarga') || 0; sessionStorage.setItem('recarga', n + 1); } catch {}
+  const so = !n && (navigator.onLine || navigator.serviceWorker && navigator.serviceWorker.controller);
+  telaAviso(so ? 'Atualizando o jogo' : 'O jogo não baixou inteiro. Confira a internet. O que você construiu continua guardado.', !so); if (so) setTimeout(() => location.reload(), 600);
+}
+addEventListener('error', e => {
+  if (e.target !== window) { if (/^(SCRIPT|LINK)$/.test(e.target.tagName)) faltouArquivo(); }
+  else if (!window.pronta && !window.faltou && /webgl/i.test(e.message)) telaAviso('O 3D não abriu neste navegador. Feche outras abas e tente de novo. Se continuar, atualize o navegador ou abra o jogo em outro. O que você construiu continua guardado.', true);
+}, true);
+addEventListener('load', () => { if (window.faltou) return; try { sessionStorage.removeItem('recarga'); } catch {} if (!window.pronta) telaAviso('O jogo não abriu por causa de um erro. Tente de novo ou abra em outro navegador. O que você construiu continua guardado.', true); });
+</script>
+<link rel="stylesheet" href="comum/fonte-averia-serif-libre.css?v=54" integrity="sha256-8rM9J883kh5Yv5QaUKhzmcFZH1/HI++Ppe/7r9UoZEo=">
+<link rel="stylesheet" href="comum/base.css?v=54" integrity="sha256-ttGrMDTO+J0LC5kucGicVAnor5oppiCkQsIUBp84qRI=">
+<style>
+/* o mesmo acabamento das janelas do jogo (comum/janelas.css, direção "folha"): papel claro, uma sombra só, verde em quem faz */
+:root{--papel:#fffaf1;--papel2:#f0e6d6;--tinta:#2a2350;--tinta2:#5a5277;--acao:#17695f;--andar:#ffc46b;--sombra:0 3px 14px #2a235038}
+body{font-family:"Averia Serif Libre",serif;color:var(--tinta);background:#efc4b4}
+:focus-visible{outline:3px solid var(--acao);outline-offset:2px}
+.topo{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;height:54px;max-width:calc(100% - 24px);padding:0 20px 0 5px;border-radius:27px;background:var(--papel);box-shadow:var(--sombra)}
+.topo a{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--papel2);color:var(--tinta)}
+.topo h1{font-size:18px;line-height:1.1;font-weight:700}
+#conta{display:block;font-size:14.5px;font-weight:400;color:var(--tinta2);white-space:nowrap}
+.base{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;padding:0 12px;pointer-events:none}
+.base>*{pointer-events:auto}
+.par{display:contents}
+.par button,#grande{min-height:50px;padding:5px 20px;border-radius:18px;background:var(--papel);color:var(--tinta);box-shadow:var(--sombra);font-size:17px;font-weight:700;line-height:1.15}
+.par button.ok,#grande{background:var(--acao);color:#fff}
+.base small{display:block;font-weight:400;font-size:13.5px}
+.base button:active{transform:scale(.97)}
+#cartao{flex:0 0 min(400px,100%);background:var(--papel);border-radius:22px;box-shadow:var(--sombra);padding:14px 16px 12px}
+#cartao b{display:block;font-size:19px}#cartao p{font-size:15.5px;margin:2px 0 10px;color:var(--tinta2)}
+#cartao div{display:flex;gap:8px}#cartao button{flex:1;min-height:48px;border-radius:16px;background:var(--papel2);font-size:16.5px;font-weight:700}#cartao .ok{background:var(--acao);color:#fff}
+#fala{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));margin:auto;width:fit-content;max-width:460px;background:var(--papel);box-shadow:var(--sombra);border-radius:16px;padding:9px 16px;font-size:16.5px;text-align:center;line-height:1.3}
+.rot{position:fixed;background:var(--papel);box-shadow:0 2px 8px #2a235030;border-radius:11px;padding:4px 10px;font-size:13.5px;font-weight:700;line-height:1.2;text-align:center;pointer-events:none;max-width:132px}
+.rot small{display:block;font-size:12.5px;font-weight:400;color:var(--tinta2)}
+.rot.pronta small{color:var(--acao)}.rot.vez{background:var(--andar)}.rot.vez small{color:#4a3b20}
+#escuro{position:fixed;inset:0;background:#1a1538;opacity:0;transition:opacity .3s;pointer-events:none}
+#escuro.sim{opacity:1;pointer-events:auto}
+@media(prefers-reduced-motion:reduce){#escuro{transition:none}}
+body>:not(#tela){touch-action:pan-x pan-y}/* como no jogo: pinça em cima de botão ou placa não amplia a página (aqui não há janela de texto) */
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="tela" aria-label="A região em 3D"></canvas>
+<div id="rotulos"></div>
+<header class="topo"><a href="index.html" aria-label="Voltar ao jogo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></a><h1><span id="nome"></span><small id="conta"></small></h1></header>
+<p id="fala" role="status" hidden></p>
+<div class="base">
+  <section id="cartao" hidden><b></b><p></p><div><button type="button" id="nao">Fechar</button><button type="button" class="ok" id="sim"></button></div></section>
+  <div class="par" id="acoes"></div>
+  <button type="button" class="grande" id="grande"></button>
+</div>
+<div id="escuro" class="sim"></div>
+<script src="comum/three.js?v=54" integrity="sha256-or+fAriLVjcVbuJ/KFONRaxd4asy9etIIenXq2CQpH4="></script>
+<script src="comum/cidade-leve.js?v=54" integrity="sha256-0qghvon0DhRePG7AAX/effUoCR5s2tlTSm+gs2RutRs="></script>
+<script src="comum/pecas.js?v=54" integrity="sha256-cnZWfmlHCaJa6ZF3ASge08T7M59khZiig8+NVl7ORwk="></script>
+<script src="comum/mais-pecas.js?v=54" integrity="sha256-DETOjQUNhKVd3GREs1Hk8Xg/C1keAJBNImoRQNc9Hu8="></script>
+<script src="comum/pecas-novas.js?v=54" integrity="sha256-EOmHgk/lnJHt7D9Io9YucD8N70jNe6CdtMAwHtAFVUk="></script>
+<script src="comum/pecas-metade.js?v=54" integrity="sha256-2PsrOlFv2D8zbGxprGWr15m5l3zWzSKHNvpLMnnxu64="></script>
+<script src="comum/pecas-telhados.js?v=54" integrity="sha256-F/pzhd0mXOXHgHujvCutyVMGa2iE+l6rpEPnIWomMXI="></script>
+<script src="comum/pecas-cidade.js?v=54" integrity="sha256-cW8zdDpDcOSUwxc7jbq9IzTzTtNT4GGtZMPaB4MeiMg="></script>
+<script src="comum/pecas-alcapao.js?v=54" integrity="sha256-C3QosG4uUdR4o2saB8qa+3E+TvpXvzP3EVnHoI+Rvds="></script>
+<script src="comum/materiais.js?v=54" integrity="sha256-QgemIJAJziZk92uhdZyiATaOrsVNiooI7tKsl5zAW/M="></script>
+<script src="comum/revestimentos.js?v=54" integrity="sha256-VWe1CFjOw6DFdwjeN/anlZD+PJ68FpCiuC45RLACYxU="></script>
+<script src="comum/pecas-ripado.js?v=54" integrity="sha256-tt7MvAKxXTIIQBPXnSyngFzVJmUo8jGqnlG9cEixFpU="></script>
+<script src="comum/paletas.js?v=54" integrity="sha256-vNDVDf0QEIV+WKhRRo9TtfgyeyymLHJc9TEPXzf2jf8="></script>
+<script src="comum/cenario.js?v=54" integrity="sha256-Vk3YOoFmz4P1y/tWXHQsZYZrfyp1h4FaUWkDwueBoNU="></script>
+<script src="comum/cenario-vida.js?v=54" integrity="sha256-ZnM5psZNT5d5mrHf7nRT/tXbAk8AMeEOqX5zTS5uI+g="></script>
+<script src="comum/mundos.js?v=54" integrity="sha256-4/AKY6W9YpDRiJTOkMchpFZp+bxUb0PleBMQsDXHbvI="></script>
+<script src="comum/mapas.js?v=54" integrity="sha256-mZI4RksHKKx3y4jKAMNjHqDVgPyj2g0mbpd0h6DUs4w="></script>
+<script src="comum/mapas-cidade.js?v=54" integrity="sha256-y1jkaplpzvoo94sGrOXXCY4Obg0DrH7tGD8/hFwXZWA="></script>
+<script src="comum/mapas-lugares.js?v=54" integrity="sha256-skeJlS6aBxxZsuQ6bwngybrPcH7VBZ6upLh9fSVFZTY="></script>
+<script src="comum/mapas-lugares2.js?v=54" integrity="sha256-cj1yJKq1LCFktv9kG/LCcfnuDKuTonaKa0GNbk0eQA8="></script>
+<script src="comum/mundos-lugares.js?v=54" integrity="sha256-Ztv2rTNaJKuWHf1CTUOrn74CjvPjHT+aoXnGA3H9Rnc="></script>
+<script src="comum/fases.js?v=54" integrity="sha256-3pebULVCS/6Pvia/EbTeC9aJjsfrw7X8rPYDTUCh9OU="></script>
+<script src="comum/regioes.js?v=54" integrity="sha256-pi9taeT2NXb0WcN1rRMfi4QVGuFvP//F03YDZg/MD6w="></script>
+<script src="comum/som.js?v=54" integrity="sha256-YG8yh/MaJuEYHoRmilRElZHWJWX/dc2VmhDDTwBjllo="></script>
+<script src="comum/estilo.js?v=54" integrity="sha256-oVSyP+cUxllXzt7CJpOHa+Kfd2PFq7dEzv/korF+WjY="></script>
+<script src="comum/lotes.js?v=54" integrity="sha256-eEXm2aJUGVbi884gFE2ljW1Lf3ZNUxvyegzmDS65rk8="></script>
+<script src="comum/abre.js?v=54" integrity="sha256-0DgLJF5zcLjxjg9/hIcK2HNnTQI0wmA7QXIEN84lsKU="></script>
+<script src="comum/motor.js?v=54" integrity="sha256-ioPK79tU9SEHKCOVW7eNaL2q8e5xfFRv/xHeg4F7pRk="></script>
+<script src="comum/caminhada.js?v=54" integrity="sha256-Ir4Ft9Fnfonj/6wGS4Y0lO8xwPTL3aOXtmIc7TcZROw="></script>
+<script src="comum/cidade-alcance.js?v=54" integrity="sha256-IDwKe/x4H0SqoZ01fs09CQG54qiXTiHPA+Ep0NX6EEg="></script>
+<script src="comum/cidade.js?v=54" integrity="sha256-8LiJLNr43ltCyKobSgk+Zfzb+MtkHMmVTOcB5EkjWyE="></script>
+<script src="comum/versao.js?v=54" integrity="sha256-PeSos2ncjR63jkxDEv6J9BCTsWyynhrgnSaIpz+I1ME="></script>
+<script>if (window.VERSAO !== '54') faltouArquivo();</script>
+<script>
+// cidade.html?regiao=enseada            mapa
+//   &pousa=cabana[&seg=8]               a casa desce no lugar (4 s no jogo, até 8 na live)
+//   &rua[=praia]                        já começa andando, na frente dessa casa
+//   &ensaio=40                          40 casas prontas a mais em volta, só para medir o peso de uma cidade maior
+// A câmera sobe da rua ao mapa e desce de volta sem corte: botões, rodinha do mouse ou dois dedos (C.voar)
+(function () {
+  const q = new URLSearchParams(location.search), R = Regioes.de(q.get('regiao')) || Regioes.LISTA[0], el = id => document.getElementById(id);
+  el('nome').textContent = R.nome; document.title = R.nome;
+  let C, cartaoDe = null;
+  const botoes = (...bs) => el('acoes').replaceChildren(...bs.filter(Boolean).map(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; return b; }));
+  function grande(texto, sub, f) { const b = el('grande'); b.hidden = !texto; if (!texto) return; b.replaceChildren(texto); if (sub) { const s = document.createElement('small'); s.textContent = sub; b.append(s); } b.onclick = f; }
+  function cartao(l) {
+    cartaoDe = l; el('cartao').hidden = !l; if (!l) return; el('cartao').querySelector('b').textContent = l.o.nome; const n = Regioes.comecada(R, l.o);
+    el('cartao').querySelector('p').textContent = l.pronta ? 'Pronta. Dá para entrar e olhar os cômodos.' : l.vez ? n ? `Começada: ${n} de ${l.pecas.length} peças.` : `A próxima da fila, com ${l.pecas.length} peças.` : 'Ainda falta construir. Ela abre depois da próxima.';
+    el('sim').hidden = !l.pronta && !l.vez; el('sim').textContent = l.pronta ? 'Entrar' : 'Construir'; el('sim').onclick = () => { cartao(null); if (l.pronta) C.entrar(l); else construir(l.o); };
+  }
+  el('nao').onclick = () => cartao(null);
+  const construir = o => { location.href = Regioes.construir(R, o); };
+  const ui = {
+    margens: (w, h) => ({ cima: 78, baixo: 84, esq: 16, dir: 16 }),
+    contador: (n, t) => { el('conta').textContent = `${n} de ${t} construções`; },
+    fala: t => { el('fala').hidden = !t; el('fala').textContent = t; },
+    escuro: s => el('escuro').classList.toggle('sim', s),
+    perto: l => { if (!C || C.modo !== 'rua') return; cartao(l && !l.pronta ? l : null); naRua(l && l.pronta ? l : null); },
+    escolheu: cartao,
+    fimVisita: () => botoes(['Ver de novo', () => { C.repetir(); dentro(); }], ['Sair da casa', () => C.sair()]),
+    rotulos(ls) { // cada nome procura um lugar ao lado da própria casa que não cubra casa nenhuma, nem outro nome, nem os botões
+      const ds = ls.map(l => { const d = document.createElement('div'), t = document.createElement('small'); d.className = 'rot ' + l.estado; d.textContent = l.nome; t.textContent = l.estado === 'pronta' ? 'Pronta' : l.feitas ? `${l.feitas} de ${l.pecas} peças` : l.estado === 'vez' ? 'É a próxima' : 'Falta construir'; d.append(t); return d; });
+      el('rotulos').replaceChildren(...ds); const m = ui.margens(innerWidth, innerHeight), casas = ls.map(l => l.caixa), postos = [], bate = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+      ls.forEach((l, j) => { const d = ds[j], w = d.offsetWidth, h = d.offsetHeight, [x0, y0, x1, y1] = l.caixa, cx = (x0 + x1) / 2 - w / 2, cy = (y0 + y1) / 2 - h / 2, f = 6;
+        const cabe = (x, y, soNomes) => { const r = [x - 3, y - 3, x + w + 3, y + h + 3]; return r[0] >= 6 && r[2] <= innerWidth - 6 && r[1] >= m.cima - 10 && r[3] <= innerHeight - m.baixo + 10 && !postos.some(p => bate(r, p)) && (soNomes || !casas.some(c => bate(r, c))) && r; };
+        let r = null, x, y; for ([x, y] of [[cx, y1 + f], [x1 + f, cy], [x0 - w - f, cy], [cx, y0 - h - f], [x1 + f, y1 - h], [x0 - w - f, y1 - h], [x1 + f, y0], [x0 - w - f, y0]]) if ((r = cabe(x, y))) break;
+        if (!r) for (let k = 0; k < 40 && !r; k++) { x = Math.max(9, Math.min(innerWidth - w - 9, cx)); y = y1 + f + k * 8; r = cabe(x, y, true); } // sem lugar livre: pelo menos não encosta em outro nome
+        if (!r) { x = Math.max(9, Math.min(innerWidth - w - 9, cx)); y = y1 + f; r = [x - 3, y - 3, x + w + 3, y + h + 3]; } postos.push(r); d.style.left = x + 'px'; d.style.top = y + 'px'; });
+    },
+    modo(m) {
+      cartao(null); document.querySelector('.topo').hidden = m === 'dentro'; el('fala').hidden = true; if (m === 'dentro') guardaVolta(); else if (vigiaCasa) { vigiaCasa.destroy(); vigiaCasa = null; }
+      if (m === 'mapa') { const v = Regioes.proxima(R); botoes(['Descer para a rua', () => C.voar(0)]); if (v) grande('Construir', v.nome, () => construir(v)); else { grande(''); el('acoes').lastChild.className = 'ok'; } } // um verde só: construir a próxima, ou descer quando a região está completa
+      else if (m === 'rua') { grande(''); naRua(null); }
+      else if (m === 'dentro') dentro(); else { grande(''); botoes(['Pular', () => C.pular()]); }
+    },
+  };
+  const naRua = l => { botoes(['Ver o mapa', () => C.voar(1)], l && ['Entrar', () => C.entrar(l)]); if (l) { const b = el('acoes').lastChild, s = document.createElement('small'); b.className = 'ok'; s.textContent = l.o.nome; b.append(s); } };
+  // Voltar do aparelho dentro da casa sai da casa, não da cidade. Como nas janelas do jogo (janelas.js): CloseWatcher onde existe; senão, uma marca no histórico, que nunca é tirada por código
+  let vigiaCasa = null; const guardaVolta = () => { if (window.CloseWatcher) { try { if (!vigiaCasa) { vigiaCasa = new CloseWatcher(); vigiaCasa.onclose = () => { vigiaCasa = null; if (C.modo === 'dentro') C.sair(); }; } } catch {} } else if (!history.state?.guarda) history.pushState({ ...history.state, guarda: 1 }, ''); };
+  addEventListener('popstate', () => { if (history.state?.guarda) return; if (C && C.modo === 'dentro') C.sair(); else history.back(); });
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); // página devolvida pelo Voltar: o que foi construído depois não está nela
+  const dentro = () => { grande(''); botoes(['Sair da casa', () => C.sair()]); };
+  C = window.Cid = Cidade.abrir({ tela: el('tela'), regiao: R, ui, ensaio: Math.min(200, +q.get('ensaio') || 0) });
+  Som.musica(R.musica); window.pronta = true; // chegou até aqui: todos os arquivos vieram
+  C.pronto.then(async () => {
+    let l = C.lote(q.get('pousa')); if (l && !Regioes.pronta(R, l.o)) l = null; // casa pronta que nunca pousou (inclusive a de quem já jogava antes) desce na primeira visita
+    const novas = C.lotes.filter(x => x.pronta && !Regioes.ler(R).pousou.includes(x.id)); l = l || novas[novas.length - 1];
+    for (const x of novas) Regioes.marcar(R, x.id, 'pousou'); history.replaceState(null, '', '?regiao=' + R.id + (q.has('mostra') ? '&mostra' : ''));
+    if (q.has('rua')) { C.irPara('rua', C.lote(q.get('rua')) || null); ui.escuro(false); } else if (l) { const p = C.pousar(l, Math.max(2, Math.min(8, +q.get('seg') || 4))); if (C.modo !== 'pouso') C.irPara('mapa'); ui.escuro(false); await p; } else { C.irPara('mapa'); ui.escuro(false); }
+  }).catch(e => { console.error(e); ui.escuro(false); ui.fala('A região não abriu neste aparelho. Volte e tente de novo.'); });
+})();
+</script>
+</body>
+</html>

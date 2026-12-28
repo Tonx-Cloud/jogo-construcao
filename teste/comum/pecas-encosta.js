@@ -58,14 +58,16 @@
   function linha(p, x) { const i = x < 0 ? 0 : 1, u = x + 1 - i, q = [p[i], p[i + 1]]; let h = 0, d = 0; for (const a of [0, 1]) { h += q[a][0] * A[a](u) + q[a][1] * B[a](u); d += q[a][0] * dA[a](u) + q[a][1] * dB[a](u); } return [h, d]; }
 
   // ---------- o que muda na malha por causa da vizinhança ----------
-  const DE_QUADRADO = ['terra', 'curvaonda', 'tetoonda'], usa = t => DE_QUADRADO.includes(t) || !!FRENTES[t] || t === 'chamineonda';
+  const DE_QUADRADO = ['terra', 'curvaonda', 'tetoonda'], usa = t => DE_QUADRADO.includes(t) || !!FRENTES[t] || t === 'chamineonda' || t === 'claraboiaonda';
+  const FURO = 9, daCupula = p => { const [a, b] = gira(p.r, 1, 1); return [[0, 0], [a, 0], [0, b], [a, b]].map(([x, z]) => [p.i + x, p.k + z]); }, claraEm = (tem, p) => daCupula(p).some(([i, k]) => tem(`h,${i},${k},${p.l}`)?.t === 'claraboiaonda'); // no feitio do teto, depois dos lados abertos (0 a 3): tem claraboia em cima
   function feitio(p, tem, terra) {
     if (p.t === 'chamineonda') return tem(`m,${p.i},${p.k},${p.l - 1}`)?.t === 'lareira' ? '^1' : ''; // com lareira embaixo, o duto desce até ela
+    if (p.t === 'claraboiaonda') { const q = tem(`t,${p.i},${p.k},${p.l}`); if (!q || q.t !== 'tetoonda') return ''; const x = feitio(q, tem, terra).slice(1).split(' '); return '^' + x.slice(0, 27).join(' '); } // o mesmo gramado do teto em que ela está
     const c = controle(tem, terra), v = [], { i, k, r } = p;
     if (DE_QUADRADO.includes(p.t)) { // 9 pontos já no giro da peça e, no fim, os lados sem nada encostado
       const [xx, xz] = gira(r, 1, 0), [zx, zz] = gira(r, 0, 1);
       for (const z of [-1, 0, 1]) for (const x of [-1, 0, 1]) { const [a, b] = gira(r, x, z), [h, gx, gz] = c(2 * i + 1 + a, 2 * k + 1 + b); v.push(h, red(gx * xx + gz * xz), red(gx * zx + gz * zz)); }
-      DIR.forEach(([x, z], g) => { const [a, b] = gira(r, x, z); if (!temMorro(tem, terra, i + a, k + b) && !frenteEm(tem, 2 * i + 1 + a, 2 * k + 1 + b)) v.push(g); }); return '^' + v.join(' ');
+      DIR.forEach(([x, z], g) => { const [a, b] = gira(r, x, z); if (!temMorro(tem, terra, i + a, k + b) && !frenteEm(tem, 2 * i + 1 + a, 2 * k + 1 + b)) v.push(g); }); if (p.t === 'tetoonda' && claraEm(tem, p)) v.push(FURO); return '^' + v.join(' ');
     }
     const [dx, dz] = DIREITA[r], x = 2 * i + 1 + DIR[r][0], z = 2 * k + 1 + DIR[r][1]; v.push(p.l);
     for (const s of [-1, 0, 1]) { const [h, gx, gz] = c(x + s * dx, z + s * dz); v.push(h, red(gx * dx + gz * dz)); } return '^' + v.join(' ');
@@ -75,8 +77,8 @@
   // ---------- malha ----------
   class Pele { // triângulos com normal e cor por ponto
     constructor(o) { this.o = o; this.p = []; this.n = []; this.c = []; }
-    grade(m, n, f) { const g = [], w = m + 1; for (let j = 0; j <= n; j++) for (let i = 0; i <= m; i++) g.push(f(i, j)); for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { const a = j * w + i; for (const q of [a, a + w, a + 1, a + 1, a + w, a + w + 1]) { this.p.push(...g[q][0]); this.n.push(...g[q][1]); this.c.push(...g[q][2]); } } return this; }
-    fim() { const g = new T.BufferGeometry(); for (const [k, v] of [['position', this.p], ['normal', this.n], ['color', this.c]]) g.setAttribute(k, new T.Float32BufferAttribute(v, 3)); if (this.o.est.contorno) g.setAttribute('suave', g.attributes.normal.clone()); this.o.partes.push(g); }
+    grade(m, n, f, pula) { const g = [], w = m + 1; for (let j = 0; j <= n; j++) for (let i = 0; i <= m; i++) g.push(f(i, j)); for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { if (pula && pula(i, j)) continue; const a = j * w + i; for (const q of [a, a + w, a + 1, a + 1, a + w, a + w + 1]) { this.p.push(...g[q][0]); this.n.push(...g[q][1]); this.c.push(...g[q][2]); } } return this; }
+    fim() { const g = new T.BufferGeometry(); for (const [k, v] of [['position', this.p], ['normal', this.n], ['color', this.c]]) g.setAttribute(k, new T.Float32BufferAttribute(v, 3)); if (this.o.est.contorno) g.setAttribute('suave', g.attributes.normal.clone()); (this.luz ? this.o.luzes : this.o.partes).push(g); }
   }
   const unit = v => { const m = Math.hypot(...v) || 1; return v.map(x => x / m); };
   function verde(est) { // a cor sai só da altura e da inclinação, que são iguais dos dois lados da emenda
@@ -84,10 +86,11 @@
   }
   const BARRANCO = '#8d6a50', LADOS = 2 * N;
   // o quadrado inteiro de gramado; chao = altura em que a peça nasce, pe = até onde desce a face de terra dos lados abertos
+  const POCO = 0.55, GOLA = 0.85, ARO = 2, noPoco = (x, z, r) => Math.hypot(x - 1, z - 1) <= r; // claraboia no alto da cúpula: raio do poço, da gola que esconde o recorte da grama e quantas fiadas do forro saem
   function relva(o, v, chao, pe) {
-    const p = Array.from({ length: 9 }, (_, i) => v.slice(i * 3, 3 + i * 3)), cor = verde(o.est), n = LADOS;
-    new Pele(o).grade(n, n, (i, j) => { const x = i / N, z = j / N, [h, hx, hz] = gramado(p, x, z), u = unit([-hx, 1, -hz]); return [[x - 1, h - chao, z - 1], u, cor(h, u[1])]; }).fim();
-    for (const g of v.slice(27)) barranco(o, p, g, chao, pe);
+    const p = Array.from({ length: 9 }, (_, i) => v.slice(i * 3, 3 + i * 3)), cor = verde(o.est), n = LADOS, furo = v.slice(27).includes(FURO);
+    new Pele(o).grade(n, n, (i, j) => { const x = i / N, z = j / N, [h, hx, hz] = gramado(p, x, z), u = unit([-hx, 1, -hz]); return [[x - 1, h - chao, z - 1], u, cor(h, u[1])]; }, furo && ((i, j) => [[0, 0], [1, 0], [0, 1], [1, 1]].every(([a, b]) => noPoco((i + a) / N - 1, (j + b) / N - 1, GOLA + 0.02)))).fim();
+    for (const g of v.slice(27)) if (g < 4) barranco(o, p, g, chao, pe);
   }
   function barranco(o, p, g, chao, pe) {
     const marrom = new T.Color(BARRANCO).toArray(), [a, b] = DIR[g], [c, d] = DIREITA[g], em = i => { const s = i / N - 1, x = 1 + a + s * c, z = 1 + b + s * d; return [x, gramado(p, x, z)[0], z]; };
@@ -157,7 +160,7 @@
     const ponto = i => { const q = noArco(i), [h, hx, hz] = gramado(p, q.x + 1, q.z + 1); return { h, d: hx * q.s - hz * q.c, f: 1, raio: 0.5, n: [-hx, 1, -hz], em: (y, z) => [q.x + q.c * z, y - F, q.z + q.s * z], vira: u => [u[0] * q.s + u[2] * q.c, u[1], -u[0] * q.c + u[2] * q.s] }; };
     faixa(o, ARCO, ponto);
     new Pele(o).grade(ARCO, 2, (i, j) => { const q = noArco(i), y1 = topo(ponto(i).h), y = [y1, Math.min(SUJO - F, (y1 - F) / 2), -F][j]; return [[q.x + q.c * FORA, y, q.z + q.s * FORA], [q.c, 0, q.s], reboco(y + F)]; }).fim();
-    for (const g of v.slice(27)) if (g > 1) barranco(o, p, g, F, 0); // os dois lados do jardim nunca têm terra
+    for (const g of v.slice(27)) if (g > 1 && g < 4) barranco(o, p, g, F, 0); // os dois lados do jardim nunca têm terra
   }
   function fundo(o) { // parede de trás em curva, com a terra que sobra no canto do quadrado
     const e = o.est.esp / 2, R = 2 - e, rod = 0.16, pau = new T.Color(PAU).toArray(), n = 12, a = i => { const f = Math.PI / 2 * i / n; return [Math.cos(f), Math.sin(f)]; };
@@ -170,11 +173,12 @@
   const SOBE = 0.55, abobada = r => 0.03 + SOBE * (1 - Math.min(1, r / 2) ** 2); // forro: quarto de cúpula com o meio na quina (+1, +1)
   function teto(o) {
     let v = numeros(o); if (!v.length) v = [...[BEIRAL, BEIRAL, BEIRAL, BEIRAL, TETO, TETO, BEIRAL, TETO, TETO].flatMap(h => [h, 0, 0]), 2, 3]; relva(o, v, F + H, F + H);
-    const n = 8, m = 7, claro = new T.Color('#e6c39c'), tabuas = [0, 1, 2].map(i => claro.clone().multiplyScalar(1 - i * 0.07).toArray()), M = new Pele(o);
-    for (let j = 0; j < m; j++) M.grade(n, 1, (i, q) => { const f = Math.PI / 2 * i / n, r = 2 * (j + q) / m, c = Math.cos(f), s = Math.sin(f), d = SOBE * r / 2, u = unit([-c * d, -1, -s * d]); return [[1 - c * r, abobada(r), 1 - s * r], u, tabuas[j * 2 % 3]]; });
+    const furo = v.slice(27).includes(FURO), n = 8, m = 7, claro = new T.Color('#e6c39c'), tabuas = [0, 1, 2].map(i => claro.clone().multiplyScalar(1 - i * 0.07).toArray()), M = new Pele(o);
+    const clareia = (cor, r) => { const k = 1 + 0.32 * Math.max(0, 1 - r / 1.5); return cor.map(q => Math.min(1, q * k)); }; // com claraboia, as fiadas do meio saem e o forro clareia perto do poço
+    for (let j = furo ? ARO : 0; j < m; j++) M.grade(n, 1, (i, q) => { const f = Math.PI / 2 * i / n, r = 2 * (j + q) / m, c = Math.cos(f), s = Math.sin(f), d = SOBE * r / 2, u = unit([-c * d, -1, -s * d]); return [[1 - c * r, abobada(r), 1 - s * r], u, furo ? clareia(tabuas[j * 2 % 3], r) : tabuas[j * 2 % 3]]; });
     M.grade(n, 1, (i, q) => { const f = Math.PI / 2 * i / n, c = Math.cos(f), s = Math.sin(f), k = q ? 2 / Math.max(c, s) : 2; return [[1 - c * k, 0.03, 1 - s * k], [0, -1, 0], tabuas[0]]; }).fim();
-    for (const f of [Math.PI / 8, 3 * Math.PI / 8]) { const pts = Array.from({ length: 7 }, (_, i) => { const r = 1.9 * i / 6; return new T.Vector3(1 - Math.cos(f) * r, abobada(r) - 0.05, 1 - Math.sin(f) * r); }); o.por(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 7, 0.06, 5), PAU); } // caibros até o meio, sem ponta solta
-    o.por(new T.CylinderGeometry(0.17, 0.13, 0.12, 5, 1, false, Math.PI, Math.PI / 2), PAU, { x: 1, y: abobada(0) - 0.07, z: 1 });
+    for (const f of [Math.PI / 8, 3 * Math.PI / 8]) { const r0 = furo ? 2 * ARO / m + 0.1 : 0, pts = Array.from({ length: 7 }, (_, i) => { const r = r0 + (1.9 - r0) * i / 6; return new T.Vector3(1 - Math.cos(f) * r, abobada(r) - 0.05, 1 - Math.sin(f) * r); }); o.por(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 7, 0.06, 5), PAU); } // caibros até o meio, sem ponta solta
+    if (!furo) o.por(new T.CylinderGeometry(0.17, 0.13, 0.12, 5, 1, false, Math.PI, Math.PI / 2), PAU, { x: 1, y: abobada(0) - 0.07, z: 1 });
     new Pele(o).grade(12, 2, (i, j) => { const f = Math.PI / 2 * i / 12, c = Math.cos(f), s = Math.sin(f), [r, y, nr, ny] = [[1.84, abobada(1.84), -1, 0], [1.8, -0.1, -0.8, -0.6], [2, -0.12, 0, -1]][j]; return [[1 - c * r, y, 1 - s * r], [-c * nr, ny, -s * nr], new T.Color(PAU).toArray()]; }).fim(); // rodateto cobre o encontro com a parede
   }
   const NO_CANTO = 1.34; // distância da lareira e da chaminé até o meio da cúpula
@@ -184,13 +188,29 @@
     o.por(g, BRANCO, { base: REBOCO }).cil(0.33, 0.3, 0.13, '#d9764f', { x: d + 0.03, y: 2, z: d, lados: 12 }).cil(0.2, 0.2, 0.02, '#4a3038', { x: d + 0.03, y: 2.07, z: d, lados: 10 });
   }
 
-  Object.assign(FORMAS, { terra, portaonda: porta, arcosonda: arcos, pontaonda: frente('pontaonda', []), curvaonda: curva, fundoonda: fundo, tetoonda: teto, chamineonda: chamine });
-  Object.assign(PECAS, { portaonda: 'Frente com porta em arco', arcosonda: 'Frente com duas janelas em arco', pontaonda: 'Ponta que nasce do chão', curvaonda: 'Curva que abraça o jardim', fundoonda: 'Parede de trás curva', tetoonda: 'Teto de grama em cúpula', chamineonda: 'Chaminé torta' }); // a terra não é peça: fica num mapa à parte
-  CATEGORIAS.push({ nome: 'Colina', pecas: ['portaonda', 'arcosonda', 'pontaonda', 'curvaonda', 'fundoonda', 'tetoonda', 'chamineonda', 'levantarterra', 'abaixarterra'] });
+    // claraboia baixa e larga no alto da cúpula de grama: gola de reboco por fora, vidro, poço claro que atravessa a terra e o forro, aro de madeira por dentro.
+  // Fica no meio dos quatro tetos (a quina +1, +1 da peça); cada teto abre a sua parte do recorte quando ela está lá (FURO no feitio)
+  function claraboia(o) {
+    const L = 24, topo = TETO - F - H + 0.1, baixo = abobada(POCO) - 0.07, cor = c => new T.Color(c).toArray(), br = cor(BRANCO), rb = cor(REBOCO), pau = cor(PAU), luz = cor('#fff4d8');
+    // faixa em volta do meio: pts = [raio, altura] de cima para baixo ou de fora para dentro; n(c, s) = para onde a face olha
+    const anel = (pts, n, cores, luzes) => { for (const vira of [0, 1]) { const P = new Pele(o); P.luz = luzes; P.grade(L, pts.length - 1, (i, j) => { const a = 2 * Math.PI * (vira ? L - i : i) / L, c = Math.cos(a), s = Math.sin(a); return [[1 + c * pts[j][0], pts[j][1], 1 + s * pts[j][0]], n(c, s), cores[j] || cores[0]]; });
+      const [a, b, d] = [0, 3, 6].map(q => new T.Vector3(...P.p.slice(q, q + 3))), g = b.sub(a).cross(d.sub(a)); if (g.dot(new T.Vector3(...P.n.slice(0, 3))) > 0) { P.fim(); return; } } };
+    anel([[GOLA, topo], [GOLA + 0.03, topo - 0.32]], (c, s) => [c, 0, s], [br, rb]); // gola por fora, entra na grama
+    anel([[GOLA, topo], [POCO + 0.03, topo]], () => [0, 1, 0], [br]); // beirada de cima
+    anel([[POCO, topo], [POCO, baixo]], (c, s) => [-c, 0, -s], [luz], true); // poço claro, virado para dentro
+    anel([[POCO + 0.09, baixo + 0.3], [POCO + 0.09, baixo]], (c, s) => [c, 0, s], [pau]); // aro de madeira por baixo do forro
+    anel([[POCO + 0.09, baixo], [POCO, baixo]], () => [0, -1, 0], [pau]);
+    o.por(new T.SphereGeometry(POCO + 0.04, 20, 5, 0, 2 * Math.PI, 0, Math.PI / 2), o.est.c.vidro, { x: 1, y: topo - 0.03, z: 1, sy: 0.32, vidro: true });
+    for (const ry of [0, Math.PI / 2]) o.por(new T.TorusGeometry(POCO + 0.04, 0.028, 5, 14, Math.PI), BRANCO, { x: 1, y: topo - 0.03, z: 1, ry, sy: 0.32 });
+    if (o.est.acesa) o.brilhos.push([1, topo + 0.2, 1, 1.8]);
+  }
+  Object.assign(FORMAS, { terra, portaonda: porta, arcosonda: arcos, pontaonda: frente('pontaonda', []), curvaonda: curva, fundoonda: fundo, tetoonda: teto, chamineonda: chamine, claraboiaonda: claraboia });
+  Object.assign(PECAS, { portaonda: 'Frente com porta em arco', arcosonda: 'Frente com duas janelas em arco', pontaonda: 'Ponta que nasce do chão', curvaonda: 'Curva que abraça o jardim', fundoonda: 'Parede de trás curva', tetoonda: 'Teto de grama em cúpula', chamineonda: 'Chaminé torta', claraboiaonda: 'Claraboia do teto de grama' }); // a terra não é peça: fica num mapa à parte
+  CATEGORIAS.push({ nome: 'Colina', pecas: ['portaonda', 'arcosonda', 'pontaonda', 'curvaonda', 'fundoonda', 'tetoonda', 'chamineonda', 'claraboiaonda', 'levantarterra', 'abaixarterra'] });
   FORMAS.levantarterra = terra; FORMAS.abaixarterra = o => relva(o, plano(BLOCO / 3), 0, 0); Object.assign(PECAS, { levantarterra: 'Levantar terra', abaixarterra: 'Abaixar terra' }); // figuras da estante: ligam o modo, não são peças
   Pecas.PAREDES_NOVAS.push('portaonda', 'arcosonda', 'pontaonda'); (Pecas.PASSAGENS_NOVAS ||= []).push('portaonda'); (Pecas.PORTAS_NOVAS ||= []).push('portaonda'); (Pecas.FOLHAS_NOVAS ||= {}).portaonda = [[-0.62, 1, 0.62, 90], [0.62, -1, 0.62, 90]];
-  Object.assign(Pecas.FAMILIAS, { curvaonda: 'd', fundoonda: 'd', tetoonda: 't', chamineonda: 'h' }); Object.assign(Pecas.IGUAIS, { tetoonda: 'piramide' });
-  Object.assign(Pecas.ALTURAS, { portaonda: 1.1, arcosonda: 1.1, pontaonda: 0.8, curvaonda: 1.1, fundoonda: 1.1, tetoonda: 0.6, chamineonda: 1.5 });
+  Object.assign(Pecas.FAMILIAS, { curvaonda: 'd', fundoonda: 'd', tetoonda: 't', chamineonda: 'h', claraboiaonda: 'h' }); Object.assign(Pecas.IGUAIS, { tetoonda: 'piramide' });
+  Object.assign(Pecas.ALTURAS, { portaonda: 1.1, arcosonda: 1.1, pontaonda: 0.8, curvaonda: 1.1, fundoonda: 1.1, tetoonda: 0.6, chamineonda: 1.5, claraboiaonda: 1 });
 
   // ---------- regras ----------
   const borda = (i, k, l, r) => r === 0 ? `e,z,${i},${k + 1},${l}` : r === 2 ? `e,z,${i},${k},${l}` : r === 1 ? `e,x,${i + 1},${k},${l}` : `e,x,${i},${k},${l}`, METADES = ['', ',a', ',b'];
@@ -200,6 +220,11 @@
     if (t === 'curvaonda') return l ? 'a curva fica no térreo' : '';
     if (t === 'fundoonda') { const q = tem(`c,${i},${k},${l}`); return q && !['degrau', 'fundtri', 'pisotri'].includes(q.t) ? l ? 'a parede curva fica no térreo' : '' : 'falta uma base inteira embaixo'; }
     if (t === 'chamineonda') return tem(`t,${i},${k},${l}`)?.t === 'tetoonda' ? '' : 'essa chaminé vai em cima do teto de grama';
+    if (t === 'claraboiaonda') { // no alto da cúpula: os quatro tetos têm de estar lá, virados para o mesmo meio, e só cabe uma
+      const q = tem(`t,${i},${k},${l}`); if (!q || q.t !== 'tetoonda') return 'essa claraboia vai em cima do teto de grama'; const meio = p => { const [a, b] = gira(p.r, 1, 1); return `${2 * p.i + 1 + a},${2 * p.k + 1 + b}`; };
+      if (!daCupula(q).every(([x, z]) => { const v = tem(`t,${x},${z},${l}`); return v && v.t === 'tetoonda' && meio(v) === meio(q); })) return 'a claraboia fica no alto da cúpula. Complete antes os quatro tetos';
+      return daCupula(q).some(([x, z]) => (x !== i || z !== k) && tem(`h,${x},${z},${l}`)?.t === 'claraboiaonda') ? 'essa cúpula já tem claraboia' : '';
+    }
     if (t !== 'tetoonda') return; if (l !== 1) return l ? 'o teto de grama fica em cima do térreo' : 'precisa de parede embaixo';
     if (tem(`d,${i},${k},0`)?.t === 'fundoonda') return '';
     for (let g = 0; g < 4; g++) { const q = tem(borda(i, k, 0, g)); if (q && (Pecas.encosta.parede(q.t))) return ''; if (tetoEm(tem, i + DIR[g][0], k + DIR[g][1])) return ''; }

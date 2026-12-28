@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Medida: assar uma casa neste aparelho</title>
+<link rel="stylesheet" href="comum/fonte-averia-serif-libre.css">
+<style>
+body{margin:0;padding:20px;background:#2a2350;color:#fff0dc;font:18px/1.4 "Averia Serif Libre",serif}
+h1{font-size:24px;margin:0 0 6px}p{margin:0 0 14px}
+button{width:100%;min-height:60px;border:0;border-radius:30px;background:#ffc46b;color:#2a2350;font:700 20px "Averia Serif Libre",serif}button:disabled{opacity:.5}
+article{background:#372c69;border-radius:14px;padding:12px 14px;margin-top:12px}article b{font-size:20px}article span{display:block}
+#aparelho{font-size:14px;opacity:.85;margin-top:14px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<h1>Quanto tempo leva para assar uma casa?</h1>
+<p>Teste de medida, não faz parte do jogo e não salva nada. Toque no botão, não mexa na tela e mande uma foto do resultado.</p>
+<button type="button" id="medir">Medir</button>
+<div id="saida" role="status"></div>
+<p id="aparelho"></p>
+<script src="comum/three.js"></script>
+<script src="comum/cidade-leve.js"></script>
+<script src="comum/pecas.js"></script>
+<script src="comum/mais-pecas.js"></script>
+<script src="comum/pecas-novas.js"></script>
+<script src="comum/pecas-metade.js"></script>
+<script src="comum/pecas-telhados.js"></script>
+<script src="comum/pecas-cidade.js"></script>
+<script src="comum/pecas-alcapao.js"></script>
+<script src="comum/materiais.js"></script>
+<script src="comum/revestimentos.js"></script>
+<script src="comum/pecas-ripado.js"></script>
+<script src="comum/paletas.js"></script>
+<script src="comum/cenario.js"></script>
+<script src="comum/cenario-vida.js"></script>
+<script src="comum/mundos.js"></script>
+<script src="comum/mapas.js"></script>
+<script src="comum/mapas-cidade.js"></script>
+<script src="comum/mapas-lugares.js"></script>
+<script src="comum/mapas-lugares2.js"></script>
+<script src="comum/mundos-lugares.js"></script>
+<script src="comum/fases.js"></script>
+<script src="comum/regioes.js"></script>
+<script src="comum/estilo.js"></script>
+<script>
+// Assa como o jogo assaria: aos poucos, sem travar. "Maior travada" é o maior intervalo entre dois quadros enquanto assa.
+(function () {
+  const el = id => document.getElementById(id), seg = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+  async function assa(o, nivel) {
+    const pecas = Regioes.pecas(o); let ant = 0, pior = 0, vivo = true; const olha = t => { if (ant) pior = Math.max(pior, t - ant); ant = t; if (vivo) requestAnimationFrame(olha); }; requestAnimationFrame(olha);
+    await new Promise(r => setTimeout(r, 200)); pior = 0; const t0 = performance.now(), d = await Leve.assarAosPoucos(pecas, ESTILO, nivel, { chao: o.chao }), ms = performance.now() - t0; await new Promise(requestAnimationFrame); vivo = false; return { ms, pior, tri: d.tri, pecas: pecas.length };
+  }
+  async function medir() {
+    el('medir').disabled = true; el('medir').textContent = 'Medindo...'; el('saida').replaceChildren(); window.MEDIDA = [];
+    try {
+      for (const id of ['praia', 'cabana', 'farol']) {
+        const o = Regioes.obra(Regioes.LISTA[0], id), cx = document.createElement('article'), t = document.createElement('b'); t.textContent = o.nome; cx.append(t); el('saida').append(cx); Leve.limpar(); let soma = 0;
+        for (const [nivel, nome] of [[1, 'Para a rua'], [2, 'Para o mapa']]) { const r = await assa(o, nivel); soma += r.ms; window.MEDIDA.push({ id, nivel, ...r }); if (nivel === 1) t.textContent = `${o.nome}, ${r.pecas} peças`; const s = document.createElement('span'); s.textContent = `${nome}: ${seg(r.ms)}, maior travada ${Math.round(r.pior)} ms`; cx.append(s); }
+        const s = document.createElement('span'); s.textContent = `Total: ${seg(soma)}`; cx.append(s);
+      }
+      el('medir').textContent = 'Medir de novo';
+    } catch (e) { console.error(e); const p = document.createElement('p'); p.textContent = 'A medida falhou: ' + e.message; el('saida').append(p); el('medir').textContent = 'Tentar de novo'; }
+    el('medir').disabled = false;
+    el('aparelho').textContent = `${navigator.userAgent} | núcleos: ${navigator.hardwareConcurrency || 'não informado'} | memória: ${navigator.deviceMemory ? navigator.deviceMemory + ' GB ou mais' : 'não informada'}`;
+  }
+  el('medir').onclick = medir;
+})();
+</script>
+</body>
+</html>

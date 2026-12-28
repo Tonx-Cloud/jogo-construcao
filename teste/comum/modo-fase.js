@@ -35,22 +35,22 @@
   }
 
   // chamar antes de Motor.criar: diz com que peças a fase abre e onde ela se salva
-  function preparar(n, FASE) {
-    const q = new URLSearchParams(location.search), GUARDA = `${RAIZ}fase:${n}`, MODO = `${ULTIMO}:${n}`, ID = `jeito-${n}`;
+  function preparar(n, FASE, naRegiao) { // naRegiao = { id, guarda, feita() } da construção que só existe numa região e não tem número
+    const q = new URLSearchParams(location.search), GUARDA = naRegiao ? naRegiao.guarda : `${RAIZ}fase:${n}`, MODO = `${ULTIMO}:${naRegiao ? naRegiao.id : n}`, ID = `jeito-${naRegiao ? naRegiao.id : n}`, TINTA = naRegiao ? naRegiao.id : 'fase-' + n;
     const robo = window.parent !== window || q.has('live') || (navigator.webdriver && !q.has('cartao') && !Inicio.aberto()); // live, filmagem e testes automáticos: abre direto, como sempre abriu
     const json = k => { try { return JSON.parse(pega(k)); } catch { return null; } };
     let vista = null; // o texto de fase:N que esta página leu ou gravou por último; se o guardado for outro, alguém gravou por fora
     let estranhas = []; // o que esta versão do jogo não conhece fica guardado e volta para o save como veio, como nas construções livres
-    const daFase = () => { vista = pega(GUARDA); const c = json(GUARDA), boa = Array.isArray(c); estranhas = boa ? c.filter(p => !Galeria.boa(p)) : []; return { pecas: boa ? conserta(n, c.filter(Galeria.boa)) : [], pisos: boa ? Galeria.pisosBons(json(GUARDA + ':pisos')) : {}, terra: boa ? Galeria.terraBoa(json(GUARDA + ':terra')) : {}, tintas: boa ? Galeria.lerTintas('fase-' + n) : {} }; };
+    const daFase = () => { vista = pega(GUARDA); const c = json(GUARDA), boa = Array.isArray(c); estranhas = boa ? c.filter(p => !Galeria.boa(p)) : []; return { pecas: boa ? conserta(n, c.filter(Galeria.boa)) : [], pisos: boa ? Galeria.pisosBons(json(GUARDA + ':pisos')) : {}, terra: boa ? Galeria.terraBoa(json(GUARDA + ':terra')) : {}, tintas: boa ? Galeria.lerTintas(TINTA) : {} }; };
     // a fase grava pelo mesmo caminho das construções livres: sem espaço, as fotos saem primeiro; se nem assim couber, a pessoa é avisada
     const guarda = (k, v, tem) => { if (tem) return Galeria.gravar(k, JSON.stringify(v)); try { localStorage.removeItem(k); } catch {} return ''; };
     const gravaFase = c => {
       if (pega(GUARDA) !== vista) return Galeria.avisar('outra');
       const texto = JSON.stringify([...c.pecas, ...estranhas]), casa = Galeria.gravar(GUARDA, texto); if (!casa) vista = texto; // a casa primeiro: armazenamento cheio na cor não pode custar a casa
-      const r = casa || guarda(GUARDA + ':terra', c.terra, Object.keys(c.terra || {}).length) || guarda(GUARDA + ':pisos', c.pisos, Object.keys(c.pisos).length), cor = Galeria.gravarTintas('fase-' + n, c.tintas || {});
+      const r = casa || guarda(GUARDA + ':terra', c.terra, Object.keys(c.terra || {}).length) || guarda(GUARDA + ':pisos', c.pisos, Object.keys(c.pisos).length), cor = Galeria.gravarTintas(TINTA, c.tintas || {});
       if (r || cor) Galeria.avisar(r); return !r && cor;
     };
-    const feita = () => { try { return JSON.parse(pega(FEITAS)).includes(n); } catch { return false; } };
+    const feita = () => { if (naRegiao) return naRegiao.feita(); try { return JSON.parse(pega(FEITAS)).includes(n); } catch { return false; } };
     const pedido = robo ? null : q.get('modo'), guardado = robo ? null : pega(MODO), filme = q.has('video');
     if (pedido) { q.delete('modo'); history.replaceState(null, '', '?' + q.toString().replace(/=(?=&|$)/g, '')); }
     let modo = [DICAS, JEITO, QUIETO].includes(guardado) ? guardado : null;
@@ -69,7 +69,7 @@
 
     const api = {
       pecas: inicio.pecas, pisos: inicio.pisos, tintas: inicio.tintas || {}, terra: inicio.terra, salvar: (pecas, pisos, tintas, terra) => salvar({ pecas, pisos, tintas, terra }), salvou: () => !falhou, jeito: () => modo === JEITO, obra: () => modo === JEITO ? obra : null, fila: () => [], pronta: () => false, pegar() {}, sugerir() {}, conferiu() {}, entrar() {},
-      ligar({ J, GAL, refaz, abrirProjeto, seguir, ultima }) {
+      ligar({ J, GAL, refaz, abrirProjeto, seguir, ultima, seguirDiz }) {
         const el = id => document.getElementById(id), cartao = el('cartao'), ops = [...cartao.querySelectorAll('.op')], tela = () => ({ pecas: [...J.mapa.values()].map(crua), pisos: J.pisos(), tintas: J.tintas ? J.tintas() : {}, terra: J.terras ? J.terras() : {} }), risco = J._.ajudas[J._.ajudas.length - 1];
         const pecaVez = document.createElement('button'), fim = document.createElement('button'); let estado = null, quis = null, entregar = false, etapa = -1, quadro = false;
         pecaVez.type = fim.type = 'button'; pecaVez.id = 'pecadavez'; pecaVez.className = 'bl grande'; fim.className = 'bl bt'; pecaVez.innerHTML = '<img alt=""><span><small>Peça da vez</small><b></b></span>'; fim.id = 'terminei'; fim.textContent = 'Terminei'; el('abrir').after(fim); el('vez').after(pecaVez); pecaVez.hidden = fim.hidden = true;
@@ -161,7 +161,7 @@
         // ---------- terminei ----------
         fim.onclick = () => {
           if (!salvar(tela(), true)) return naoSalvou(); J.cancelar(); J.cao.festa(); J.mestre.festa(); confete();
-          const f = feita(); el('pronto').querySelector('p').textContent = `Ela está em Minhas construções.${f ? '' : ' Pra abrir a próxima fase, siga as dicas: o que já combina com o projeto conta.'}`; el('seguinte').hidden = !f; el('seguinte').classList.toggle('ok', f); el('erguer').classList.toggle('ok', !f); el('seguinte').textContent = ultima ? 'Ver as fases' : 'Próxima fase'; el('voltardicas').hidden = f;
+          const f = feita(); el('pronto').querySelector('p').textContent = `Ela está em Minhas construções.${f ? '' : seguirDiz ? ' Pra levar pra região, siga as dicas: o que já combina com o projeto conta.' : ' Pra abrir a próxima fase, siga as dicas: o que já combina com o projeto conta.'}`; el('seguinte').hidden = !f; el('seguinte').classList.toggle('ok', f); el('erguer').classList.toggle('ok', !f); el('seguinte').textContent = seguirDiz || (ultima ? 'Ver as fases' : 'Próxima fase'); el('voltardicas').hidden = f;
           setTimeout(() => { if (modo === JEITO && !document.querySelector('dialog[open]') && !Inicio.aberto()) el('pronto').showModal(); }, 1700);
         };
         el('passear').onclick = () => { el('pronto').close(); GAL.assistir(false); }; el('erguer').onclick = () => { el('pronto').close(); GAL.assistir(false, 'obra'); }; el('seguirobra').onclick = () => el('pronto').close(); el('voltardicas').onclick = () => { el('pronto').close(); irDicas(); }; el('seguinte').onclick = () => { el('pronto').close(); seguir(); };

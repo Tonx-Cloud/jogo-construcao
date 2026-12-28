@@ -5,7 +5,7 @@
   const pega = k => { try { return localStorage.getItem(k); } catch { return null; } }, json = k => { try { return JSON.parse(pega(k)); } catch { return null; } };
   const grava = (k, v) => { try { localStorage.setItem(k, v); } catch {} }, chaves = () => { try { return Object.keys(localStorage); } catch { return []; } };
   const temObra = id => Array.isArray(json(`${RAIZ}obra:${id}`)?.pecas) || !!json(id === 'casa' ? RAIZ + 'casa:1' : `${RAIZ}livre:${id.replace(/^livre-/, '')}`)?.length;
-  const existe = u => /^fase:[1-9]\d?$/.test(u) || /^obra:/.test(u) && temObra(u.slice(5));
+  const existe = u => /^fase:[1-9]\d?$/.test(u) || /^obra:/.test(u) && temObra(u.slice(5)) || /^regiao:[\w-]+:[\w-]+$/.test(u) && Array.isArray(json(RAIZ + u)); // regiao:<região>:<construção> = obra que só existe numa região; a gaveta dela tem o mesmo nome
 
   // 'fase:N' ou 'obra:<id>'. Quem já jogava antes desta tela não tem a anotação: vale a fase começada, depois a última obra, depois a última fase pronta
   function ultima() {
@@ -23,14 +23,14 @@
   let aberto = !moldura && (q.has('inicio') || !!history.state?.inicio || !navigator.webdriver && !['fase', 'livre', 'obra', 'mapa', 'cenario', 'video', 'live'].some(k => q.has(k))), novo = false;
   if (aberto) {
     const u = ultima(); novo = !u; q.delete('inicio');
-    if (!q.has('fase') && !q.has('livre')) { if (u && u.startsWith('fase:')) q.set('fase', u.slice(5)); else { q.set('livre', ''); if (u) q.set('obra', u.slice(5)); } }
+    if (!q.has('fase') && !q.has('livre')) { if (u && u.startsWith('regiao:')) { q.set('regiao', u.split(':')[1]); q.set('obra', u.split(':')[2]); } else if (u && u.startsWith('fase:')) q.set('fase', u.slice(5)); else { q.set('livre', ''); if (u) q.set('obra', u.slice(5)); } }
     estado({ estado: { inicio: 1 }, endereco: '?' + q.toString().replace(/=(?=&|$)/g, '') }); document.body.classList.add('inicio');
   }
 
   let api = null, camera = null;
-  function ligar({ J, GAL, MODO, FASE, fase, OBRA, abrirFase, mostrarFases, prontas, som }) {
+  function ligar({ J, GAL, MODO, FASE, fase, OBRA, regiao, abrirFase, mostrarFases, prontas, som }) {
     const el = id => document.getElementById(id), tela = el('inicio'), folha = el('folhainicio'), parado = matchMedia('(prefers-reduced-motion: reduce)').matches, C = () => J._.controles;
-    const anota = () => { if (!moldura) grava(ULTIMA, FASE ? 'fase:' + fase : 'obra:' + OBRA.id); }, nova = () => (window.NOVIDADES[0] || {}).id;
+    const anota = () => { if (!moldura) grava(ULTIMA, regiao ? 'regiao:' + regiao : FASE ? 'fase:' + fase : 'obra:' + OBRA.id); }, nova = () => (window.NOVIDADES[0] || {}).id;
     const afasta = () => { if (!aberto) return; const lado = folha.offsetWidth < innerWidth - 2; J.folga(lado ? 0 : folha.offsetHeight, lado ? folha.offsetWidth : 0); };
     const bolinha = () => { for (const b of document.querySelectorAll('[data-i=novidades]')) b.classList.toggle('nova', pega(VISTA) !== nova()); };
 

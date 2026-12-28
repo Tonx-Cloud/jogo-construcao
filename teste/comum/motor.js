@@ -368,7 +368,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     const caixas = {}, caixaDe = p => caixas[p.t + (p.m || 0)] ||= (() => { const g = geosDe(p.t, p.m || 0).corpo; if (g) g.computeBoundingBox(); return g && g.boundingBox; })();
     function pose(p) { // onde a peça fica na cena. Quase sempre é a vaga e o giro; no quadrado curvo da colina o móvel vai para a diagonal
       const v = lugar(p); let ang = p.r * Math.PI / 2; const e = Pecas.encosta; if (!e) return [v, ang];
-      if (p.t === 'chamineonda') { const q = tem(`t,${p.i},${p.k},${p.l}`); if (q) ang = q.r * Math.PI / 2; } else if (!ehBorda(p.t) && (!FAMILIA[p.t] || FAMILIA[p.t] === 'v')) { const c = e.noCanto(p, tem, caixaDe(p)); if (c) { v.x += c.x; v.z += c.z; ang = c.ang; } }
+      if (p.t === 'chamineonda' || p.t === 'claraboiaonda') { const q = tem(`t,${p.i},${p.k},${p.l}`); if (q) ang = q.r * Math.PI / 2; } else if (!ehBorda(p.t) && (!FAMILIA[p.t] || FAMILIA[p.t] === 'v')) { const c = e.noCanto(p, tem, caixaDe(p)); if (c) { v.x += c.x; v.z += c.z; ang = c.ang; } }
       return [v, ang];
     }
     function posar(p, g) { const [v, a] = pose(p); g.position.copy(v); g.rotation.y = a; }
@@ -1021,5 +1021,5 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       if (e.tremer) { aviso.classList.remove('treme'); void aviso.offsetWidth; aviso.classList.add('treme'); }
     });
   }
-  window.Motor = { criar, ligarInterface, ICONES };
+  window.Motor = { criar, ligarInterface, ICONES, chave };
 })();
