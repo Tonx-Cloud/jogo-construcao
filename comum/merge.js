@@ -169,7 +169,7 @@
   Merge.ligar = () => {
     const el = id => document.getElementById(id), campo = el('campo'), tela = el('tela'), x = tela.getContext('2d'), som = criarSom();
     const calmo = matchMedia('(prefers-reduced-motion: reduce)'), params = new URLSearchParams(location.search), fase = parseInt(params.get('fase'));
-    const volta = fase > 0 ? `./?fase=${fase}` : './';
+    const volta = fase > 0 ? `./?fase=${fase}` : './?livre';
     document.querySelectorAll('[data-volta]').forEach(a => { a.href = volta; });
     const fotos = Merge.fotografar(CORRENTE.map(c => [c.t, 0])), urls = fotos.map(f => f.toDataURL());
 
@@ -341,7 +341,6 @@
     const abrirLoja = () => { pintarLoja(); el('loja').showModal(); };
     document.querySelectorAll('[data-loja]').forEach(b => { b.onclick = abrirLoja; });
     el('materiais').onclick = e => { const b = e.target.closest('button'); if (b && Carteira.comprar(+b.dataset.m)) { som.compra(); pintarLoja(); el('comprou').textContent = `${Pecas.ACABAMENTOS[+b.dataset.m].nome} é seu. Já dá pra usar na construção livre.`; } };
-    el('fecharloja').onclick = () => el('loja').close();
     el('loja').addEventListener('close', () => { el('comprou').textContent = ''; if (P.fim && !el('fim').open) acabou(); });
 
     new ResizeObserver(medir).observe(campo); medir(); comecar(); requestAnimationFrame(quadro);

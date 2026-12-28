@@ -59,6 +59,6 @@ outgoingLight += vec3(1.,.55,.5)*bo*.22*(diffuseColor.rgb+.25);
     f(0); return f;
   },
   luzMini(m) { m.add(new T.HemisphereLight('#fff', '#e0b0b0', 2.4)); const d = new T.DirectionalLight('#ffe6cc', 2.6); d.position.set(3, 5, 4); m.add(d); },
-  margens: (w, h) => ({ cima: 60, baixo: w < 700 ? 160 : 130 }),
+  margens: (w, h) => h < 500 ? { cima: 20, baixo: 90, dir: 60 } : { cima: 70, baixo: w < 700 ? 200 : 110, dir: w < 700 ? 20 : 0 },
 };
 })();
