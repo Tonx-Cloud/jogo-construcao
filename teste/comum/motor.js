@@ -854,7 +854,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     });
 
     // ---------- mascote ----------
-    const caminhos = Pecas.caminhos(nivelBase ? c => tem(subirChave(c, nivelBase)) : tem, obstaculos, est.fixos, (i, k) => nivelDo(i, k) !== nivelBase || (agua.has(`${i},${k}`) && !tem(`k,${i},${k},${nivelBase - 1}`)), AREA);
+    const caminhos = Pecas.caminhos(nivelBase ? c => tem(subirChave(c, nivelBase)) : tem, obstaculos, est.fixos && [...est.fixos, ...(est.cheios || [])], (i, k) => nivelDo(i, k) !== nivelBase || (agua.has(`${i},${k}`) && !tem(`k,${i},${k},${nivelBase - 1}`)), AREA);
     const mestre = api.mestre = Pecas.marceneiro(cena, { est, material, cam, caminhos, parado: semMovimento });
     const cao = api.cao = Pecas.cachorro(cena, { est, material, cam, caminhos, dono: mestre, parado: semMovimento });
     if (nivelBase) mestre.grupo.position.y = cao.grupo.position.y = nivelBase * H;

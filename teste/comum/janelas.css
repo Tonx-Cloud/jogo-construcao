@@ -7,7 +7,8 @@
 dialog:not(#_){margin:auto auto 0;border:0;padding:0;width:100%;max-width:560px;max-height:calc(100vh - 72px);max-height:calc(100dvh - 72px - var(--st));overflow:hidden;border-radius:28px 28px 0 0;background:var(--papel);color:var(--tinta);box-shadow:0 -6px 36px #2a235040;font-size:17px;line-height:1.35}
 dialog[open]{display:flex;flex-direction:column;animation:folha .24s cubic-bezier(.2,.8,.3,1)}@keyframes folha{from{transform:translateY(48px);opacity:0}}
 dialog::backdrop{background:#2a235066}
-:is(dialog,#inicio) :focus-visible{outline-color:var(--acao)}
+/* a janela põe o foco no primeiro botão ao abrir; o anel só aparece para quem usa o teclado (classe da janelas.js) */
+:is(dialog,#inicio) :focus-visible{outline-color:var(--acao)}html:not(.teclado) :focus-visible{outline:0}
 .jtopo{flex:none;display:flex;align-items:center;min-height:76px;padding:14px 76px 10px 24px}.jtopo h2{min-width:0;font-size:28px;line-height:1.1;overflow-wrap:anywhere}.jtopo .cabeca{flex:1;min-width:0}.jtopo small{display:block;margin-top:2px;font-size:16px;color:var(--tinta2)}
 .xis{position:absolute;top:14px;right:14px;width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:var(--papel2);color:var(--tinta)}
 .miolo{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 24px calc(20px + var(--sb))}.miolo [hidden]{display:none!important}
@@ -26,7 +27,7 @@ body .miolo>.perigo,body #pergunta .perigo{background:var(--perigo);color:#fff}
 .miolo button:active:not(:disabled),.jpe button:active{transform:scale(.98)}
 
 /* ---------- menu ---------- */
-.portas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.portas button{font-size:18px;font-weight:700;line-height:1.15;text-align:left;align-self:start}.portas i{display:block;height:88px;margin-bottom:8px;border-radius:14px;background:var(--papel2) center/cover}
+.portas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.portas button{padding:0;font-size:18px;font-weight:700;line-height:1.15;text-align:left;align-self:start}.portas svg{display:none}.portas i{display:block;height:88px;margin-bottom:8px;border-radius:14px;background:var(--papel2) center/cover}
 .vol{display:flex;align-items:center;gap:12px;min-height:48px}.vol input{flex:1;min-width:0;height:48px;accent-color:var(--acao)}.vol span{width:104px;line-height:1.15}
 
 /* ---------- conteúdo de cada janela ---------- */
@@ -45,18 +46,20 @@ body .obra .bs{padding:8px 0}body .obra .bs button{min-height:48px;background:va
 body #paisagens span{background:var(--papel);color:var(--tinta);font-size:15px}body #paisagens [aria-pressed=true]{outline-color:var(--acao)}body #paisagens [aria-pressed=true] span{background:var(--acao);color:#fff}
 body dialog .campo input{border:1.5px solid var(--tinta2);background:#fff;font-size:18px}
 
+#venceu .quietos{display:grid;grid-template-columns:1fr 1fr}
+
 /* ---------- escolher fase: a da vez ocupa o alto, as outras em linhas ---------- */
 dialog#fases:not(#_){height:100vh;height:100dvh;max-height:none;border-radius:0}
 #fases .jtopo{position:absolute;right:0;top:0;min-height:0;padding:0}#fases .jtopo h2{position:absolute;opacity:0;pointer-events:none;white-space:nowrap;right:0}#fases .xis{top:calc(14px + var(--st))}
 #fases .miolo{flex:1;padding:0 0 calc(20px + var(--sb))}#fases .miolo>button{width:calc(100% - 48px);margin:12px 24px 0}
 .agora{height:min(262px,34vh);background:center/cover}.agora+div{padding:20px 24px 16px}.agora+div h3{font-size:26px;line-height:1.1}.agora+div p{margin:4px 0 14px;color:var(--tinta2)}
-.fa{display:flex;align-items:center;gap:14px;width:calc(100% - 48px);margin:0 24px;min-height:78px;border-top:1px solid var(--fio);text-align:left}.fa i{flex:none;width:92px;height:62px;border-radius:12px;background:center/cover}.fa b{display:block;font-size:19px;line-height:1.15}.fa small{font-size:15px;color:var(--tinta2)}.fa span{flex:1}.fa svg{color:var(--acao)}.fa:disabled svg{color:var(--tinta2)}
+.fa{display:flex;align-items:center;gap:14px;padding:0;width:calc(100% - 48px);margin:0 24px;min-height:78px;border-top:1px solid var(--fio);text-align:left}.fa i{flex:none;width:92px;height:62px;border-radius:12px;background:center/cover}.fa b{display:block;font-size:19px;line-height:1.15}.fa small{font-size:15px;color:var(--tinta2)}.fa span{flex:1}.fa svg{color:var(--acao)}.fa:disabled svg{color:var(--tinta2)}
 
 /* ---------- placa, laterais, rodapé e avisos: sem contorno nem sombra dura. As medidas do rodapé ficam no bancada.css ---------- */
 body .bl{background:var(--papel);color:var(--tinta);box-shadow:var(--sombra);border-radius:20px}body button.bl:active:not(:disabled){transform:scale(.96);box-shadow:var(--sombra)}
 body .placa{height:54px;padding:0;border-radius:27px}#menu{border-left:0}.anel{width:44px;height:44px;background:conic-gradient(var(--andar) var(--p,0%),#e4d6c0 0)}.anel>*{background:var(--papel2)}#verprojeto{padding-left:5px}#verprojeto small{color:var(--tinta2)}
-.bt{padding-bottom:0}.bola{padding-bottom:0}body .bt.longe{border-radius:16px}
-body .bola.bl{border-radius:42px;background:var(--acao);color:#fff}body .bola.bl:disabled{background:#6d6690;box-shadow:none}body[data-modo=tirar] .bola.bl:not(:disabled){background:var(--perigo);box-shadow:var(--sombra)}
+.bt{padding-bottom:0}.so-parado .bt{padding:0 9px}@media(min-width:380px){:root{--perto-l:66px}.so-mao .bt{padding:0 2px}body :is(#sugestao,#material).bt{font-size:13px}}@media(max-width:379px){.so-parado #modo{padding:0 5px}body :is(#modo,#sugestao,#material).bt{font-size:13px}}.bola{padding-bottom:0}body .bt.longe{border-radius:16px}
+body .bola.bl{border-radius:42px;background:var(--acao);color:#fff;box-shadow:var(--sombra)}body .bola.bl:disabled{background:#6d6690;box-shadow:none}body[data-modo=tirar] .bola.bl:not(:disabled){background:var(--perigo);box-shadow:var(--sombra)}
 body .grande.bl{background:var(--acao);color:#fff;box-shadow:var(--sombra);padding-bottom:0;border-radius:31px}
 body .ferramentas button.bl{width:48px;height:48px;border-radius:50%;background:#fffaf1c7;box-shadow:none}body .ferramentas button.bl[aria-pressed=true]{background:var(--lume)}.ferramentas button:disabled{color:#6f688a}
 body #proximas [data-t]{width:54px;height:54px;background:#2a23508c;box-shadow:none}body #proximas .sim{background:var(--lume)}#proximas em{background:var(--papel)}#proximas .indo{left:calc(50% - 27px)}body #proximas .todas{padding-bottom:0}
@@ -75,14 +78,44 @@ body #proximas [data-t]{width:54px;height:54px;background:#2a23508c;box-shadow:n
 @media(max-height:499px){
  dialog:not(#_){margin:0 0 0 auto;width:min(400px,50vw);height:100vh;height:100dvh;max-height:none;padding-right:var(--sd);border-radius:28px 0 0 28px}@keyframes folha{from{transform:translateX(48px);opacity:0}}
  dialog#fases:not(#_){width:100%;max-width:none}.jtopo{min-height:68px;padding-top:10px}.xis{top:10px;right:calc(14px + var(--sd))}
- .portas{display:block}.portas button{display:flex;align-items:center;width:100%;min-height:52px;font-size:19px;font-weight:400;border-top:1px solid var(--fio)}.portas i{display:none}.portas{margin-bottom:0}
+ #cartas{display:grid;grid-template-columns:44% 1fr}#cartas>*{grid-column:2}#cartas .agora{grid-column:1;grid-row:1/span 40;position:sticky;top:0;height:100vh;height:100dvh}.agora+div :is(h3,p){padding-right:52px}
+ body #cartao .miolo>p{margin-bottom:4px}body #cartao canvas{max-height:max(0px,calc(100dvh - 290px))}body #cartao .op{min-height:0;padding-block:6px}
+ .portas{display:block}.portas svg{display:block;color:var(--acao)}.portas button{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;font-size:19px;font-weight:400;border-top:1px solid var(--fio)}.portas i{display:none}.portas{margin-bottom:0}
  #folhainicio{left:auto;top:0;margin:0;width:min(360px,50vw);max-height:none;padding-right:calc(20px + var(--sd));border-radius:28px 0 0 28px}#inicio h1{padding:14px 0 10px;font-size:min(6vw,42px)}#jogar{min-height:62px;padding-block:6px}#inicio .linha-menu{min-height:50px}
 }
 @media(min-width:700px) and (min-height:500px){
  dialog:not(#_){margin:auto;max-height:86dvh;border-radius:28px}dialog:is(#fases,#obras):not(#_){width:min(760px,94vw);max-width:none}dialog#fases:not(#_){height:86dvh;border-radius:28px}#fases .xis{top:14px}
+ body:has(dialog[open]) #inicio #folhainicio{visibility:hidden}
  #folhainicio{left:auto;right:calc(16px + var(--sd));bottom:calc(16px + var(--sb));width:min(400px,46vw);max-height:calc(100dvh - 32px);padding-bottom:8px;border-radius:28px}#inicio h1{font-size:min(6vw,52px)}
 }
 @media(prefers-reduced-motion:reduce){dialog[open],#inicio.pronto #folhainicio,#inicio.pronto h1 i{animation:none}.liga,.liga:after{transition:none}.miolo button:active:not(:disabled),.jpe button:active,body button.bl:active:not(:disabled){transform:none}}
+
+/* ---------- estante e cartela de latas (docs/controles/estante-jogo.css): só material, cor e acabamento ---------- */
+:root{--tabua:#dca673;--quina:#f0cda3}
+
+/* ---------- estante: parede de papel, tábuas de madeira clara ---------- */
+body .estante{color:var(--tinta)}
+body #paginas button{background:var(--tabua);color:var(--tinta);box-shadow:none;border-radius:16px 16px 0 0}body #paginas [aria-selected=true]{background:var(--papel);color:var(--tinta)}
+body #prateleiras{border-top-color:#fffaf1fe;background:#fffaf1fe;box-shadow:0 -6px 36px #2a235040}
+body .prat .ps{background:linear-gradient(var(--quina) 5px,var(--tabua) 5px) bottom/100% 28px no-repeat}
+body .solta .ps{background:repeating-linear-gradient(#0000 0 88px,var(--quina) 88px 93px,var(--tabua) 93px 116px)}
+body .pp img{filter:drop-shadow(0 3px 2px #2a235059)}
+body .pp:is(.vez,.sim):before{inset:4px auto auto 50%;width:80px;height:80px;margin-left:-40px;border-radius:50%;background:var(--lume)}body .pp:is(.vez,.sim) span{color:var(--tinta);background:var(--lume);border-radius:0 0 8px 8px}
+body #rodapeca{background:#fffaf1fe;box-shadow:inset 0 1px var(--fio)}body #rodapeca button{padding-bottom:0;background:var(--papel2);color:var(--tinta);box-shadow:none;border-radius:16px}
+
+/* ---------- cartela: a mesma parede e as mesmas tábuas; a lata continua lata ---------- */
+body #cartela{color:var(--tinta);background:var(--papel);border-radius:28px 28px 0 0;box-shadow:0 -6px 36px #2a235040}body #cartela:before{display:none}
+body #cartela .topo button{padding-bottom:3px;background:var(--papel2);color:var(--tinta);box-shadow:none}body #cartela .partes [aria-pressed=true]{background:var(--lume);box-shadow:none}
+body #cartela .topo .original:disabled{background:none;color:var(--tinta2);box-shadow:none}body #cartela .topo .pronto{background:var(--acao);color:#fff}
+body #cartela .topo button:not(:disabled):active{transform:scale(.96);box-shadow:none}
+body #cartela .tabua:after{background:linear-gradient(var(--quina) 4px,var(--tabua) 4px)}
+body #cartela .tabua i{border:1px solid #2a235099;background:linear-gradient(90deg,#fff4,#fff0 32%,#0000 60%,#2a23503d),linear-gradient(var(--c),var(--c))}
+body #cartela .tabua i:before{left:-3px;right:-3px;border:1px solid #2a235099;box-shadow:inset 0 0 0 2px #ffffff80}
+body #cartela .tabua [aria-pressed=true] i{outline-color:var(--acao)}
+body #cor .cartela-pote,body .cartela-pote{border:1px solid #2a235080}
+@media(min-width:700px),(max-height:500px){body #cartela{border-radius:28px 0 0 0}}
+/* deitado e no computador as abas ficam por cima da placa: sem o contorno grosso, a letra dela vazava entre as abas */
+@media(min-width:700px),(max-height:499px){body:has(#veu.aberto) .placa{visibility:hidden}}
 
 /* ---------- caminhão de mudança (merge.html): cores que só serviam no fundo escuro ---------- */
 body :is(#ganhou,#saldo){color:#8a4b0f}body #comprou{color:#fff}body #materiais li{background:var(--papel2)}body #materiais em{color:var(--acao)}body #materiais button{background:var(--acao);color:#fff}body #materiais button:disabled{background:#e4d6c0;color:var(--tinta2)}

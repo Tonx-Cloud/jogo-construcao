@@ -1,5 +1,6 @@
 // Toda janela ganha título e X parados em cima; só o miolo rola. Fecha no X, no Esc (o dialog já faz) e no toque fora.
 (function () {
+  const raiz = document.documentElement; addEventListener('keydown', e => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName) || e.key === 'Tab') raiz.classList.add('teclado'); }, true); addEventListener('pointerdown', () => raiz.classList.remove('teclado'), true);
   function arrumar() { // chamar depois que todas as janelas já estão na página
     for (const d of document.querySelectorAll('dialog')) {
       if (d.querySelector('.miolo')) continue;

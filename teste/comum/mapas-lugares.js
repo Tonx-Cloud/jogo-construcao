@@ -101,7 +101,7 @@
         C.terreno(o, this, '#86b968', '#8d8794', '#4d4a72', '#a9b58c');
         for (const [x, z, s] of this.lista) pinheiro(o, x, z, s);
         for (const [x, z, s] of [[1.2, -6.4, 0.9], [6.9, -6.2, 1.1], [1.1, 13.6, 1], [7, 13.2, 1.2], [6.8, 15.2, 0.8], [-7.4, 9.6, 1.1], [15.4, 8.2, 0.9]]) pedra(o, x, z, s, '#b5b2bd', '#6a6883');
-        for (let j = 0; j < 7; j++) pedra(o, 2.9 + (j * 37 % 23) / 10, -8 + j * 0.55 + (j > 3 ? 18.6 : 0), 0.35 + (j % 3) * 0.15, '#a8a9b8', '#5f6684');
+        o.dentro({ y: -0.26 }, () => { for (let j = 0; j < 7; j++) pedra(o, 2.9 + (j * 37 % 23) / 10, -8 + j * 0.55 + (j > 3 ? 18.6 : 0), 0.35 + (j % 3) * 0.15, '#a8a9b8', '#5f6684'); }); // no leito do rio
         sobra(this, 1.7, (x, z, j, y) => j % 3 ? flor(o, x, z, y, ['#ffffff', '#ffd45c', '#b79be8', '#ff9db0'][j % 4]) : capim(o, x, z, j, y, '#a5cf7c', '#5f9a5f'));
       },
       ambiente(cena, est) {
@@ -212,7 +212,7 @@
           const f = Math.atan2(13.5, 9.5); o.dentro({ ry: -f + Math.PI / 2 }, () => { o.bola(0.85, '#5c3f3e', { z: 3, y: 5.4, sy: 1.2, sz: 0.4, lados: 16 }).bola(0.6, '#ffdf94', { z: 3.14, y: 5.3, sy: 1.15, sz: 0.4, lados: 16, luz: true }); }); };
         const irma = (r, h, s) => o => { tronco(o, r, h); folhagem(o, Array.from({ length: 8 }, (_, j) => [Math.cos(j * 2.4 + s) * r * 2.3 * (j ? 1 : 0), h + (j % 3) * r * 0.7, Math.sin(j * 2.4 + s) * r * 2.3 * (j ? 1 : 0), r * (1.9 - (j % 3) * 0.25)])); o.bola(0.42, '#ffdf94', { x: r * 0.55, z: r * 0.82, y: h * 0.45, sy: 1.3, luz: true, lados: 12 }).bola(0.42, '#ffdf94', { x: r * 0.9, z: r * 0.35, y: h * 0.62, sy: 1.3, luz: true, lados: 12 }); };
         // ponte de corda até a árvore vizinha
-        const ponte = o => { const n = 26, a = [-8.6, 0, -2.4], b = [-25, 1.6, -11]; for (let j = 0; j <= n; j++) { const f = j / n, x = a[0] + (b[0] - a[0]) * f, z = a[2] + (b[2] - a[2]) * f, y = a[1] + (b[1] - a[1]) * f - Math.sin(f * Math.PI) * 1.9; o.bloco(1.5, 0.12, 0.44, j % 2 ? '#c08a5c' : '#a87552', { x, y, z, ry: Math.atan2(b[0] - a[0], b[2] - a[2]), r: 0.05, seg: 1 }); if (j < n) for (const s of [-0.75, 0.75]) { const w = Math.atan2(b[0] - a[0], b[2] - a[2]), g = f + 1 / n, p = q => [a[0] + (b[0] - a[0]) * q + Math.cos(w) * s, a[1] + (b[1] - a[1]) * q - Math.sin(q * Math.PI) * 1.9 + 0.95, a[2] + (b[2] - a[2]) * q - Math.sin(w) * s]; galho(o, p(f), p(g), 0.05, 0.05); if (j % 3 === 0) { const c = p(f); galho(o, [c[0], c[1] - 0.95, c[2]], c, 0.035, 0.035); } } } };
+        const ponte = o => { const n = 26, a = [-13.1, 0.06, -4.9], b = [-26.5, 1.6, -13]; for (let j = 0; j <= n; j++) { const f = j / n, x = a[0] + (b[0] - a[0]) * f, z = a[2] + (b[2] - a[2]) * f, y = a[1] + (b[1] - a[1]) * f - Math.sin(f * Math.PI) * 1.5; o.bloco(1.5, 0.12, 0.44, j % 2 ? '#c08a5c' : '#a87552', { x, y, z, ry: Math.atan2(b[0] - a[0], b[2] - a[2]), r: 0.05, seg: 1 }); if (j < n) for (const s of [-0.75, 0.75]) { const w = Math.atan2(b[0] - a[0], b[2] - a[2]), g = f + 1 / n, p = q => [a[0] + (b[0] - a[0]) * q + Math.cos(w) * s, a[1] + (b[1] - a[1]) * q - Math.sin(q * Math.PI) * 1.5 + 0.95, a[2] + (b[2] - a[2]) * q - Math.sin(w) * s]; galho(o, p(f), p(g), 0.05, 0.05); if (j % 3 === 0) { const c = p(f); galho(o, [c[0], c[1] - 0.95, c[2]], c, 0.035, 0.035); } } } };
         const mata = Array.from({ length: 13 }, (_, j) => { const a = j / 13 * Math.PI * 2, r = 19 + (j % 3) * 3.5; return [Math.cos(a) * r, Math.sin(a) * r, o => folhagem(o, [[0, -8.5 + (j % 2), 0, 4.6], [4.4, -9.4, 1, 3.4], [-4, -9.6, -1, 3.8], [1, -9.8, 4, 3.2]])]; });
         return longe(cena, est, [[-9.5, -13.5, mae], [0, 0, ponte], [-28, -15, irma(2.2, 11, 0)], [16, -27, irma(2.4, 10, 1)], [-14, -42, irma(3, 14, 2)], [34, -20, irma(2.4, 12, 3)], [-42, 2, irma(2.6, 12, 4)], [10, -50, irma(3.2, 15, 5)], ...mata, ...nuvens([[-30, -46, 20, 1.8], [26, -44, 19, 1.7]], '#ffffff', '#cfe8cc')]);
       } },
@@ -248,7 +248,7 @@
         for (const [x, z, s] of this.lista) C.colunas(o, x, z, s, '#6f6b88', '#37334f');
         // musgo e restos de neve em cima da lava velha
         const placa = (x, z, r, cor, s) => { const p = Array.from({ length: 14 }, (_, j) => { const w = j / 14 * Math.PI * 2, q = r * (1 + 0.18 * Math.sin(w * 3 + s) + 0.1 * Math.sin(w * 5 + s)); return new T.Vector2(Math.cos(w) * q, Math.sin(w) * q); }); o.por(new T.ShapeGeometry(new T.Shape(p)).rotateX(-Math.PI / 2), cor, { x, z, y: 0.012 }); };
-        for (const [x, z, r, s] of [[-6.6, 5.6, 1.4, 0], [-1.6, -6.2, 1.3, 1], [13.8, 5.4, 1.4, 2], [9, 14.2, 1.5, 3], [-3, 13.4, 1.6, 4], [5.4, 14.8, 1, 5]]) placa(x, z, r, '#7fa86a', s);
+        for (const [x, z, r, s] of [[-6.6, 5.6, 1.4, 0], [-1.6, -6.2, 1.3, 1], [13.8, 5.4, 1.4, 2], [9, 14.2, 1.5, 3], [-3, 13.4, 1.6, 4]]) placa(x, z, r, '#7fa86a', s);
         for (const [x, z, r, s] of [[-8.6, 8, 1.2, 1], [9.4, -7.6, 1.3, 2], [15.6, 7.2, 1, 3], [-0.4, 15.2, 1.3, 4], [11.6, 12.6, 1, 0]]) placa(x, z, r, '#f4eefc', s);
         // borda clara de sal em volta das piscinas
         for (let i = -6; i < 10; i++) for (let k = -6; k < 10; k++) if (!this.mar(i, k)) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (this.mar(i + a, k + b) && recorte(i, k).length === 4) for (let q = 0; q < 3; q++) { const u = (q - 1) * 0.66, x = i * 2 + 1 + a * 1.02 + (a ? 0 : u), z = k * 2 + 1 + b * 1.02 + (b ? 0 : u); o.bola(0.3 + ((i + k * 3 + q + 30) % 3) * 0.05, ['#fff2e0', '#d9c8d0', '#f2dcc4'][(i + q + k + 30) % 3], { x, z, y: -0.1, sy: 0.62, base: '#a88f9c', lados: 9 }); }
@@ -309,20 +309,20 @@
       } },
 
     { id: 'ruinas', nome: 'Ruínas antigas', dia: true, ceu: '#3f7cb8 0%,#93c4dc 42%,#dfeacc 72%,#ffeac0 100%', hemi: ['#e4f0ff', '#a0a878', 1.5], sol: ['#ffeabc', 2.6, [12, 13, 9]], morador: [-5.4, 8.6],
-      lista: [[-7.4, 1.6, 1.1], [14.8, -2.6, 1.2]],
+      lista: [[-7.4, 1.6, 1.1], [14.8, -2.6, 1.2]], cheios: [[11, 13], [13, 13], [13, 11]], // a coluna caída no canto
       cenario(o) {
         const P = '#ddcfb4', B = '#9a8a88'; C.ilha(o, '#8db35c', '#a48c78', '#5f5068', '#b8b888');
         for (const [x, z, s] of this.lista) copa(o, x, z, s, ['#6cab58', '#84c068', '#5c9a54'], '#3f7858');
         const fuste = (x, z, h, cap) => { o.cil(0.62, 0.68, 0.24, P, { x, z, y: 0.12, base: B, lados: 16 }); for (let y = 0.24; y < h; y += 0.8) o.cil(0.4, 0.42, 0.78, P, { x: x + Math.sin(y * 9) * 0.03, z, y: y + 0.39, base: '#c0ae9c', lados: 14 }); if (cap) o.torno([[0.4, 0], [0.62, 0.22], [0.62, 0.36], [0, 0.36]], P, { x, z, y: Math.ceil((h - 0.24) / 0.8) * 0.8 + 0.24, base: B, lados: 14 }); };
         // o templo: fileira de colunas atrás e à esquerda, umas inteiras, outras quebradas
-        for (const [x, h, c] of [[-4, 3.4, 1], [-1.2, 5, 1], [1.6, 5, 1], [4.4, 5, 1], [7.2, 2.6, 0], [10, 3.4, 0], [12.4, 1.6, 0]]) fuste(x, -6, h, c);
-        o.bloco(6.6, 0.6, 1, P, { x: 1.6, z: -6, y: 5.6, r: 0.08, base: B }).bloco(6, 0.34, 1.2, '#e8dcc4', { x: 1.5, z: -6, y: 6.05, r: 0.08 });
+        for (const [x, h, c] of [[-4, 3.4, 1], [-1.2, 5, 1], [1.6, 5, 1], [4.4, 5, 1], [7.2, 2.6, 0], [10, 3.4, 0], [12.2, 1.6, 0]]) fuste(x, -6.6, h, c);
+        o.bloco(6.6, 0.6, 1, P, { x: 1.6, z: -6.6, y: 5.6, r: 0.08, base: B }).bloco(6, 0.34, 1.2, '#e8dcc4', { x: 1.5, z: -6.6, y: 6.05, r: 0.08 });
         for (const [z, h] of [[-3, 1.8], [0, 4.2], [3, 2.4]]) fuste(-6.4, z - 0.4, h, h > 4);
         // coluna caída, blocos soltos e cabeça de estátua no capim
         for (let j = 0; j < 4; j++) o.cil(0.42, 0.42, 0.76, P, { x: 11.4 + j * 0.85, z: 13 - j * 0.62, y: 0.4, rz: Math.PI / 2, ry: 0.63, ordem: 'YXZ', base: B, lados: 14 });
         for (const [x, z, g, s] of [[-7.8, 6, 0.4, 1], [-3.4, 13.6, 0.9, 0.8], [15.4, 4.6, 0.2, 1.1], [15.8, 5.8, 1, 0.6], [6.4, 15, 0.5, 0.7]]) o.bloco(1.1 * s, 0.7 * s, 0.8 * s, P, { x, z, y: 0.3 * s, ry: g, rz: 0.08, r: 0.08, base: B });
-        for (const [x, y, z] of [[-1.2, 3.4, -5.6], [1.6, 4.6, -5.6], [4.4, 2.4, -5.6], [3, 5.8, -5.5], [0.4, 5.7, -5.5], [-6.1, 3, -0.4]]) for (let q = 0; q < 4; q++) o.bola(0.26 - q * 0.03, q % 2 ? '#7cb85c' : '#5fa050', { x: x + Math.sin(q * 2) * 0.16, y: y - q * 0.36, z: z + 0.08, base: '#3f7850', lados: 8 });
-        sobra(this, 1.7, (x, z, j, y) => z < -4.6 && Math.abs(z + 6) < 0.9 ? 0 : j % 3 ? capim(o, x, z, j, y, '#a8cc74', '#5f9450') : flor(o, x, z, y, ['#ff8f7a', '#ffffff', '#ffd45c'][j % 3]));
+        for (const [x, y, z] of [[-1.2, 3.4, -6.2], [1.6, 4.6, -6.2], [4.4, 2.4, -6.2], [3, 5.8, -6.1], [0.4, 5.7, -6.1], [-6.1, 3, -0.4]]) for (let q = 0; q < 4; q++) o.bola(0.26 - q * 0.03, q % 2 ? '#7cb85c' : '#5fa050', { x: x + Math.sin(q * 2) * 0.16, y: y - q * 0.36, z: z + 0.08, base: '#3f7850', lados: 8 });
+        sobra(this, 1.7, (x, z, j, y) => z < -4.6 && Math.abs(z + 6.6) < 0.9 ? 0 : j % 3 ? capim(o, x, z, j, y, '#a8cc74', '#5f9450') : flor(o, x, z, y, ['#ff8f7a', '#ffffff', '#ffd45c'][j % 3]));
       },
       ambiente(cena, est) {
         planicie(cena, 'rgba(132,172,96,1)', 'rgba(206,206,150,0.95)', 84); this.vivo = passaros(cena, 5, 10); const P = '#ddcfb4', B = '#a89a94';
@@ -332,7 +332,7 @@
       } },
 
     { id: 'observatorio', nome: 'Platô das estrelas', ceu: '#070b2a 0%,#1a2260 45%,#4a3f8c 76%,#c47a9c 100%', hemi: ['#a8b4ff', '#6a5c94', 1.75], sol: ['#cfdcff', 2.1, [11, 14, 9]], morador: [-5.4, 6.4],
-      lista: [[-6.8, -3, 1], [14.4, -3.6, 1]],
+      lista: [[-6.8, -3, 1], [14.4, -3.6, 1]], cheios: [[13.4, 9], [13.4, 10.5]], // a antena
       cenario(o) {
         C.ilha(o, '#5c6494', '#4c4778', '#262450', '#7a80ac'); paredao(o, 0, 12, '#5a5488', '#2a2756', 0, 0.12);
         for (const [x, z, s] of [[-6.8, -3, 1.3], [-5.8, -4.2, 0.9], [14.4, -3.6, 1.4], [15.6, -1.6, 0.8], [3.2, -8.6, 1.1], [-8.2, 8.4, 1], [12.6, 12.4, 0.8]]) pedra(o, x, z, s, '#8a8cb8', '#403e70');

@@ -1,0 +1,88 @@
+/* Direção 1, "folha": todo o visual das janelas, da tela inicial e o acabamento dos botões mora neste arquivo. Para trocar de direção, troca-se só ele.
+   Janela (dialog) = .jtopo e .xis parados, .miolo que rola e .jpe opcional parado no pé; quem monta é a janelas.js.
+   O :not(#_) e o "body" na frente vencem os estilos que galeria.js e modo-fase.js põem na página. */
+:root{--papel:#fffaf1;--papel2:#f0e6d6;--tinta:#2a2350;--tinta2:#5a5277;--fio:#2a235021;--acao:#17695f;--perigo:#a3283f;--andar:#d2771a;--sombra:0 3px 14px #2a235038;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--sd:env(safe-area-inset-right,0px);--se:env(safe-area-inset-left,0px)}
+
+/* ---------- folha ---------- */
+dialog:not(#_){margin:auto auto 0;border:0;padding:0;width:100%;max-width:560px;max-height:calc(100vh - 72px);max-height:calc(100dvh - 72px - var(--st));overflow:hidden;border-radius:28px 28px 0 0;background:var(--papel);color:var(--tinta);box-shadow:0 -6px 36px #2a235040;font-size:17px;line-height:1.35}
+dialog[open]{display:flex;flex-direction:column;animation:folha .24s cubic-bezier(.2,.8,.3,1)}@keyframes folha{from{transform:translateY(48px);opacity:0}}
+dialog::backdrop{background:#2a235066}
+:is(dialog,#inicio) :focus-visible{outline-color:var(--acao)}
+.jtopo{flex:none;display:flex;align-items:center;min-height:76px;padding:14px 76px 10px 24px}.jtopo h2{min-width:0;font-size:28px;line-height:1.1;overflow-wrap:anywhere}.jtopo .cabeca{flex:1;min-width:0}.jtopo small{display:block;margin-top:2px;font-size:16px;color:var(--tinta2)}
+.xis{position:absolute;top:14px;right:14px;width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:var(--papel2);color:var(--tinta)}
+.miolo{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 24px calc(20px + var(--sb))}.miolo [hidden]{display:none!important}
+.miolo>p{margin-bottom:12px;color:var(--tinta2)}
+.jpe{flex:none;display:flex;border-top:1px solid var(--fio);padding:6px 12px calc(8px + var(--sb))}.jpe button{position:relative;flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:14px;font-size:15px;white-space:nowrap}dialog:has(.jpe) .miolo{padding-bottom:14px}
+
+/* ---------- três pesos de botão: forte, médio, linha ou texto ---------- */
+.miolo>:is(button,a){display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin-top:10px;padding:6px 16px;border-radius:18px;background:var(--papel2);color:var(--tinta);font-size:18px;font-weight:700;line-height:1.15}
+body .miolo>.ok,body #gravado .miolo>a,#cartas .ok{display:flex;align-items:center;justify-content:center;width:100%;min-height:62px;border-radius:20px;background:var(--acao);color:#fff;font-size:22px;font-weight:700}
+body .miolo>.perigo,body #pergunta .perigo{background:var(--perigo);color:#fff}
+.quietos{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:6px}.quietos button{position:relative;min-height:48px;padding:0 8px;font-size:16px;color:var(--tinta2);white-space:nowrap}
+.miolo>.linha-menu,.linha-menu{display:flex;align-items:center;justify-content:flex-start;gap:14px;width:100%;min-height:56px;margin:0;padding:0;border-radius:0;background:none;border-top:1px solid var(--fio);font-size:19px;font-weight:400;text-align:left}
+.linha-menu svg{color:var(--acao)}.linha-menu span{flex:1}.linha-menu em{font-style:normal;font-size:16px;color:var(--tinta2)}.linha-menu .vai{color:var(--tinta2)}
+.liga{flex:none;position:relative;width:52px;height:30px;border-radius:15px;background:#8a8398;transition:background .15s}.liga:after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}[aria-checked=true] .liga{background:var(--acao)}[aria-checked=true] .liga:after{transform:translateX(22px)}
+.nova:after{content:"";position:absolute;top:6px;right:0;width:10px;height:10px;border-radius:50%;background:var(--andar)}.jpe .nova:after{top:4px;right:calc(50% - 22px)}
+.miolo button:active:not(:disabled),.jpe button:active{transform:scale(.98)}
+
+/* ---------- menu ---------- */
+.portas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.portas button{font-size:18px;font-weight:700;line-height:1.15;text-align:left;align-self:start}.portas i{display:block;height:88px;margin-bottom:8px;border-radius:14px;background:var(--papel2) center/cover}
+.vol{display:flex;align-items:center;gap:12px;min-height:48px}.vol input{flex:1;min-width:0;height:48px;accent-color:var(--acao)}.vol span{width:104px;line-height:1.15}
+
+/* ---------- conteúdo de cada janela ---------- */
+.passos{list-style:none;padding:0;margin-bottom:12px}.passos li{display:flex;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--fio)}.passos img{flex:none;width:68px;height:68px;object-fit:contain}.passos b{display:block;font-size:19px;line-height:1.2}.passos p{color:var(--tinta2);font-size:16px}.passos small{font-size:14px;color:var(--tinta2)}
+#retrato{display:block;width:100%;height:auto;max-height:34vh;object-fit:contain;touch-action:none;cursor:grab}body #cartao canvas{background:none;border-radius:0}
+.dupla{display:flex;gap:10px;margin:8px 0 14px}.dupla button{flex:1;min-height:50px;border-radius:18px;background:var(--papel2);font-weight:700}.dupla [aria-pressed=true]{background:var(--acao);color:#fff}
+#etapas{list-style:none;padding:0;margin:0}#etapas li{border-top:1px solid var(--fio);padding:10px 0}#etapas .t{display:flex;justify-content:space-between;font-weight:700}#etapas .feita{color:var(--acao)}#etapas .depois{color:var(--tinta2);font-weight:400}
+#etapas .ps{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#etapas .ps button{display:flex;align-items:center;gap:6px;min-height:48px;padding:4px 12px 4px 4px;border-radius:14px;background:var(--papel2);font-size:16px;text-align:left;line-height:1.15}#etapas .ps img{width:42px;height:42px}#etapas small{display:block;font-size:14px;color:var(--tinta2)}
+#sobra{padding:8px 12px;border-radius:12px;background:var(--perigo);color:#fff}
+body #cartao .op{background:var(--papel2);border-radius:20px;min-height:72px}body #cartao .op small{font-weight:400}body #cartao .op.sim{background:var(--acao);color:#fff}body #cartao .miolo>p{opacity:1}
+#tipos{display:grid}#tipos button{display:flex;align-items:center;gap:12px;min-height:64px;padding:4px 0;border-top:1px solid var(--fio);text-align:left}#tipos img{width:48px;height:48px;object-fit:contain}#tipos small{display:block;color:var(--tinta2)}#tipos h3{margin:14px 0 4px;font-size:18px}#tipos button:disabled{opacity:.55}
+#amostras{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px 14px;padding:6px}#amostras button{display:flex;flex-direction:column;gap:9px;font-size:16px;text-align:left}#amostras i{display:flex;width:100%;height:56px;border-radius:14px;overflow:hidden}#amostras b{flex:1}#amostras [aria-pressed=true]{font-weight:700}#amostras [aria-pressed=true] i{box-shadow:0 0 0 3px var(--papel),0 0 0 6px var(--acao)}
+body .obra{background:none;border-radius:0;overflow:visible}body #obras .obra .foto{border-radius:16px;overflow:hidden;box-shadow:none}body .obra.aberta{outline:0}body #obras .obra.aberta .foto{box-shadow:0 0 0 3px var(--papel),0 0 0 6px var(--acao)}body .obras{padding:6px}
+body .obra .foto span{padding:8px 10px 4px;background:var(--papel);color:var(--tinta)}body .obra small{font-size:15px;color:var(--tinta2)}
+body .obra .bs{padding:8px 0}body .obra .bs button{min-height:48px;background:var(--papel2);font-size:16px;line-height:1.15}body .obra .bs .ok{background:var(--acao);color:#fff}body .obra .bs .apaga{background:var(--perigo)}
+body #paisagens span{background:var(--papel);color:var(--tinta);font-size:15px}body #paisagens [aria-pressed=true]{outline-color:var(--acao)}body #paisagens [aria-pressed=true] span{background:var(--acao);color:#fff}
+body dialog .campo input{border:1.5px solid var(--tinta2);background:#fff;font-size:18px}
+
+/* ---------- escolher fase: a da vez ocupa o alto, as outras em linhas ---------- */
+dialog#fases:not(#_){height:100vh;height:100dvh;max-height:none;border-radius:0}
+#fases .jtopo{position:absolute;right:0;top:0;min-height:0;padding:0}#fases .jtopo h2{position:absolute;opacity:0;pointer-events:none;white-space:nowrap;right:0}#fases .xis{top:calc(14px + var(--st))}
+#fases .miolo{flex:1;padding:0 0 calc(20px + var(--sb))}#fases .miolo>button{width:calc(100% - 48px);margin:12px 24px 0}
+.agora{height:min(262px,34vh);background:center/cover}.agora+div{padding:20px 24px 16px}.agora+div h3{font-size:26px;line-height:1.1}.agora+div p{margin:4px 0 14px;color:var(--tinta2)}
+.fa{display:flex;align-items:center;gap:14px;width:calc(100% - 48px);margin:0 24px;min-height:78px;border-top:1px solid var(--fio);text-align:left}.fa i{flex:none;width:92px;height:62px;border-radius:12px;background:center/cover}.fa b{display:block;font-size:19px;line-height:1.15}.fa small{font-size:15px;color:var(--tinta2)}.fa span{flex:1}.fa svg{color:var(--acao)}.fa:disabled svg{color:var(--tinta2)}
+
+/* ---------- placa, laterais, rodapé e avisos: sem contorno nem sombra dura. As medidas do rodapé ficam no bancada.css ---------- */
+body .bl{background:var(--papel);color:var(--tinta);box-shadow:var(--sombra);border-radius:20px}body button.bl:active:not(:disabled){transform:scale(.96);box-shadow:var(--sombra)}
+body .placa{height:54px;padding:0;border-radius:27px}#menu{border-left:0}.anel{width:44px;height:44px;background:conic-gradient(var(--andar) var(--p,0%),#e4d6c0 0)}.anel>*{background:var(--papel2)}#verprojeto{padding-left:5px}#verprojeto small{color:var(--tinta2)}
+.bt{padding-bottom:0}.bola{padding-bottom:0}body .bt.longe{border-radius:16px}
+body .bola.bl{border-radius:42px;background:var(--acao);color:#fff}body .bola.bl:disabled{background:#6d6690;box-shadow:none}body[data-modo=tirar] .bola.bl:not(:disabled){background:var(--perigo);box-shadow:var(--sombra)}
+body .grande.bl{background:var(--acao);color:#fff;box-shadow:var(--sombra);padding-bottom:0;border-radius:31px}
+body .ferramentas button.bl{width:48px;height:48px;border-radius:50%;background:#fffaf1c7;box-shadow:none}body .ferramentas button.bl[aria-pressed=true]{background:var(--lume)}.ferramentas button:disabled{color:#6f688a}
+body #proximas [data-t]{width:54px;height:54px;background:#2a23508c;box-shadow:none}body #proximas .sim{background:var(--lume)}#proximas em{background:var(--papel)}#proximas .indo{left:calc(50% - 27px)}body #proximas .todas{padding-bottom:0}
+.aviso{background:var(--papel);color:var(--tinta);box-shadow:var(--sombra);border-radius:18px;font-weight:400}.aviso.ruim{background:var(--perigo)}
+
+/* ---------- tela inicial: a cena inteira atrás, a folha embaixo em pé e à direita deitado e no computador ---------- */
+#inicio{display:none;position:fixed;inset:0;z-index:4}body.inicio #inicio{display:block}body.inicio :is(.placa,.lado,.base,#fps){display:none}body.inicio #semsalvar{z-index:6}
+#folhainicio{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:calc(100dvh - 120px);overflow:hidden auto;padding:0 20px calc(4px + var(--sb));border-radius:28px 28px 0 0;background:var(--papel);color:var(--tinta);box-shadow:0 -6px 36px #2a235040;visibility:hidden}#inicio.pronto #folhainicio{visibility:visible;animation:folha .3s cubic-bezier(.2,.8,.3,1)}
+#inicio h1{padding:24px 0 18px;font-size:min(14vw,52px);line-height:1;letter-spacing:-.5px;text-align:center;white-space:nowrap}#inicio h1 i{display:inline-block;font-style:normal;transform-origin:50% 100%}#inicio.pronto h1 i{animation:letra .52s calc(var(--n)*60ms) both}
+@keyframes letra{0%{transform:translateY(-63px);opacity:0;animation-timing-function:ease-in-out}1%{opacity:1}58%{transform:none}79%{transform:scale(1.12,.88)}100%{transform:none}}
+#jogar{position:relative;display:block;width:100%;min-height:72px;padding:10px 60px 10px 20px;border-radius:20px;background:var(--acao);color:#fff;text-align:left}#jogar svg{position:absolute;right:20px;top:calc(50% - 11px)}#jogar b{display:block;font-size:22px;line-height:1.1}#jogar small{display:block;margin-top:2px;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#jogar small:empty{display:none}
+#inicio .linha-menu[hidden]{display:none}#folhainicio>[data-i=fases]{margin-top:8px;border-top:0}#folhainicio .quietos{flex-wrap:nowrap}#folhainicio .quietos button{padding:0 4px}
+#inicio.novo #jogar{min-height:62px;padding:8px 56px;text-align:center}#inicio.novo .linha-menu{justify-content:center;min-height:54px;margin-top:10px;border:0;border-radius:18px;background:var(--papel2);font-size:18px;font-weight:700}#inicio.novo .linha-menu span{flex:none}#inicio.novo .linha-menu svg{display:none}
+
+/* ---------- deitado, tablet e computador ---------- */
+@media(max-height:499px){
+ dialog:not(#_){margin:0 0 0 auto;width:min(400px,50vw);height:100vh;height:100dvh;max-height:none;padding-right:var(--sd);border-radius:28px 0 0 28px}@keyframes folha{from{transform:translateX(48px);opacity:0}}
+ dialog#fases:not(#_){width:100%;max-width:none}.jtopo{min-height:68px;padding-top:10px}.xis{top:10px;right:calc(14px + var(--sd))}
+ .portas{display:block}.portas button{display:flex;align-items:center;width:100%;min-height:52px;font-size:19px;font-weight:400;border-top:1px solid var(--fio)}.portas i{display:none}.portas{margin-bottom:0}
+ #folhainicio{left:auto;top:0;margin:0;width:min(360px,50vw);max-height:none;padding-right:calc(20px + var(--sd));border-radius:28px 0 0 28px}#inicio h1{padding:14px 0 10px;font-size:min(6vw,42px)}#jogar{min-height:62px;padding-block:6px}#inicio .linha-menu{min-height:50px}
+}
+@media(min-width:700px) and (min-height:500px){
+ dialog:not(#_){margin:auto;max-height:86dvh;border-radius:28px}dialog:is(#fases,#obras):not(#_){width:min(760px,94vw);max-width:none}dialog#fases:not(#_){height:86dvh;border-radius:28px}#fases .xis{top:14px}
+ #folhainicio{left:auto;right:calc(16px + var(--sd));bottom:calc(16px + var(--sb));width:min(400px,46vw);max-height:calc(100dvh - 32px);padding-bottom:8px;border-radius:28px}#inicio h1{font-size:min(6vw,52px)}
+}
+@media(prefers-reduced-motion:reduce){dialog[open],#inicio.pronto #folhainicio,#inicio.pronto h1 i{animation:none}.liga,.liga:after{transition:none}.miolo button:active:not(:disabled),.jpe button:active,body button.bl:active:not(:disabled){transform:none}}
+
+/* ---------- caminhão de mudança (merge.html): cores que só serviam no fundo escuro ---------- */
+body :is(#ganhou,#saldo){color:#8a4b0f}body #comprou{color:#fff}body #materiais li{background:var(--papel2)}body #materiais em{color:var(--acao)}body #materiais button{background:var(--acao);color:#fff}body #materiais button:disabled{background:#e4d6c0;color:var(--tinta2)}
