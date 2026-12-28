@@ -1,7 +1,15 @@
 // O avatar do jogador: um marceneiro velhinho que monta a casa com a mente e guia cada peça com a mão.
 (function () {
   const T = THREE, { S, Obra } = Pecas;
-  const C = { pele: '#ffcfae', cabelo: '#fbf4ee', cabelo2: '#d8cbd8', camisa: '#e0705c', camisa2: '#b34f55', macacao: '#5571b0', macacao2: '#3d5290', boina: '#8a5f4c', boina2: '#64423d', bota: '#5a3b3c', couro: '#b8774a', olho: '#3a2a45', bochecha: '#ff9d8c', oculos: '#6b5a78', metal: '#ffcf6b' };
+  const BASE = { pele: '#ffcfae', cabelo: '#fbf4ee', cabelo2: '#d8cbd8', camisa: '#e0705c', camisa2: '#b34f55', macacao: '#5571b0', macacao2: '#3d5290', boina: '#8a5f4c', boina2: '#64423d', bota: '#5a3b3c', couro: '#b8774a', olho: '#3a2a45', bochecha: '#ff9d8c', oculos: '#6b5a78', metal: '#ffcf6b' };
+  // quem você é no jogo. O vovô é o de sempre; os outros trocam cabelo, roupa, chapéu, bigode e óculos
+  const QUEM = {
+    vovo: { bigode: true, oculos: true, chapeu: 'boina' },
+    rapaz: { chapeu: 'bone', forma: 'curto', cores: { cabelo: '#5a3a22', cabelo2: '#3d2716', camisa: '#2f9d8f', camisa2: '#22786d', boina: '#e08a2e', boina2: '#b86a1c' } },
+    moca: { chapeu: 'faixa', forma: 'longo', cores: { cabelo: '#6b3a22', cabelo2: '#4a2716', camisa: '#f2b63f', camisa2: '#cf8f28', boina: '#d9536f', boina2: '#b03a55' } },
+    vovoa: { oculos: true, forma: 'coque', cores: { camisa: '#9a6ab8', camisa2: '#75498f' } },
+  };
+  const escolhido = () => { try { const q = localStorage.getItem('jc-teste:personagem'); return QUEM[q] ? q : 'vovo'; } catch { return 'vovo'; } };
   const limitar = (v, a, b) => Math.max(a, Math.min(b, v)), curto = a => Math.atan2(Math.sin(a), Math.cos(a)), suave = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
   const BAIXO = new T.Vector3(0, -1, 0), CIMA = new T.Vector3(0, 1, 0);
 
@@ -12,6 +20,7 @@
       const m = o.geos(); if (m.corpo) g.add(new T.Mesh(m.corpo, material)); if (m.luz) g.add(new T.Mesh(m.luz, matLuz)); pai.add(g); return g;
     };
     const raiz = new T.Group(), corpo = new T.Group(); raiz.add(corpo); raiz.scale.setScalar(1.32); cena.add(raiz);
+    const eu = QUEM[escolhido()], C = { ...BASE, ...eu.cores };
     const tronco = parte(corpo, [0, 0.34, 0], o => {
       o.torno([[0, 0], [0.24, 0.02], [0.29, 0.16], [0.26, 0.34], [0.17, 0.5], [0, 0.54]], C.camisa, { base: C.camisa2, lados: 24 });
       o.torno([[0, -0.02], [0.25, 0], [0.305, 0.15], [0.29, 0.24], [0, 0.24]], C.macacao, { base: C.macacao2, lados: 24 });
@@ -23,13 +32,21 @@
       o.bola(0.29, C.pele, { sy: 0.96, lados: 26 }).bola(0.065, '#ffb59a', { y: -0.02, z: 0.29, lados: 14 });
       for (const s of [-1, 1]) {
         o.bola(0.036, C.olho, { x: s * 0.108, y: 0.05, z: 0.262, sy: 1.3, lados: 10 }).bola(0.012, '#ffffff', { x: s * 0.108 + 0.012, y: 0.072, z: 0.292, lados: 6 });
-        o.por(new T.TorusGeometry(0.078, 0.012, 8, 20), C.oculos, { x: s * 0.108, y: 0.045, z: 0.285, ry: s * 0.25 });
-        o.bola(0.05, C.bochecha, { x: s * 0.2, y: -0.06, z: 0.2, sy: 0.6, lados: 8 }).bola(0.05, C.cabelo, { x: s * 0.11, y: 0.15, z: 0.25, sy: 0.42, sx: 1.2, lados: 10 });
-        o.bola(0.095, C.cabelo, { x: s * 0.075, y: -0.1, z: 0.265, sx: 1.25, sy: 0.55, sz: 0.6, rz: s * -0.28, base: C.cabelo2, lados: 14 }).bola(0.055, C.cabelo, { x: s * 0.18, y: -0.125, z: 0.225, sy: 0.55, lados: 10 });
+        if (eu.oculos) o.por(new T.TorusGeometry(0.078, 0.012, 8, 20), C.oculos, { x: s * 0.108, y: 0.045, z: 0.285, ry: s * 0.25 });
+        o.bola(0.05, C.bochecha, { x: s * 0.2, y: -0.06, z: 0.2, sy: 0.6, lados: 8 }).bola(0.05, C.cabelo, { x: s * 0.11, y: 0.15, z: 0.25, sy: eu.bigode ? 0.42 : 0.26, sx: 1.2, lados: 10 });
+        if (eu.bigode) o.bola(0.095, C.cabelo, { x: s * 0.075, y: -0.1, z: 0.265, sx: 1.25, sy: 0.55, sz: 0.6, rz: s * -0.28, base: C.cabelo2, lados: 14 }).bola(0.055, C.cabelo, { x: s * 0.18, y: -0.125, z: 0.225, sy: 0.55, lados: 10 });
         o.bola(0.07, C.pele, { x: s * 0.285, y: 0, z: 0, sx: 0.6, lados: 10 }).bola(0.11, C.cabelo, { x: s * 0.235, y: 0.02, z: -0.1, base: C.cabelo2, lados: 12 });
+        if (eu.forma === 'longo') o.bola(0.085, C.cabelo, { x: s * 0.265, y: -0.14, z: -0.02, sy: 1.9, base: C.cabelo2, lados: 12 }).bola(0.026, C.olho, { x: s * 0.152, y: 0.09, z: 0.265, sx: 1.6, sy: 0.4, lados: 6 }); // mechas e cílios
       }
-      o.bloco(0.05, 0.015, 0.015, C.oculos, { y: 0.055, z: 0.295, r: 0.005 }).bola(0.13, C.cabelo, { y: -0.03, z: -0.2, sx: 1.5, base: C.cabelo2, lados: 14 });
-      o.torno([[0, 0.17], [0.16, 0.16], [0.31, 0.08], [0.33, 0.02], [0.27, -0.02], [0, 0]], C.boina, { y: 0.16, rx: 0.02, base: C.boina2, lados: 24 }).bola(0.17, C.boina2, { y: 0.17, z: 0.24, sy: 0.22, lados: 14 }).bola(0.035, C.boina2, { y: 0.335, lados: 8 });
+      if (eu.oculos) o.bloco(0.05, 0.015, 0.015, C.oculos, { y: 0.055, z: 0.295, r: 0.005 });
+      if (!eu.bigode) o.por(new T.TorusGeometry(0.06, 0.013, 6, 14, Math.PI), '#b8434c', { y: -0.09, z: 0.27, rz: Math.PI }); // o sorriso
+      o.bola(0.13, C.cabelo, { y: -0.03, z: -0.2, sx: 1.5, base: C.cabelo2, lados: 14 });
+      if (eu.forma) o.bola(0.28, C.cabelo, { y: 0.09, z: -0.055, sy: 0.88, base: C.cabelo2, lados: 20 });
+      if (eu.forma === 'longo') o.bola(0.2, C.cabelo, { y: -0.17, z: -0.17, sx: 1.4, sy: 1.45, base: C.cabelo2, lados: 16 });
+      if (eu.forma === 'coque') o.bola(0.15, C.cabelo, { y: 0.31, z: -0.13, base: C.cabelo2, lados: 14 });
+      if (eu.chapeu === 'boina') o.torno([[0, 0.17], [0.16, 0.16], [0.31, 0.08], [0.33, 0.02], [0.27, -0.02], [0, 0]], C.boina, { y: 0.16, rx: 0.02, base: C.boina2, lados: 24 }).bola(0.17, C.boina2, { y: 0.17, z: 0.24, sy: 0.22, lados: 14 }).bola(0.035, C.boina2, { y: 0.335, lados: 8 });
+      if (eu.chapeu === 'bone') o.bola(0.295, C.boina, { y: 0.15, z: -0.02, sy: 0.6, base: C.boina2, lados: 22 }).bloco(0.3, 0.035, 0.2, C.boina2, { y: 0.19, z: 0.31, rx: 0.12, r: 0.015 }).bola(0.035, C.boina2, { y: 0.33, lados: 8 });
+      if (eu.chapeu === 'faixa') o.por(new T.TorusGeometry(0.262, 0.038, 8, 28), C.boina, { y: 0.17, z: -0.03, rx: Math.PI / 2 - 0.42 });
       o.cil(0.018, 0.018, 0.24, '#ffc94f', { x: 0.29, y: 0.1, z: 0.04, rx: 1.35, lados: 6 }).cil(0.004, 0.018, 0.05, '#fff0dc', { x: 0.29, y: 0.131, z: 0.182, rx: 1.35, lados: 6 });
     });
     const pernas = [-1, 1].map(s => parte(corpo, [s * 0.12, 0.38, 0], o => o.cil(0.1, 0.09, 0.26, C.macacao, { y: -0.13, base: C.macacao2, lados: 12 }).bola(0.12, C.bota, { y: -0.31, z: 0.045, sy: 0.62, sz: 1.3, lados: 14 })));
