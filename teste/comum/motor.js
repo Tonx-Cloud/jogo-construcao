@@ -871,7 +871,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       const { i, k, l } = r.fim; if (p && !telha && p.l >= 1 && l < p.l && FAMILIA[p.t] === 'c') avisar({ recado: 'Não tem caminho até aí em cima. Falta escada ou passagem.' });
     }
     // o que ele sabe usar
-    const USOS = [[/^(cama|beliche|futon|rededormir)/, 'deitar'], [/^(banco$|balanco)/, 'admirar'], [/^(cadeira|sofa|poltrona)/, 'sentar'], [/^(fogao(?!sauna)|fogueira$)/, 'cozinhar'], [/^(mesa|geladeira)/, 'comer'], [/^(banheira|ofuro)/, 'banho'], [/^(estante|escrivaninha)/, 'ler'], [/^piano/, 'tocar'], [/^(lareira|fogaosauna)/, 'aquecer'], [/^pia$/, 'lavar']];
+    const USOS = [[/^(cama|beliche|futon|rededormir)/, 'deitar'], [/^(banco$|balanco)/, 'admirar'], [/^(cadeira|sofa|poltrona)/, 'sentar'], [/^(fogao(?!sauna)|fogueira$)/, 'cozinhar'], [/^mesa/, 'comer'], [/^geladeira/, 'pegar'], [/^(banheira|ofuro)/, 'banho'], [/^(estante|escrivaninha)/, 'ler'], [/^piano/, 'tocar'], [/^(lareira|fogaosauna)/, 'aquecer'], [/^pia$/, 'lavar']];
     const jeitoDe = p => (USOS.find(([re]) => re.test(p.t)) || [])[1];
     function usarMovel(p, jeito) {
       const t = trajeto(mestre.casaAtual(), alvo(p)); if (!t) return;

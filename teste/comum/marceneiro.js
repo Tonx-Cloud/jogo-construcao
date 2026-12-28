@@ -110,7 +110,7 @@
       if (q.fecha) fecha(q.fecha);
     }
     // tocar num móvel: ele vai até lá e usa. [jeito, o que escreve no balão, som, segundos]
-    const JEITOS = { admirar: ['Que vista…', 'hum', 24], deitar: ['Z z z', 'ronco', 10], sentar: ['Ahh…', 'hum', 7], cozinhar: ['Hummm…', 'hum', 7], comer: ['Nham!', 'hum', 6], banho: ['\u266a \u266a', 'hum', 8], ler: ['Hum…', 'hum', 6], tocar: ['\u266a\u266b', 'fase', 6], aquecer: ['Ahh…', 'hum', 6], lavar: ['\u266a', 'hum', 5] };
+    const JEITOS = { admirar: ['Que vista…', 'hum', Infinity], deitar: ['Z z z', 'ronco', Infinity], sentar: ['Ahh…', 'hum', Infinity], pegar: ['Nham!', 'hum', 3.5], cozinhar: ['Hummm…', 'hum', 7], comer: ['Nham!', 'hum', 5], banho: ['\u266a \u266a', 'hum', Infinity], ler: ['Hum…', 'hum', 6], tocar: ['\u266a\u266b', 'fase', 6], aquecer: ['Ahh…', 'hum', 6], lavar: ['\u266a', 'hum', 5] };
     let uso = null;
     const balao = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'), tex = new T.CanvasTexture(c), s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false })); s.visible = false; s.renderOrder = 9; cena.add(s);
       s.userData.diz = txt => { x.clearRect(0, 0, 256, 128); x.fillStyle = '#fff0dc'; x.beginPath(); x.roundRect(8, 12, 240, 96, 46); x.fill(); x.fillStyle = '#2a2350'; x.font = 'bold 44px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 128, 62); tex.needsUpdate = true; }; return s; })();
@@ -119,16 +119,16 @@
       const { jeito, obj } = uso; if (!obj.parent) return larga();
       if (!uso.ativo) {
         obj.updateMatrixWorld(true); const c = new T.Box3().setFromObject(obj).getCenter(new T.Vector3()), q = obj.getWorldQuaternion(new T.Quaternion()), f = new T.Vector3(0, 0, 1).applyQuaternion(q).setY(0).normalize();
-        Object.assign(uso, { ativo: true, t0: t, volta: raiz.position.clone(), c, f, chao: obj.getWorldPosition(new T.Vector3()).y, yaw: Math.atan2(f.x, f.z), som: -1, falas: -1 });
+        Object.assign(uso, { ativo: true, t0: t, prox: t, falou: t, vez: 0, volta: raiz.position.clone(), c, f, chao: obj.getWorldPosition(new T.Vector3()).y, yaw: Math.atan2(f.x, f.z), som: -1, falas: -1 });
       }
       const [fala, ruido, dura] = JEITOS[jeito], u = t - uso.t0, { c, f, chao, yaw } = uso; if (u > dura) return larga();
       const bate = Math.sin(t * 9), [e, d] = bracos, vira = uso.meio && f.x * (c.x - uso.meio.x) + f.z * (c.z - uso.meio.z) < 0 ? Math.PI : 0; // no banco, de costas para a casa
       cabeca.rotation.z = 0; corpo.rotation.set(0, 0, 0); corpo.position.set(0, 0, 0); pernas.forEach(o => { o.rotation.x = 0; }); e.rotation.set(0, 0, 0); d.rotation.set(0, 0, 0);
       if (jeito === 'deitar') { // deitado de costas em cima, respirando
         raiz.position.set(c.x + f.x * 0.75, chao + 0.62, c.z + f.z * 0.75); raiz.rotation.y = yaw; corpo.rotation.x = -Math.PI / 2; corpo.position.y = Math.sin(t * 1.8) * 0.02; cabeca.rotation.set(0, 0, 0); sombra.visible = false;
-      } else if (jeito === 'sentar' || jeito === 'comer' || jeito === 'banho') {
+      } else if (jeito === 'sentar' || jeito === 'banho') {
         const banho = jeito === 'banho'; raiz.position.set(c.x, chao + (banho ? -0.05 : 0.08), c.z); raiz.rotation.y = yaw; pernas.forEach(o => { o.rotation.x = -1.45; }); sombra.visible = false;
-        if (jeito === 'comer') { d.rotation.x = -1.6 + bate * 0.35; } else if (banho) { e.rotation.x = -1 + bate * 0.4; d.rotation.x = -1 - bate * 0.4; }
+        if (banho) { e.rotation.x = -1 + bate * 0.4; d.rotation.x = -1 - bate * 0.4; } else cabeca.rotation.set(0, Math.sin(u * 0.5) * 0.45, Math.sin(u * 0.31) * 0.1);
       } else if (jeito === 'admirar') { // sentado olhando a paisagem, a cabeça passeando devagar
         raiz.position.set(c.x, chao + 0.08, c.z); raiz.rotation.y = yaw + vira; pernas.forEach(o => { o.rotation.x = -1.45; }); sombra.visible = false; e.rotation.x = d.rotation.x = -0.45; cabeca.rotation.set(-0.08, Math.sin(u * 0.55) * 0.75, Math.sin(u * 0.33) * 0.12);
       } else { // de pé, de frente para o móvel
@@ -139,8 +139,10 @@
         else if (jeito === 'aquecer') { e.rotation.x = d.rotation.x = -1.35; e.rotation.z = Math.sin(t * 6) * 0.12; d.rotation.z = -e.rotation.z; }
         else { e.rotation.x = d.rotation.x = -1.15; cabeca.rotation.x = 0.25; }
       }
-      const cada = jeito === 'admirar' ? 8 : 2.2, vez = Math.floor(u / cada); if (vez !== uso.som) { uso.som = vez; Som.efeito(ruido, { volume: 0.5 }); balao.userData.diz(jeito === 'deitar' ? 'Z '.repeat(1 + vez % 3).trim() : fala); }
-      const v = (u % cada) / 2.2; balao.visible = v < 0.85; balao.position.copy(raiz.position); balao.position.y += (jeito === 'deitar' ? 1.1 : 2.6) + v * 0.35; const g = 0.8 + Math.min(0.25, v); balao.scale.set(g * 1.3, g * 0.65, 1);
+      // quem fica muito tempo fala cada vez menos, e mais baixo
+      const fica = dura === Infinity, calmo = fica && u > 12;
+      if (t >= uso.prox) { uso.prox = t + (!fica ? 2.2 : jeito === 'deitar' ? (calmo ? 6 : 2.6) : (calmo ? 18 : 8)); uso.falou = t; uso.vez++; Som.efeito(ruido, { volume: calmo ? 0.2 : 0.5 }); balao.userData.diz(jeito === 'deitar' ? 'Z '.repeat(1 + uso.vez % 3).trim() : fala); }
+      const v = (t - uso.falou) / 2.2; balao.visible = v < 0.85; balao.position.copy(raiz.position); balao.position.y += (jeito === 'deitar' ? 1.1 : 2.6) + v * 0.35; const g = 0.8 + Math.min(0.25, v); balao.scale.set(g * 1.3, g * 0.65, 1);
     }
 
     function paraFora() { rota = []; aqui_ = null; raiz.position.y = chaoY ?? raiz.position.y; }
