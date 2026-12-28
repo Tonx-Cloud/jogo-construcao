@@ -11,10 +11,28 @@
 <link rel="apple-touch-icon" href="icones/180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fim de tarde">
-<link rel="stylesheet" href="comum/fonte-averia-serif-libre.css">
-<link rel="stylesheet" href="comum/base.css">
-<link rel="stylesheet" href="comum/bancada.css">
-<link rel="stylesheet" href="comum/janelas.css">
+<script>
+// Página que não abre diz a causa certa, com um botão. Faltou arquivo ou veio de outra versão: recarrega uma vez sozinho (sem internet entra a cópia guardada, que é inteira). Erro ao rodar, como navegador sem 3D: nunca recarrega sozinho nem culpa a internet.
+function telaAviso(texto, botao) {
+  if (window.avisou) return; window.avisou = true;
+  const mostra = () => { const d = document.createElement('div'); d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;font:20px/1.4 Georgia,serif;background:#fffaf1;color:#2a2350'; const p = document.createElement('p'); p.style.cssText = 'margin:0;max-width:30em'; p.textContent = texto; d.append(p); if (botao) { const b = document.createElement('button'); b.textContent = 'Tentar de novo'; b.style.cssText = 'min-height:56px;padding:0 28px;border:0;border-radius:20px;font:700 20px Georgia,serif;background:#17695f;color:#fff'; b.onclick = () => location.reload(); d.append(b); } document.body.append(d); };
+  if (document.body) mostra(); else addEventListener('DOMContentLoaded', mostra);
+}
+function faltouArquivo() {
+  if (window.faltou) return; window.faltou = true; let n = 1; try { n = +sessionStorage.getItem('recarga') || 0; sessionStorage.setItem('recarga', n + 1); } catch {}
+  const so = !n && (navigator.onLine || navigator.serviceWorker && navigator.serviceWorker.controller);
+  telaAviso(so ? 'Atualizando o jogo' : 'O jogo não baixou inteiro. Confira a internet. O que você construiu continua guardado.', !so); if (so) setTimeout(() => location.reload(), 600);
+}
+addEventListener('error', e => {
+  if (e.target !== window) { if (/^(SCRIPT|LINK)$/.test(e.target.tagName)) faltouArquivo(); }
+  else if (!window.pronta && !window.faltou && /webgl/i.test(e.message)) telaAviso('O 3D não abriu neste navegador. Feche outras abas e tente de novo. Se continuar, atualize o navegador ou abra o jogo em outro. O que você construiu continua guardado.', true);
+}, true);
+addEventListener('load', () => { if (window.faltou) return; try { sessionStorage.removeItem('recarga'); } catch {} if (!window.pronta) telaAviso('O jogo não abriu por causa de um erro. Tente de novo ou abra em outro navegador. O que você construiu continua guardado.', true); });
+</script>
+<link rel="stylesheet" href="comum/fonte-averia-serif-libre.css?v=50" integrity="sha256-8rM9J883kh5Yv5QaUKhzmcFZH1/HI++Ppe/7r9UoZEo=">
+<link rel="stylesheet" href="comum/base.css?v=50" integrity="sha256-ttGrMDTO+J0LC5kucGicVAnor5oppiCkQsIUBp84qRI=">
+<link rel="stylesheet" href="comum/bancada.css?v=50" integrity="sha256-npc3NChZUScKwu4HwgP1DzurLArMQt5iZnIGlwbE0GM=">
+<link rel="stylesheet" href="comum/janelas.css?v=50" integrity="sha256-/n7gEF3Aax19ydKWPjaXfBKwUmrI83dmcnBjo3T1Mdk=">
 <style>
 body{font-family:"Averia Serif Libre",serif;font-weight:400;color:var(--lua);background:linear-gradient(#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%)}
 :focus-visible{outline:3px solid #8ff0e4;outline-offset:2px}
@@ -24,10 +42,11 @@ dialog button[hidden]{display:none}
 </style>
 </head>
 <body>
-<script src="comum/inicio.js"></script>
+<script src="comum/inicio.js?v=50" integrity="sha256-DCEQvKfFBWM6yiDBjFGjIg89QhfsvJW88D7SQ3B059A="></script>
 <canvas id="tela" aria-label="Casinha em 3D. Arraste para girar."></canvas>
 <header class="placa bl"><button type="button" id="verprojeto"><i class="anel"></i><span><b id="nomeobra"></b><small id="placar"></small></span></button><button type="button" id="menu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
 <div class="lado"><nav class="ferramentas" aria-label="Ferramentas">
+  <button type="button" class="bl" data-acao="inicio" data-icone="inicio"><span>Tela inicial</span></button>
   <button type="button" class="bl" data-acao="telhado" data-icone="telhado"><span>Ver por dentro</span></button>
   <button type="button" class="bl" data-acao="desfazer" data-icone="desfazer"><span>Desfazer</span></button>
   <button type="button" class="bl" data-acao="tirar" data-icone="tirar"><span>Tirar peça</span></button>
@@ -46,7 +65,7 @@ dialog button[hidden]{display:none}
       <button type="button" class="bl bt longe" id="cor" hidden><i></i><span>Cor</span></button>
     </div>
   </div>
-  <div class="linha so-parado"><button type="button" class="bl bt longe" id="modo" data-icone="modo" aria-haspopup="dialog" hidden><span></span></button><i id="vez" hidden></i><button type="button" id="adiante" class="bl grande" hidden>Próxima fase</button><button type="button" class="bl bt longe" id="pintar" data-acao="pintar" data-icone="pintar" hidden><span>Pintar</span></button><button type="button" class="bl bt longe" id="abrir" data-icone="estante"><span>Peças</span></button></div>
+  <div class="linha so-parado"><button type="button" class="bl bt longe" id="modo" data-icone="modo" aria-haspopup="dialog" hidden><span></span></button><i id="vez" hidden></i><button type="button" id="adiante" class="bl grande" hidden>Próxima fase</button><button type="button" class="bl bt longe" id="pintar" data-acao="pintar" data-icone="pintar" hidden><span>Pintar</span></button><button type="button" class="bl bt longe" id="ver" data-icone="ver" aria-label="Passear pela casa" hidden><span>Passear</span></button><button type="button" class="bl bt longe" id="abrir" data-icone="estante"><span>Peças</span></button></div>
 </div>
 <output id="fps" hidden></output>
 <section id="inicio" aria-label="Tela inicial"><div id="folhainicio"><h1 aria-label="Fim de tarde"><i aria-hidden="true" style="--n:0">F</i><i aria-hidden="true" style="--n:1">i</i><i aria-hidden="true" style="--n:2">m</i> <i aria-hidden="true" style="--n:4">d</i><i aria-hidden="true" style="--n:5">e</i> <i aria-hidden="true" style="--n:7">t</i><i aria-hidden="true" style="--n:8">a</i><i aria-hidden="true" style="--n:9">r</i><i aria-hidden="true" style="--n:10">d</i><i aria-hidden="true" style="--n:11">e</i></h1>
@@ -54,6 +73,7 @@ dialog button[hidden]{display:none}
     <button type="button" class="linha-menu so-volta" data-i="fases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h12l-3 4 3 4H6"/></svg><span>Fases</span><em id="quantasfases"></em><svg class="vai" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <button type="button" class="linha-menu so-volta" data-i="obras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/></svg><span>Minhas construções</span><svg class="vai" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <button type="button" class="linha-menu" data-i="livre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18M3 20h18M5 11V5h5v6M14 11V7.5h5V11M6 20v-5h4v5M14 20l2.5-5 2.5 5"/></svg><span>Construção livre</span><svg class="vai" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+<button type="button" class="linha-menu" data-i="quem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20c0-3.5 3.4-6 7.5-6s7.5 2.5 7.5 6"/></svg><span>Personagem</span><svg class="vai" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="quietos"><button type="button" data-i="como">Como jogar</button><button type="button" data-i="novidades">Novidades</button><button type="button" data-i="som" id="sominicio">Com som</button><button type="button" data-i="mais">Mais</button></div>
   </div>
 </section>
@@ -64,6 +84,7 @@ dialog button[hidden]{display:none}
   <li><img alt="" data-fig="janela"><div><b>Confirme</b><p data-toque="Ou gire, largue e escolha outra em Peças." data-mouse="Clique pra pôr. R gira, Esc larga e E abre as peças."></p></div></li></ol>
   <p id="ajuda"></p><p>Sem peça na mão, toque numa porta, janela ou alçapão pra abrir e fechar. Toque no cachorro pra fazer carinho. Tudo fica salvo sozinho neste aparelho.</p></dialog>
 <dialog id="novidades"><h2>Novidades</h2><ul class="passos" id="novas"></ul></dialog>
+<dialog id="personagem"><h2>Quem é você?</h2><button type="button" data-quem="vovo">O vovô carpinteiro</button><button type="button" data-quem="rapaz">O rapaz</button><button type="button" data-quem="moca">A moça</button><button type="button" data-quem="vovoa">A vovó</button></dialog>
 <dialog id="mais"><h2>Mais</h2>
   <button type="button" class="linha-menu" id="opinarmais"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4z"/></svg><span>Dar minha opinião</span><em>YouTube</em><svg class="vai" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L18 6M10 6h8v8"/></svg></button>
   <a class="linha-menu" href="https://tonx-cloud.github.io/site-jogos/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg><span>Outros jogos do Ton</span><em>site</em><svg class="vai" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L18 6M10 6h8v8"/></svg></a>
@@ -77,13 +98,13 @@ dialog button[hidden]{display:none}
 </dialog>
 <dialog id="fases"><h2>Escolha a fase</h2><div id="cartas"></div><button type="button" id="livre">Construção livre</button><button type="button" id="verobras">Minhas construções</button></dialog>
 <dialog id="cores"><h2>Cores da casa</h2><p>Muda paredes, telhado, porta e móveis desta construção.</p><div id="amostras"></div></dialog>
-<dialog id="venceu"><h2>Ficou igualzinha!</h2><p></p><button type="button" class="ok" id="proxima"></button><button type="button" id="erguida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h11v11H4zM15 11l5.5-3.5v9L15 13"/></svg>Ver a construção</button><div class="quietos"><button type="button" id="filmar">Passear pela casa</button><button type="button" id="ficar">Olhar a casa</button><button type="button" id="juntar">Ganhar moedas</button><button type="button" id="opinar">Dar opinião</button><button type="button" data-i="inicio">Início</button></div></dialog>
+<dialog id="venceu"><h2>Ficou igualzinha!</h2><p></p><button type="button" class="ok" id="proxima"></button><button type="button" id="erguida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h11v11H4zM15 11l5.5-3.5v9L15 13"/></svg>Ver a construção</button><div class="quietos"><button type="button" id="filmar">Passear pela casa</button><button type="button" id="juntar">Ganhar moedas</button><button type="button" id="opinar">Dar opinião</button><button type="button" data-i="inicio">Início</button></div></dialog>
 <dialog id="apagar"><h2>Trocar ou apagar peças</h2><p id="apagardiz"></p><div id="tipos"></div><button type="button" id="apagarsim" class="perigo"></button><button type="button" id="apagarnao" hidden>Voltar</button></dialog>
 <dialog id="caixa"><div class="cabeca"><h2>Fim de tarde</h2><small id="andamento"></small></div>
-  <div class="portas"><button type="button" data-m="fases"><i></i>Escolher fase</button><button type="button" data-m="obras"><i></i>Minhas construções</button></div>
+  <div class="portas"><button type="button" data-m="fases"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h12l-3 4 3 4H6"/></svg>Escolher fase</button><button type="button" data-m="obras"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l9-7.5L21 12M6 11v8.5h12V11"/></svg>Minhas construções</button></div>
   <button type="button" class="linha-menu" data-m="seguinte" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg><span>Próxima fase</span></button>
   <button type="button" class="linha-menu" data-m="erguer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h11v11H4zM15 11l5.5-3.5v9L15 13"/></svg><span>Ver a construção</span></button>
-  <button type="button" class="linha-menu" data-m="video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l9-7.5L21 12M6 11v8.5h12V11"/></svg><span>Passear pela casa</span></button>
+  <button type="button" class="linha-menu" data-m="video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4h10v16M4 20h16M13.5 12h.01"/></svg><span>Passear pela casa</span></button>
   <button type="button" class="linha-menu" data-m="cores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l6 6-8 8H6v-6z"/></svg><span>Cores da casa</span></button>
   <button type="button" class="linha-menu" data-m="apagar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/></svg><span>Trocar ou apagar peças</span></button>
   <button type="button" class="linha-menu" data-m="pronta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4.5 10.5 9 15M5 10.5h9a5 5 0 0 1 0 10h-3"/></svg><span>Voltar à casa pronta</span></button>
@@ -94,54 +115,57 @@ dialog button[hidden]{display:none}
   <div class="jpe"><button type="button" data-i="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l9-7.5L21 12M6 11v8.5h12V11"/></svg>Início</button><button type="button" data-i="como"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.7M12 17h.01M12 3a9 9 0 1 0 .01 0"/></svg>Como jogar</button><button type="button" data-i="novidades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.4 5.6 6 .5-4.6 3.9 1.4 5.9L12 16.3l-5.2 3.1 1.4-5.9-4.6-3.9 6-.5z"/></svg>Novidades</button><button type="button" data-i="mais"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01"/></svg>Mais</button></div>
 </dialog>
 <div id="veu" role="dialog" aria-label="Estante de peças"><div class="estante"><div id="paginas" role="tablist"></div><div id="prateleiras"></div><div id="rodapeca"></div></div></div>
-<script src="comum/three.js"></script>
-<script src="comum/pecas.js"></script>
-<script src="comum/mais-pecas.js"></script>
-<script src="comum/pecas-novas.js"></script>
-<script src="comum/pecas-metade.js"></script>
-<script src="comum/pecas-telhados.js"></script>
-<script src="comum/pecas-cidade.js"></script>
-<script src="comum/pecas-encosta.js"></script>
-<script src="comum/moveis-comercio.js"></script>
-<script src="comum/moveis-loja.js"></script>
-<script src="comum/moveis-apoio.js"></script>
-<script src="comum/moveis-quarto.js"></script>
-<script src="comum/moveis-orientais.js"></script>
-<script src="comum/moveis-lugares.js"></script>
-<script src="comum/pecas-alcapao.js"></script>
-<script src="comum/materiais.js"></script>
-<script src="comum/revestimentos.js"></script>
-<script src="comum/pecas-ripado.js"></script>
-<script src="comum/paletas.js"></script>
-<script src="comum/cenario.js"></script>
-<script src="comum/cenario-vida.js"></script>
-<script src="comum/mundos.js"></script>
-<script src="comum/mapas.js"></script>
-<script src="comum/mapas-cidade.js"></script>
-<script src="comum/mapas-lugares.js"></script>
-<script src="comum/mapas-lugares2.js"></script>
-<script src="comum/mundos-lugares.js"></script>
-<script src="comum/fases.js"></script>
-<script src="comum/som.js"></script>
-<script src="comum/cachorro.js"></script>
-<script src="comum/marceneiro.js"></script>
-<script src="comum/carteira.js"></script>
-<script src="comum/estilo.js"></script>
-<script src="comum/tintas.js"></script>
-<script src="comum/lotes.js"></script>
-<script src="comum/abre.js"></script>
-<script src="comum/motor.js"></script>
-<script src="comum/caminhada.js"></script>
-<script src="comum/obra.js"></script>
-<script src="comum/passeio.js"></script>
-<script src="comum/janelas.js"></script>
-<script src="comum/novidades.js"></script>
-<script src="comum/galeria.js"></script>
-<script src="comum/modo-fase.js"></script>
-<script src="comum/lista-pecas.js"></script>
-<script src="comum/estante.js"></script>
-<script src="comum/cartela.js"></script>
+<script src="comum/three.js?v=50" integrity="sha256-or+fAriLVjcVbuJ/KFONRaxd4asy9etIIenXq2CQpH4="></script>
+<script src="comum/pecas.js?v=50" integrity="sha256-cnZWfmlHCaJa6ZF3ASge08T7M59khZiig8+NVl7ORwk="></script>
+<script src="comum/mais-pecas.js?v=50" integrity="sha256-DETOjQUNhKVd3GREs1Hk8Xg/C1keAJBNImoRQNc9Hu8="></script>
+<script src="comum/pecas-novas.js?v=50" integrity="sha256-EOmHgk/lnJHt7D9Io9YucD8N70jNe6CdtMAwHtAFVUk="></script>
+<script src="comum/pecas-metade.js?v=50" integrity="sha256-2PsrOlFv2D8zbGxprGWr15m5l3zWzSKHNvpLMnnxu64="></script>
+<script src="comum/pecas-telhados.js?v=50" integrity="sha256-F/pzhd0mXOXHgHujvCutyVMGa2iE+l6rpEPnIWomMXI="></script>
+<script src="comum/pecas-cidade.js?v=50" integrity="sha256-cW8zdDpDcOSUwxc7jbq9IzTzTtNT4GGtZMPaB4MeiMg="></script>
+<script src="comum/pecas-encosta.js?v=50" integrity="sha256-YQ0JLjNT2xURByzqoP8y4YseWydDd8voGyuoJUQZEc0="></script>
+<script src="comum/moveis-comercio.js?v=50" integrity="sha256-v/sBaTTMz2uDQw91UgIaL8HMz7r92kv1300zZyIu6W0="></script>
+<script src="comum/moveis-loja.js?v=50" integrity="sha256-hrgeEL76mxq3nOn7Kopg6/19Jn5YY3jiZ49u/HmgEog="></script>
+<script src="comum/moveis-apoio.js?v=50" integrity="sha256-rGWnoXblA+QfD5Oh86WYO/6LSx3Q9uWvLj4HdgK4c0k="></script>
+<script src="comum/moveis-quarto.js?v=50" integrity="sha256-wq+VZz9JDJHW1eDWWHfk0Nxgc+cUTejXrxUgtU1HRKs="></script>
+<script src="comum/moveis-orientais.js?v=50" integrity="sha256-bnPk3fmz9luwBYZBjzBK2swmqyUEze/vU3fu5VoPGDY="></script>
+<script src="comum/moveis-lugares.js?v=50" integrity="sha256-Fp1RcjImFULcSf/V1EVwKd2rH1P61InAW8P198yFYIQ="></script>
+<script src="comum/pecas-alcapao.js?v=50" integrity="sha256-C3QosG4uUdR4o2saB8qa+3E+TvpXvzP3EVnHoI+Rvds="></script>
+<script src="comum/materiais.js?v=50" integrity="sha256-QgemIJAJziZk92uhdZyiATaOrsVNiooI7tKsl5zAW/M="></script>
+<script src="comum/revestimentos.js?v=50" integrity="sha256-VWe1CFjOw6DFdwjeN/anlZD+PJ68FpCiuC45RLACYxU="></script>
+<script src="comum/pecas-ripado.js?v=50" integrity="sha256-tt7MvAKxXTIIQBPXnSyngFzVJmUo8jGqnlG9cEixFpU="></script>
+<script src="comum/paletas.js?v=50" integrity="sha256-vNDVDf0QEIV+WKhRRo9TtfgyeyymLHJc9TEPXzf2jf8="></script>
+<script src="comum/cenario.js?v=50" integrity="sha256-Q8rAGjlzhy71fbyAmSvQWX405U6aoDTA4zCMJSBS+SE="></script>
+<script src="comum/cenario-vida.js?v=50" integrity="sha256-ZnM5psZNT5d5mrHf7nRT/tXbAk8AMeEOqX5zTS5uI+g="></script>
+<script src="comum/mundos.js?v=50" integrity="sha256-4/AKY6W9YpDRiJTOkMchpFZp+bxUb0PleBMQsDXHbvI="></script>
+<script src="comum/mapas.js?v=50" integrity="sha256-mZI4RksHKKx3y4jKAMNjHqDVgPyj2g0mbpd0h6DUs4w="></script>
+<script src="comum/mapas-cidade.js?v=50" integrity="sha256-y1jkaplpzvoo94sGrOXXCY4Obg0DrH7tGD8/hFwXZWA="></script>
+<script src="comum/mapas-lugares.js?v=50" integrity="sha256-skeJlS6aBxxZsuQ6bwngybrPcH7VBZ6upLh9fSVFZTY="></script>
+<script src="comum/mapas-lugares2.js?v=50" integrity="sha256-cj1yJKq1LCFktv9kG/LCcfnuDKuTonaKa0GNbk0eQA8="></script>
+<script src="comum/mundos-lugares.js?v=50" integrity="sha256-Ztv2rTNaJKuWHf1CTUOrn74CjvPjHT+aoXnGA3H9Rnc="></script>
+<script src="comum/fases.js?v=50" integrity="sha256-3pebULVCS/6Pvia/EbTeC9aJjsfrw7X8rPYDTUCh9OU="></script>
+<script src="comum/som.js?v=50" integrity="sha256-hEGRPnwZKLdqsx/3yKbSGYe+EkSkjkkCzA+chTFjq70="></script>
+<script src="comum/cachorro.js?v=50" integrity="sha256-pli+JxyP1vbDvEFniT0TLQRKtOQQA9ybDO+LbNloM+o="></script>
+<script src="comum/marceneiro.js?v=50" integrity="sha256-N2x8mjVVhmfAa3pS/SD59+aY6WjlhyOmkd6kJeKi2MY="></script>
+<script src="comum/carteira.js?v=50" integrity="sha256-F0DfRL4iz2t3SKo6ch0UqAjv4BlQSY7FlytP65lq8jA="></script>
+<script src="comum/estilo.js?v=50" integrity="sha256-oVSyP+cUxllXzt7CJpOHa+Kfd2PFq7dEzv/korF+WjY="></script>
+<script src="comum/tintas.js?v=50" integrity="sha256-OJFiSLoyONkVWocs9yOvF5rO54GUmWfl/0p4+wEuvrQ="></script>
+<script src="comum/lotes.js?v=50" integrity="sha256-eEXm2aJUGVbi884gFE2ljW1Lf3ZNUxvyegzmDS65rk8="></script>
+<script src="comum/abre.js?v=50" integrity="sha256-0DgLJF5zcLjxjg9/hIcK2HNnTQI0wmA7QXIEN84lsKU="></script>
+<script src="comum/motor.js?v=50" integrity="sha256-SjAI11C8s5kXTy7uZuu5ygzzmEV5AVMi0D2H15FctPE="></script>
+<script src="comum/caminhada.js?v=50" integrity="sha256-Ir4Ft9Fnfonj/6wGS4Y0lO8xwPTL3aOXtmIc7TcZROw="></script>
+<script src="comum/obra.js?v=50" integrity="sha256-n8+bgtUzCGZKR3oJ8gOKDLCmPgFA+kNSVmIDbsB9G9o="></script>
+<script src="comum/passeio.js?v=50" integrity="sha256-d+lIfcB+vfActJ9xELipwxNSdDau8iaWz5QmtIrCSGY="></script>
+<script src="comum/janelas.js?v=50" integrity="sha256-COLhksPJsG1RhqWIU/MS6fFH0zoqbWFUSJzQ8DwmNLw="></script>
+<script src="comum/novidades.js?v=50" integrity="sha256-Sv/9vlIvswgSTd+7Y5hzgorXuDwpXWbDDFOGUptzSew="></script>
+<script src="comum/galeria.js?v=50" integrity="sha256-cbFy3ma3sT2UHgTTJy9DnHs+49BFA+Dmksfzu/bXC8c="></script>
+<script src="comum/modo-fase.js?v=50" integrity="sha256-XMSrKf0hunjqZhdUKpq3f1cjpFiLXPiVCNHlwvtHB3o="></script>
+<script src="comum/lista-pecas.js?v=50" integrity="sha256-HwqIK/WQ/liG7TWwWYGsB6VSs8N4QqVzccz5PCqqkfg="></script>
+<script src="comum/estante.js?v=50" integrity="sha256-GnemU48DiW5aUh/b7OPYLovIZN122eimDd/a0K1pizQ="></script>
+<script src="comum/cartela.js?v=50" integrity="sha256-XMQrHWEyzdoKqP2dsAGLV9Q1eBMvKfAR0wY/ydOmXKY="></script>
+<script src="comum/versao.js?v=50" integrity="sha256-REvFPWyI6sBDNuT4fCNIlRiHuNtUUqvhXVBndfozdow="></script>
+<script>if (window.VERSAO !== '50') faltouArquivo();</script>
 <script>
+if (window.faltou) throw new Error('faltou arquivo desta versão');
 const T = THREE;
 const estilo = ESTILO;
 let J;
@@ -152,7 +176,7 @@ const cores = OBRA ? OBRA.cores : '';
 Galeria.preparar(); ModoFase.telas(); Janelas.arrumar();
 const MODO = FASE ? ModoFase.preparar(NF + 1, FASE) : null;
 const base = Pecas.comPaleta(estilo, FASE ? FASE.paleta : cores);
-try { J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: MODO.pecas, pisos: MODO.pisos, tintas: MODO.tintas, terra: MODO.terra, salvar: MODO.salvar } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, pisos: OBRA.pisos, tintas: OBRA.tintas || {}, terra: OBRA.terra, salvar: (ps, pisos, tintas, terra) => Galeria.salvar(OBRA, ps, pisos, tintas, terra) }); } catch (e) { document.body.classList.remove('inicio'); document.querySelector('[data-aviso]').textContent = 'O 3D não abriu neste navegador. Feche outras abas e recarregue a página.'; throw e; }
+J = Motor.criar(FASE ? { ...Pecas.comMapa(base, FASE.mapa), casa: MODO.pecas, pisos: MODO.pisos, tintas: MODO.tintas, terra: MODO.terra, salvar: MODO.salvar } : { ...(LUGAR ? Pecas.comMapa(base, LUGAR) : Cenario.livre(base)), casa: OBRA.pecas, pisos: OBRA.pisos, tintas: OBRA.tintas || {}, terra: OBRA.terra, salvar: (ps, pisos, tintas, terra) => Galeria.salvar(OBRA, ps, pisos, tintas, terra) });
 Motor.ligarInterface(J);
 const GAL = Galeria.ligar({ J, obra: OBRA, fase: FASE ? NF + 1 : 0, jeito: () => MODO && MODO.obra() });
 const musicaDaqui = MAPA ? MAPA.id : 'campo';
@@ -193,13 +217,14 @@ let ligaInicio;
   document.getElementById('amostras').onclick = e => { const b = e.target.closest('button'); if (!b) return; OBRA.cores = b.dataset.id; J.salvar(); if (!/livre/.test(location.search)) location.search = '?livre'; else location.reload(); };
   // ---------- fases ----------
   const FEITAS = 'jogo-construcao:fases', el = id => document.getElementById(id);
-  let feitas = []; try { feitas = JSON.parse(localStorage.getItem(FEITAS)) || []; } catch {}
+  let feitas = Galeria.vencidas();
   const abrirFase = n => { if (n ? n === NF + 1 : Inicio.aberto() && !FASE) { el('fases').close(); return Inicio.entrar(); } location.search = n ? `?fase=${n}` : '?livre'; };
   const aberta = n => n === 1 || feitas.includes(n - 1) || feitas.includes(n);
   // a fase da vez: a que está na tela, se ainda não venceu; senão a primeira aberta que falta; com tudo pronto, a da tela
   function daVez() { if (FASE && !feitas.includes(NF + 1)) return NF + 1; const n = Fases.FASES.findIndex((f, i) => !feitas.includes(i + 1) && aberta(i + 1)) + 1; return n || (FASE ? NF + 1 : Fases.FASES.length); }
-  const guardada = n => { let ps = []; try { ps = JSON.parse(localStorage.getItem('jogo-construcao:fase:' + n)) || []; } catch {} return new Map(ps.map(([t, i, k, l, r, m]) => ({ t, i, k, l, r, m: m || 0 })).map(p => [J.chave(p), p])); };
+  const guardada = n => { let ps = []; try { ps = JSON.parse(localStorage.getItem('jogo-construcao:fase:' + n)) || []; } catch {} if (!Array.isArray(ps)) ps = []; return new Map(ps.filter(Galeria.boa).map(([t, i, k, l, r, m]) => ({ t, i, k, l, r, m: m || 0 })).map(p => [J.chave(p), p])); };
   function mostrarFases() {
+    feitas = Galeria.vencidas(); // outra aba pode ter vencido uma fase
     const vez = daVez(), F = Fases.FASES[vez - 1], aqui = vez === NF + 1, pronta = n => feitas.includes(n), risco = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
     const mapa = aqui ? J.mapa : guardada(vez), c = Fases.comparar(F, mapa, J.chave), andou = aqui && MODO.jeito() ? 'do meu jeito' : pronta(vez) ? 'pronta' : `${c.certas} de ${c.total} peças`;
     el('cartas').innerHTML = `<div class="agora"></div><div><h3>${F.nome}</h3><p>${vez}. ${F.mapa.nome}, ${andou}</p><button type="button" class="ok" data-n="${vez}">${mapa.size ? 'Continuar' : 'Começar'}</button></div>` + Fases.FASES.map((f, i) => { const n = i + 1, livre = aberta(n); return n === vez ? '' : `<button type="button" class="fa" data-n="${n}" ${livre ? '' : 'disabled'}><i style="background-image:${capaDaFase(n)}"></i><span><b>${f.nome}</b><small>${livre ? `${n}. ${f.mapa.nome}${pronta(n) ? ', pronta' : ''}` : `Abre depois da fase ${i}`}</small></span>${risco(pronta(n) ? 'M5 12.5l4.6 4.6L19.5 7' : livre ? 'M9 5l7 7-7 7' : 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3')}</button>`; }).join('');
@@ -207,7 +232,7 @@ let ligaInicio;
     if (!el('fases').open) el('fases').showModal();
   }
   el('cartas').onclick = e => { const b = e.target.closest('button'); if (b) abrirFase(+b.dataset.n); };
-  el('livre').onclick = () => { if (FASE) abrirFase(0); else { el('fases').close(); Inicio.entrar(); } };
+  el('livre').onclick = () => { el('fases').close(); GAL.nova(); };
   $('fases').onclick = () => { caixa.close(); mostrarFases(); };
   $('obras').onclick = el('verobras').onclick = () => GAL.mostrar();
   $('erguer').onclick = el('erguida').onclick = () => GAL.assistir(false, 'obra'); $('video').onclick = el('filmar').onclick = () => GAL.assistir(false);
@@ -222,7 +247,9 @@ let ligaInicio;
   }
   if (!FASE) {
     document.querySelector('.anel').hidden = true;
-    J.ouvir(() => { const n = J.mapa.size; el('placar').textContent = n === 1 ? '1 peça' : `${n} peças`; }); el('verprojeto').onclick = () => GAL.mostrar();
+    J.ouvir(() => GAL.rotulo()); el('verprojeto').onclick = () => GAL.mostrar();
+    // passear pela casa a qualquer hora, sem esperar a obra ficar pronta
+    const podeVer = () => { el('ver').hidden = !J.mapa.size; }; J.ouvir(podeVer); podeVer(); el('ver').onclick = () => { J.cancelar(); GAL.assistir(false); };
   }
   if (FASE) {
     const tela = el('retrato'), todas = FASE.etapas.flatMap(e => e.pecas), dlg = el('projeto'), esperadas = new Map(todas.map(p => [J.chave(p), p]));
@@ -243,6 +270,12 @@ let ligaInicio;
         return `<li><div class="t ${!e.faltam.length ? 'feita' : n === atual ? '' : 'depois'}"><span>${e.nome}</span><span>${!e.faltam.length ? 'pronta' : `${e.total - e.faltam.length} de ${e.total}`}</span></div>${ps ? `<div class="ps">${ps}</div>` : ''}</li>`;
       }).join('');
     }
+    let horaFesta = 0;
+    function festejar() { // pode ter apagado peça nesse meio-tempo; com outra janela ou o vídeo na frente, a festa espera
+      if (!venceu || el('venceu').open || Inicio.aberto()) return;
+      if (document.querySelector('dialog[open]') || Passeio.atual) { horaFesta = setTimeout(festejar, 500); return; }
+      el('venceu').showModal();
+    }
     function conferir() {
       if (J.versao() === versao) return; versao = J.versao();
       estado = Fases.comparar(FASE, J.mapa, J.chave); el('placar').textContent = `Fase ${NF + 1}, ${MODO.jeito() ? 'do meu jeito' : `${estado.certas} de ${estado.total}`}`; anel.style.cssText = `--p:${MODO.jeito() ? 0 : estado.certas / estado.total * 100}%`;
@@ -254,13 +287,14 @@ let ligaInicio;
       el('adiante').hidden = !estado.pronta; $('seguinte').hidden = !estado.pronta && !feitas.includes(NF + 1); // refazendo uma fase vencida, a peça da vez manda e a próxima fase fica no menu
       if (estado.pronta && !venceu && !abriu && feitas.includes(NF + 1)) venceu = true; // voltou só para rever: sem festa de novo
       abriu = true;
-      if (estado.pronta && !venceu) {
+      if (estado.pronta && !venceu && !(MODO.salvou() && Galeria.venceu(NF + 1))) { /* a casa não coube no aparelho: sem gravar, a fase não conta como vencida. O aviso fica na tela; quando gravar, a festa vem */ }
+      else if (estado.pronta && !venceu) {
         venceu = true; J.cancelar(); J.cao.festa(); J.mestre.festa();
-        if (!feitas.includes(NF + 1)) { feitas.push(NF + 1); try { localStorage.setItem(FEITAS, JSON.stringify(feitas)); } catch {} }
+        feitas = Galeria.vencidas();
         const ult = NF === Fases.FASES.length - 1; el('venceu').querySelector('p').innerHTML = `${FASE.lugar ? `<b>${FASE.lugar}</b><br>${FASE.curiosidade || ''}<br><br>` : ''}${ult ? 'Você terminou a viagem inteira. Que obra!' : `A fase ${NF + 2} abriu: ${Fases.FASES[NF + 1].nome}.`}`;
         el('proxima').textContent = ult ? 'Ver as fases' : 'Próxima fase';
         ModoFase.confete();
-        setTimeout(() => { if (venceu && !el('venceu').open && !Inicio.aberto()) el('venceu').showModal(); }, 1700); // pode ter apagado peça nesse meio-tempo
+        clearTimeout(horaFesta); horaFesta = setTimeout(festejar, 1700);
       } else if (!estado.pronta) venceu = false;
       MODO.conferiu(estado);
     }
@@ -273,7 +307,7 @@ let ligaInicio;
     el('etapas').onclick = e => { const b = e.target.closest('button'); if (!b) return; dlg.close(); if (Pecas.ESTRUTURA.includes(b.dataset.t)) J.acabar(+b.dataset.m); else if ((Pecas.VARIANTES || {})[b.dataset.t]) { J.variar(+b.dataset.m); return pegar(b.dataset.t); } J.escolher(b.dataset.t); };
     el('proxima').onclick = () => { if (NF === Fases.FASES.length - 1) { el('venceu').close(); mostrarFases(); } else abrirFase(NF + 2); };
     if (NF === Fases.FASES.length - 1) el('adiante').textContent = $('seguinte').querySelector('span').textContent = 'Ver as fases';
-    el('adiante').onclick = el('proxima').onclick; $('seguinte').onclick = () => { caixa.close(); el('proxima').onclick(); }; el('ficar').onclick = () => el('venceu').close();
+    el('adiante').onclick = el('proxima').onclick; $('seguinte').onclick = () => { caixa.close(); el('proxima').onclick(); };
     MODO.ligar({ J, GAL, abrirProjeto, ultima: NF === Fases.FASES.length - 1, seguir: el('proxima').onclick, refaz: liga => { guia = liga; el('guiar').setAttribute('aria-pressed', guia); el('guiar').textContent = guia ? 'Guia ligada' : 'Mostrar guia'; el('onde').textContent = `${FASE.mapa.nome}. ${MODO.jeito() ? 'Use só como inspiração, a sua casa pode ser diferente.' : 'Construa uma casa igual a esta, em cima do contorno riscado no chão.'}`; versao = -1; abriu = false; conferir(); } });
   }
   // ---------- apagar por tipo ----------
@@ -319,7 +353,7 @@ let ligaInicio;
       if (t - ini > 1000) { fps.textContent = `${Math.round(n * 1000 / (t - ini))} quadros por segundo, pior ${Math.round(pior)} ms`; ini = t; n = pior = 0; }
     };
   };
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}); // só o register não obriga a conferir se saiu versão nova
 })();
 
 // pintar: "Cor" com o móvel na mão, "Pintar" com a tela parada e no pé da aba Mobiliar
@@ -331,7 +365,8 @@ Cartela.ligar(J);
 Estante.acoes.push({ nome: aba => aba === 'Construir' && [...J.mapa.values()].some(p => p.t === 'tetoonda') ? 'Cobrir a casa' : '', faz: () => J.cobrir() });
 Estante.ligar({ J, FASE, MODO });
 ligaInicio();
-Janelas.voltar([{ el: document.getElementById('veu'), classe: 'aberto', fechar: () => Estante.fechar() }, { el: document.body, classe: 'com-cartela', fechar: () => Cartela.fechar() }]);
+Janelas.voltar([{ el: document.getElementById('veu'), classe: 'aberto', fechar: () => Estante.fechar() }, { el: document.body, classe: 'com-cartela', fechar: () => Cartela.fechar() }, { el: document.body, classe: 'em-passeio', fechar: () => { if (Passeio.atual) Passeio.atual.sair(); } }]); // no meio do vídeo ou do passeio, o Voltar do aparelho fecha o vídeo em vez de sair do jogo
+window.pronta = true;
 </script>
 </body>
 </html>

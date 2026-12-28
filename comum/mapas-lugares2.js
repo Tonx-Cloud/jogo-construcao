@@ -12,7 +12,7 @@
           o.bola(0.42, ['#9a78d8', '#a98ae4', '#8a6acc'][j % 3], { x, z, y: 0.3, sy: 0.85, base: '#6f8a68', lados: 9 }); for (let q = 0; q < 5; q++) o.torno([[0.05, 0], [0.065, 0.2], [0, 0.36]], q % 2 ? '#c4a4f4' : '#b08cec', { x: x + Math.cos(q * 1.26 + j) * 0.2, z: z + Math.sin(q * 1.26 + j) * 0.2, y: 0.52, rx: Math.sin(q * 1.26) * 0.25, rz: -Math.cos(q * 1.26) * 0.25, base: '#7c5cc4', lados: 4 }); };
         for (let x = -9.6; x < 18; x += 1.15) for (let z = -9.6; z < 18; z += 0.66) pe(x, z);
         for (let q = 0; q < 10; q++) o.bola(0.42, q % 2 ? '#e0cca8' : '#d0b894', { x: 3 + (q % 2 ? 0.42 : -0.4), z: 12.2 + q * 0.48, y: -0.03, sy: 0.15, lados: 9 });
-        for (const [x, z, c] of [[14, 8, '#fff0d0'], [15, 9.4, '#ffd98a'], [13.8, 10.4, '#c8e0f0']]) o.bloco(0.8, 0.7, 0.8, c, { x, z, y: 0.55, r: 0.08, base: '#c8a888' }).bloco(1, 0.14, 1, '#a07a68', { x, z, y: 0.97, r: 0.05 }).bloco(0.34, 0.08, 0.05, '#5a4450', { x, z: z + 0.41, y: 0.34, r: 0.02 }); // lavanda dá mel
+        for (const [x, z, c] of [[14, 8, '#fff0d0'], [15, 9.4, '#ffd98a'], [13.8, 10.4, '#c8e0f0']]) o.bloco(0.8, 0.7, 0.8, c, { x, z, y: 0.35, r: 0.08, base: '#c8a888' }).bloco(1, 0.14, 1, '#a07a68', { x, z, y: 0.77, r: 0.05 }).bloco(0.34, 0.08, 0.05, '#5a4450', { x, z: z + 0.41, y: 0.14, r: 0.02 }); // lavanda dá mel
       },
       ambiente(cena, est) {
         planicie(cena, 'rgba(172,160,140,1)', 'rgba(226,186,190,0.95)', 86); this.vivo = passaros(cena, 5, 10);
@@ -27,7 +27,7 @@
         o.torno([[0, -17], [1.4, -14], [3.4, -10.6], [5, -8], [8.6, -5], [11.4, -2.6], [RAIO - 0.6, -0.9], [RAIO, -0.3], [RAIO - 0.4, 0]], '#c0a4b4', { x: CX, z: CZ, base: '#6c5c9c', lados: 17, vinco: 0.4 });
         o.cil(RAIO - 0.2, RAIO - 0.5, 0.5, '#8cd08c', { x: CX, z: CZ, y: -0.25, lados: 64, base: '#64b088' });
         for (let j = 0; j < 40; j++) { const w = j * 0.157, r = RAIO - 0.2; o.bola(0.5 + (j % 3) * 0.14, ['#8cd08c', '#a0dc98', '#78c088'][j % 3], { x: CX + Math.cos(w) * r, z: CZ + Math.sin(w) * r, y: -0.35 - (j % 4) * 0.12, base: '#58a088', lados: 9 }); }
-        for (const [x, z, s] of this.lista) copa(o, x, z, s, ['#ffb8d0', '#ffc8dc', '#f8a4c4'], '#c878a8', '#a07c78', '#745468');
+        for (const [x, z, s] of this.lista) C.cerejeira(o, x, z, s);
         for (const [x, z, s] of [[-8, 1, 0.7], [15.6, 3.4, 0.9], [6.6, -8, 0.8]]) C.cristal(o, x, z, s, '#c8f0ff', '#7ca0f0');
         sobra(this, 1.4, (x, z, j, y) => j % 3 ? flor(o, x, z, y, ['#ffffff', '#ffb8d8', '#fff0a0', '#c8b8ff'][j % 4]) : capim(o, x, z, j, y, '#b0e8a8', '#64b088'));
       },
@@ -45,7 +45,7 @@
       cenario(o) {
         degraus(o, this, ['#e4eafa', '#eef2ff'], '#8c8ca8', '#4c4c78', '#ffffff'); paredao(o, 0, 14, '#8c8cac', '#44447a', 0, -0.05);
         em(o, H, () => { for (const [x, z, s] of this.lista) pinheiro(o, x, z, s, true); pinheiro(o, -4.8, -5.6, 1.2, true); pinheiro(o, 2, -8.2, 1, true); pinheiro(o, 10.6, -7, 1.25, true); });
-        for (const [x, z, s] of [[-8.2, 6, 1], [15.6, 6, 1.2], [12.6, 12.6, 0.9], [-3.4, 14.4, 0.8]]) { pedra(o, x, z, s, '#a4a4bc', '#5c5c84'); o.bola(0.5 * s, '#ffffff', { x, z, y: 0.42 * s, sy: 0.4, base: '#d0d8f4', lados: 12 }); }
+        for (const [x, z, s] of [[-8.2, 6, 1], [15.6, 6, 1.2], [12.6, 12.6, 0.9], [-3.4, 14.4, 0.8]].map(([x, z, s]) => [...C.afasta(x, z, s), s])) { pedra(o, x, z, s, '#a4a4bc', '#5c5c84'); o.bola(0.5 * s, '#ffffff', { x, z, y: 0.42 * s, sy: 0.4, base: '#d0d8f4', lados: 12 }); }
         sobra(this, 2.1, (x, z, j, y) => o.bola(0.5 + (j % 3) * 0.2, '#ffffff', { x, z, y: y + 0.02, sy: 0.24, sx: 1.4, base: '#d4dcf6', lados: 10 }));
         // varal de bandeirinhas de oração, em primeiro plano
         for (const [x, z] of [[-7.6, 10.4], [-2.4, 15.4]]) o.cil(0.06, 0.09, 3.2, '#9a6c54', { x, z, y: 1.6, lados: 8 });
@@ -72,7 +72,7 @@
       },
       ambiente(cena, est) {
         const a = C.mar(cena, this, 'rgba(50,176,196,1)', 'rgba(56,140,200,0.92)', 84), p = passaros(cena, 6, 9);
-        const ondas = [0, 1, 2].map(() => { const m = new T.Mesh(new T.PlaneGeometry(26, 0.34).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false })); m.renderOrder = -1; cena.add(m); return m; });
+        const ondas = (window.Cenario ? [] : [0, 1, 2]).map(() => { const m = new T.Mesh(new T.PlaneGeometry(26, 0.34).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false })); m.renderOrder = -1; cena.add(m); return m; });
         this.vivo = t => { a(t); p(t); ondas.forEach((m, j) => { const f = (t * 0.09 + j / 3) % 1; m.position.set(CX + 2, NIVEL + 0.015, 26 - f * 15.4); m.scale.x = 0.7 + f * 0.3; m.material.opacity = Math.sin(f * Math.PI) * 0.55; }); };
         const morros = o => { for (let j = 0; j < 6; j++) o.torno([[0, 5 + (j * 7 % 4)], [3.6, 4.6 + (j * 7 % 4) * 0.9], [5.2, 1.6], [6.4, -0.3], [0, -0.3]], j % 2 ? '#78b874' : '#64a86c', { x: j * 5.5 - 14, z: Math.sin(j * 2) * 2.4, base: '#c8a484', lados: 12, vinco: 0.4 }); };
         return longe(cena, est, [[-14, -26, morros], [15, -20, o => { o.torno([[0, 6.4], [2.6, 6], [3.8, 3], [5, -0.4], [0, -0.4]], '#74b470', { base: '#c4a088', lados: 11, vinco: 0.4 }); palmeira(o, 4, 1, 0.8, 1, true); }], [30, -22, C.barco('#ff7f6a', '#ffffff')], [38, 2, C.barco('#4c9ce0', '#ffe8b8')]]);

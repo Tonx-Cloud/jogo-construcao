@@ -13,6 +13,7 @@
 
   // duas muralhas de pedra, e o rio passando no meio até sumir na garganta
   M.desfiladeiro = {
+    margem: { rocha: 0.3, areia: '#a8a494', pedra: '#a4a2b4', pedras: 22, pedraCor: ['#b8b6c4', '#9c9ab0'], onda: 0.12, seca: 0.5, larga: 0.5 },
     praia: 0.16,
     ombro: 7, fundo: 0, neve: 25, pedraDe: 0.75, bruma: '#bcd8ec', brumaSol: '#ffeccc', neblina: [40, 130, 30], sombra: '#2f5a5c', oceano: true,
     perfil: (x, z, r) => 0.5 + pr(15, 40, r) * 4 + onda(x, z, 2, 4) * pr(15, 30, r) + 5 * pr(8, 34, Math.abs(x)),
@@ -24,6 +25,7 @@
 
   const KARST = [[222, 52, 13, 19], [234, 66, 12, 25], [248, 58, 9, 15], [262, 74, 14, 24], [206, 70, 13, 18], [284, 62, 11, 17], [302, 80, 14, 24], [180, 62, 11, 15], [330, 70, 12, 18], [18, 84, 15, 22], [60, 92, 15, 24], [104, 80, 14, 20], [140, 74, 12, 19]];
   M.lagoaclara = {
+    margem: { areia: '#fff0cc', onda: 0.6, seca: 2, bichos: { siri: '#ff8a5c' } },
     ombro: 5, oceano: true, fundo: -3, pedraDe: 1.3, bruma: '#bfe8ee', brumaSol: '#fff4dc', neblina: [36, 120, 30], sombra: '#3a6a6a', praia: 1.1,
     perfil: () => -3, picos: [...KARST.map(([a, d, r, h]) => ({ a, d, r, h, mesa: true, ilha: true, y0: -3 })), { a: 226, d: 27, r: 9, h: 4.6, liso: true, ilha: true, y0: -3 }, { a: 296, d: 30, r: 8, h: 4.4, liso: true, ilha: true, y0: -3 }, { a: 170, d: 31, r: 8, h: 4.4, liso: true, ilha: true, y0: -3 }, { a: 20, d: 36, r: 9, h: 4.6, liso: true, ilha: true, y0: -3 }],
     cor: { chao: '#ffe6b8', chao2: '#f8d8a4', longe: '#74bc7c', rocha: '#b4b8b4', rocha2: '#8c9ca4', areia: '#ffe9bd' }, toques: ['#fff4d8', '#e8c890'],
@@ -57,6 +59,7 @@
   };
 
   M.termas = {
+    margem: { rocha: 0.2, areia: '#cfc4c8', pedra: '#6f6b88', onda: 0.05, seca: 0.35, larga: 0.1 },
     praia: 0.16,
     ombro: 8, fundo: 0, oceano: true, neve: 5, pedraDe: 0.7, bruma: '#d8b4cc', brumaSol: '#ffd4c0', neblina: [30, 100, 30], sombra: '#2b2748', perfil: (x, z, r) => 0.6 + pr(15, 40, r) * 1.4 + onda(x, z, 7, 4) * pr(15, 30, r),
     picos: [{ a: 236, d: 84, r: 46, h: 38, liso: true, cratera: 0.86 }, { a: 205, d: 98, r: 40, h: 26 }, { a: 270, d: 96, r: 40, h: 28 }, ...fila(6, 300, 92, 40, 27)],
@@ -158,6 +161,7 @@
   };
 
   M.enseada = {
+    margem: { areia: '#ffedc4', onda: 1, seca: 1.4, pedras: 12, pedraCor: ['#dcc8b8', '#c4acb0'], bichos: { siri: '#ec6a4c', aves: [{ dorso: '#a9b8d0', ponta: '#4a5270', bico: '#ffb43c', tam: 1.25 }] } },
     ombro: 5, oceano: true, yMar: -0.25, fundo: -4, praia: 1.6, pedraDe: 1, bruma: '#bfe8f0', brumaSol: '#fff4dc', neblina: [36, 115, 30], sombra: '#7a5a6a',
     perfil: (x, z, r) => 0.2 + pr(-10, -36, z) * (2 + soma(x * 0.07, z * 0.07, 6) * 7) + pr(-9, -30, x) * 3 * soma(x * 0.06, z * 0.06, 9),
     picos: [{ a: 262, d: 74, r: 34, h: 21, liso: true }, { a: 234, d: 90, r: 40, h: 26, liso: true }, { a: 208, d: 82, r: 32, h: 18, liso: true }, { a: 296, d: 82, r: 30, h: 19, liso: true }, { a: 330, d: 72, r: 16, h: 15, ilha: true, y0: -4 }, { a: 20, d: 92, r: 22, h: 18, ilha: true, y0: -4 }, { a: 96, d: 100, r: 26, h: 17, ilha: true, liso: true, y0: -4 }],

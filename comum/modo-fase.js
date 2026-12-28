@@ -39,9 +39,17 @@
     const q = new URLSearchParams(location.search), GUARDA = `${RAIZ}fase:${n}`, MODO = `${ULTIMO}:${n}`, ID = `jeito-${n}`;
     const robo = window.parent !== window || q.has('live') || (navigator.webdriver && !q.has('cartao') && !Inicio.aberto()); // live, filmagem e testes automáticos: abre direto, como sempre abriu
     const json = k => { try { return JSON.parse(pega(k)); } catch { return null; } };
-    const daFase = () => { const c = json(GUARDA), boa = Array.isArray(c) && c.every(Galeria.boa); return { pecas: boa ? conserta(n, c) : [], pisos: boa ? Galeria.pisosBons(json(GUARDA + ':pisos')) : {}, terra: boa ? Galeria.terraBoa(json(GUARDA + ':terra')) : {}, tintas: boa ? Galeria.lerTintas('fase-' + n) : {} }; };
-    const gravaTerra = t => { if (Object.keys(t).length) return grava(GUARDA + ':terra', JSON.stringify(t)); try { localStorage.removeItem(GUARDA + ':terra'); } catch {} return true; };
-    const gravaFase = c => { const casa = grava(GUARDA, JSON.stringify(c.pecas)), chao = gravaTerra(c.terra || {}), cor = Galeria.gravarTintas('fase-' + n, c.tintas || {}), ok = casa && chao && cor; /* a casa primeiro: armazenamento cheio na cor não pode custar a casa */ if (!Object.keys(c.pisos).length) { try { localStorage.removeItem(GUARDA + ':pisos'); } catch {} return ok; } return grava(GUARDA + ':pisos', JSON.stringify(c.pisos)) && ok; };
+    let vista = null; // o texto de fase:N que esta página leu ou gravou por último; se o guardado for outro, alguém gravou por fora
+    let estranhas = []; // o que esta versão do jogo não conhece fica guardado e volta para o save como veio, como nas construções livres
+    const daFase = () => { vista = pega(GUARDA); const c = json(GUARDA), boa = Array.isArray(c); estranhas = boa ? c.filter(p => !Galeria.boa(p)) : []; return { pecas: boa ? conserta(n, c.filter(Galeria.boa)) : [], pisos: boa ? Galeria.pisosBons(json(GUARDA + ':pisos')) : {}, terra: boa ? Galeria.terraBoa(json(GUARDA + ':terra')) : {}, tintas: boa ? Galeria.lerTintas('fase-' + n) : {} }; };
+    // a fase grava pelo mesmo caminho das construções livres: sem espaço, as fotos saem primeiro; se nem assim couber, a pessoa é avisada
+    const guarda = (k, v, tem) => { if (tem) return Galeria.gravar(k, JSON.stringify(v)); try { localStorage.removeItem(k); } catch {} return ''; };
+    const gravaFase = c => {
+      if (pega(GUARDA) !== vista) return Galeria.avisar('outra');
+      const texto = JSON.stringify([...c.pecas, ...estranhas]), casa = Galeria.gravar(GUARDA, texto); if (!casa) vista = texto; // a casa primeiro: armazenamento cheio na cor não pode custar a casa
+      const r = casa || guarda(GUARDA + ':terra', c.terra, Object.keys(c.terra || {}).length) || guarda(GUARDA + ':pisos', c.pisos, Object.keys(c.pisos).length), cor = Galeria.gravarTintas('fase-' + n, c.tintas || {});
+      if (r || cor) Galeria.avisar(r); return !r && cor;
+    };
     const feita = () => { try { return JSON.parse(pega(FEITAS)).includes(n); } catch { return false; } };
     const pedido = robo ? null : q.get('modo'), guardado = robo ? null : pega(MODO), filme = q.has('video');
     if (pedido) { q.delete('modo'); history.replaceState(null, '', '?' + q.toString().replace(/=(?=&|$)/g, '')); }
@@ -49,7 +57,8 @@
     if (pedido === 'projeto' && modo !== DICAS) modo = QUIETO; // a galeria pede a casa da fase, não a que foi feita do seu jeito
     const novaObra = () => { const o = Galeria.nova(ID, `${FASE.nome}, do meu jeito`.slice(0, 40), FASE.mapa.id); o.cores = FASE.paleta || ''; return o; };
     let obra = modo === JEITO ? Galeria.ler(ID) || novaObra() : null, falhou = false;
-    const inicio = obra && !vazia(obra) ? obra : daFase();
+    const inicio = obra && !vazia(obra) ? obra : daFase(); if (vista === null) vista = pega(GUARDA);
+    Galeria.vigiar(() => modo !== JEITO && pega(GUARDA) !== vista);
 
     function salvar(casa, sempre) {
       let ok = true;
@@ -59,7 +68,7 @@
     }
 
     const api = {
-      pecas: inicio.pecas, pisos: inicio.pisos, tintas: inicio.tintas || {}, terra: inicio.terra, salvar: (pecas, pisos, tintas, terra) => salvar({ pecas, pisos, tintas, terra }), jeito: () => modo === JEITO, obra: () => modo === JEITO ? obra : null, fila: () => [], pronta: () => false, pegar() {}, sugerir() {}, conferiu() {}, entrar() {},
+      pecas: inicio.pecas, pisos: inicio.pisos, tintas: inicio.tintas || {}, terra: inicio.terra, salvar: (pecas, pisos, tintas, terra) => salvar({ pecas, pisos, tintas, terra }), salvou: () => !falhou, jeito: () => modo === JEITO, obra: () => modo === JEITO ? obra : null, fila: () => [], pronta: () => false, pegar() {}, sugerir() {}, conferiu() {}, entrar() {},
       ligar({ J, GAL, refaz, abrirProjeto, seguir, ultima }) {
         const el = id => document.getElementById(id), cartao = el('cartao'), ops = [...cartao.querySelectorAll('.op')], tela = () => ({ pecas: [...J.mapa.values()].map(crua), pisos: J.pisos(), tintas: J.tintas ? J.tintas() : {}, terra: J.terras ? J.terras() : {} }), risco = J._.ajudas[J._.ajudas.length - 1];
         const pecaVez = document.createElement('button'), fim = document.createElement('button'); let estado = null, quis = null, entregar = false, etapa = -1, quadro = false;

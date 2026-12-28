@@ -38,6 +38,29 @@
       acabar: m => J.acabar(m), variar: m => J.variar(m),
       escolher(t, m) { if (m !== undefined && estrutura(t) && J.estado().acabamento !== m) J.acabar(m); if (J.estado().escolhida !== t) J.escolher(t); if (m !== undefined && estilos(t).length && jeito(J.estado()) !== m) J.variar(m); },
     };
+    // ---------- sugestões da construção livre: olha o que já está na obra e oferece o que combina ----------
+    const FORA = ['levantarterra', 'abaixarterra'];
+    const contar = l => { const c = new Map(); for (const x of l) c.set(x, (c.get(x) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1]).map(x => x[0]); };
+    lista.sugerir = n => {
+      const ps = [...J.mapa.values()], tem = new Set(ps.map(p => p.t)), out = [];
+      const forte = contar(ps.filter(p => estrutura(p.t)).map(p => p.m || 0))[0] || 0, mat = Carteira.tem(forte) ? forte : 0; // o material que mais aparece na obra
+      const vai = (t, m) => { if (out.length < n && J.PECAS[t] && !FORA.includes(t) && !out.some(p => p.t === t)) out.push({ t, m: m ?? (estrutura(t) ? mat : usadas.find(u => u.t === t)?.m || 0) }); };
+      if (!ps.length) { for (const t of ['fundacao', 'piso', 'pilar']) vai(t); return out; }
+      const recentes = [...new Set([...usadas.map(u => u.t).filter(t => tem.has(t)), ...ps.map(p => p.t).reverse()])];
+      if (n > 1) vai(recentes[0]); // a que acabou de usar, para repetir
+      // o que ainda falta na casa
+      const paredes = ps.filter(p => /^(parede|porta|janela|ripado)/.test(p.t)).length, algum = re => ps.some(p => re.test(p.t)), coberta = ps.some(p => J.cobre(p.t));
+      const falta = !paredes ? ['parede', 'porta', 'janela'] : [!algum(/porta/) && 'porta', paredes > 1 && !algum(/janela/) && 'janela', paredes > 3 && !coberta && 'telhado'].filter(Boolean), par = [];
+      // parecidas: vizinhas na mesma prateleira do que está em uso, trocando de vez em quando
+      for (const t of recentes.slice(0, 4)) {
+        const c = cs.find(q => q.pecas.includes(t)); if (!c) continue;
+        const i = c.pecas.indexOf(t), perto = c.pecas.filter(q => !tem.has(q)).sort((a, b) => Math.abs(c.pecas.indexOf(a) - i) - Math.abs(c.pecas.indexOf(b) - i)).slice(0, 4);
+        if (perto.length) par.push(perto[Math.floor(ps.length / 3) % perto.length]);
+      }
+      for (let j = 0; j < 4; j++) for (const t of [falta[j], par[j]]) if (t) vai(t); // uma que falta, uma parecida
+      for (const t of [...contar(ps.map(p => p.t)), 'fundacao', 'parede', 'porta', 'janela']) vai(t);
+      return out;
+    };
     const usou = (t, m) => { const n = usadas.findIndex(p => p.t === t && p.m === m); if (n === 0) return; if (n > 0) usadas.splice(n, 1); usadas.unshift({ t, m }); };
     for (const p of J.mapa.values()) usou(p.t, p.m || 0);
     J.ouvir(() => { const e = J.estado(); if (e.escolhida) usou(e.escolhida, jeito(e)); });

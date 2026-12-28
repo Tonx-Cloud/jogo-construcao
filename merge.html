@@ -7,9 +7,27 @@
 <meta name="description" content="Junte peças iguais, faça entregas e ganhe moedas para comprar materiais.">
 <meta name="theme-color" content="#2c2a63">
 <link rel="icon" href="icones/192.png">
-<link rel="stylesheet" href="comum/fonte-averia-serif-libre.css">
-<link rel="stylesheet" href="comum/base.css">
-<link rel="stylesheet" href="comum/janelas.css">
+<script>
+// Página que não abre diz a causa certa, com um botão. Faltou arquivo ou veio de outra versão: recarrega uma vez sozinho (sem internet entra a cópia guardada, que é inteira). Erro ao rodar, como navegador sem 3D: nunca recarrega sozinho nem culpa a internet.
+function telaAviso(texto, botao) {
+  if (window.avisou) return; window.avisou = true;
+  const mostra = () => { const d = document.createElement('div'); d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;font:20px/1.4 Georgia,serif;background:#fffaf1;color:#2a2350'; const p = document.createElement('p'); p.style.cssText = 'margin:0;max-width:30em'; p.textContent = texto; d.append(p); if (botao) { const b = document.createElement('button'); b.textContent = 'Tentar de novo'; b.style.cssText = 'min-height:56px;padding:0 28px;border:0;border-radius:20px;font:700 20px Georgia,serif;background:#17695f;color:#fff'; b.onclick = () => location.reload(); d.append(b); } document.body.append(d); };
+  if (document.body) mostra(); else addEventListener('DOMContentLoaded', mostra);
+}
+function faltouArquivo() {
+  if (window.faltou) return; window.faltou = true; let n = 1; try { n = +sessionStorage.getItem('recarga') || 0; sessionStorage.setItem('recarga', n + 1); } catch {}
+  const so = !n && (navigator.onLine || navigator.serviceWorker && navigator.serviceWorker.controller);
+  telaAviso(so ? 'Atualizando o jogo' : 'O jogo não baixou inteiro. Confira a internet. O que você construiu continua guardado.', !so); if (so) setTimeout(() => location.reload(), 600);
+}
+addEventListener('error', e => {
+  if (e.target !== window) { if (/^(SCRIPT|LINK)$/.test(e.target.tagName)) faltouArquivo(); }
+  else if (!window.pronta && !window.faltou && /webgl/i.test(e.message)) telaAviso('O 3D não abriu neste navegador. Feche outras abas e tente de novo. Se continuar, atualize o navegador ou abra o jogo em outro. O que você construiu continua guardado.', true);
+}, true);
+addEventListener('load', () => { if (window.faltou) return; try { sessionStorage.removeItem('recarga'); } catch {} if (!window.pronta) telaAviso('O jogo não abriu por causa de um erro. Tente de novo ou abra em outro navegador. O que você construiu continua guardado.', true); });
+</script>
+<link rel="stylesheet" href="comum/fonte-averia-serif-libre.css?v=50" integrity="sha256-8rM9J883kh5Yv5QaUKhzmcFZH1/HI++Ppe/7r9UoZEo=">
+<link rel="stylesheet" href="comum/base.css?v=50" integrity="sha256-ttGrMDTO+J0LC5kucGicVAnor5oppiCkQsIUBp84qRI=">
+<link rel="stylesheet" href="comum/janelas.css?v=50" integrity="sha256-/n7gEF3Aax19ydKWPjaXfBKwUmrI83dmcnBjo3T1Mdk=">
 <style>
 :root{--noite:#2a2350;--lua:#fff0dc;--lume:#ffc46b}
 body{font-family:"Averia Serif Libre",serif;color:var(--lua);background:linear-gradient(#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%);
@@ -77,17 +95,19 @@ body{font-family:"Averia Serif Libre",serif;color:var(--lua);background:linear-g
   <p>Comprou, é seu pra sempre na construção livre. Madeira, Pedra, Oriental e Ferro já vêm com você.</p>
   <p id="comprou" role="status"></p><p id="semsalvar" hidden>Este navegador não deixa salvar. As moedas somem quando você fechar a página.</p>
   <ul id="materiais"></ul></dialog>
-<script src="comum/three.js"></script>
-<script src="comum/pecas.js"></script>
-<script src="comum/mais-pecas.js"></script>
-<script src="comum/pecas-novas.js"></script>
-<script src="comum/pecas-metade.js"></script>
-<script src="comum/materiais.js"></script>
-<script src="comum/carteira.js"></script>
-<script src="comum/estilo.js"></script>
-<script src="comum/som.js"></script>
-<script src="comum/merge.js"></script>
-<script src="comum/janelas.js"></script>
-<script>Janelas.arrumar(); Merge.ligar();</script>
+<script src="comum/three.js?v=50" integrity="sha256-or+fAriLVjcVbuJ/KFONRaxd4asy9etIIenXq2CQpH4="></script>
+<script src="comum/pecas.js?v=50" integrity="sha256-cnZWfmlHCaJa6ZF3ASge08T7M59khZiig8+NVl7ORwk="></script>
+<script src="comum/mais-pecas.js?v=50" integrity="sha256-DETOjQUNhKVd3GREs1Hk8Xg/C1keAJBNImoRQNc9Hu8="></script>
+<script src="comum/pecas-novas.js?v=50" integrity="sha256-EOmHgk/lnJHt7D9Io9YucD8N70jNe6CdtMAwHtAFVUk="></script>
+<script src="comum/pecas-metade.js?v=50" integrity="sha256-2PsrOlFv2D8zbGxprGWr15m5l3zWzSKHNvpLMnnxu64="></script>
+<script src="comum/materiais.js?v=50" integrity="sha256-QgemIJAJziZk92uhdZyiATaOrsVNiooI7tKsl5zAW/M="></script>
+<script src="comum/carteira.js?v=50" integrity="sha256-F0DfRL4iz2t3SKo6ch0UqAjv4BlQSY7FlytP65lq8jA="></script>
+<script src="comum/estilo.js?v=50" integrity="sha256-oVSyP+cUxllXzt7CJpOHa+Kfd2PFq7dEzv/korF+WjY="></script>
+<script src="comum/som.js?v=50" integrity="sha256-hEGRPnwZKLdqsx/3yKbSGYe+EkSkjkkCzA+chTFjq70="></script>
+<script src="comum/merge.js?v=50" integrity="sha256-4GxO+0n43Rs10M4hdAhqycsr59dpHaKayPRuYNmVymw="></script>
+<script src="comum/janelas.js?v=50" integrity="sha256-COLhksPJsG1RhqWIU/MS6fFH0zoqbWFUSJzQ8DwmNLw="></script>
+<script src="comum/versao.js?v=50" integrity="sha256-REvFPWyI6sBDNuT4fCNIlRiHuNtUUqvhXVBndfozdow="></script>
+<script>if (window.VERSAO !== '50') faltouArquivo();</script>
+<script>if (!window.faltou) { Janelas.arrumar(); Merge.ligar(); window.pronta = true; }</script>
 </body>
 </html>

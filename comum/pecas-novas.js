@@ -366,12 +366,24 @@
       gomo(0.23, 1.35, { y: 0.88 }); for (const [s, y, h] of [[-1, 0.72, 0.5], [1, 0.98, 0.42]]) { o.cil(0.12, 0.12, 0.3, v, { x: s * 0.32, y, rz: G, lados: 12, base: b }).bola(0.135, v, { x: s * 0.47, y, lados: 12, base: b }); gomo(0.13, h, { x: s * 0.47, y: y + h / 2 }); } for (const [x, y] of [[0, 1.8], [-0.47, 1.36], [0.47, 1.54]]) for (let j = 0; j < 5; j++) o.bola(0.06, c.flor, { x: x + Math.cos(j * 1.257) * 0.065, y, z: Math.sin(j * 1.257) * 0.065, sy: 0.7, lados: 6 });
       for (let j = 0; j < 5; j++) o.bola(0.13, j % 2 ? '#d7a477' : '#bd8765', { x: Math.cos(j * 1.3) * 0.36, z: Math.sin(j * 1.3) * 0.36, y: 0.04, sy: 0.6, lados: 8 });
     },
-    cerejeira(o) {
-      o.torno([[0.26, 0], [0.14, 0.25], [0.11, 0.8], [0.13, 1.1], [0, 1.2]], '#7a4a4f', { lados: 10, base: '#54344a' }); for (const [a, l] of [[0.4, 0.75], [2.5, 0.8], [4.5, 0.7]]) tubo(o, [[0, 0.9, 0], [Math.cos(a) * l * 0.45, 1.3, Math.sin(a) * l * 0.45], [Math.cos(a) * l, 1.6, Math.sin(a) * l]], 0.055, '#7a4a4f');
-      for (let j = 0; j < 9; j++) { const a = j * 2.4, d = j ? 0.36 + 0.06 * (j % 4) : 0; o.bola(j ? 0.4 : 0.55, ['#ffc4d4', '#f7a8c0', '#ffd9e2'][j % 3], { x: Math.cos(a) * d * 1.4, z: Math.sin(a) * d * 1.4, y: 1.85 + (j % 3) * 0.18, sy: 0.75, lados: 11, base: '#cf7ba3' }); } for (let j = 0; j < 9; j++) o.por(new T.CircleGeometry(0.05, 5), '#ffc4d4', { x: Math.cos(j * 2.1) * (0.4 + 0.06 * j), z: Math.sin(j * 2.1) * (0.4 + 0.06 * j), y: 0.02, rx: -G });
+    cerejeira(o) { // tronco curto e escuro que abre baixo; copa de cachos em cúpula, com vãos por onde se vê o galho
+      const C1 = '#6b4650', C0 = '#3f2a3a', sorte = (j, k) => { const v = Math.sin(j * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, X = 0.78, Y = 0.82, alto = 1.42;
+      o.torno([[0.24, 0], [0.15, 0.12], [0.125, 0.4], [0.12, 0.62], [0, 0.66]], C1, { lados: 9, base: C0 });
+      for (let j = 0; j < 6; j++) { const a = j * 1.047 + 0.4 + (sorte(j, 1) - 0.5) * 0.4, l = j % 2 ? 0.5 : 0.7, h = j % 2 ? 2 : 1.55, x = Math.cos(a), z = Math.sin(a), k = j % 2 ? 0.1 : -0.1; tubo(o, [[0, 0.5, 0], [x * l * 0.5 - z * k, 0.6 + (h - 0.6) * 0.55, z * l * 0.5 + x * k], [x * l, h, z * l]], 0.045, C1, { base: C0 }, 5); }
+      const tom = [[], [], []]; for (let j = 0; j < 19; j++) { if (j === 5 || j === 12) continue; const u = 1 - (j + 0.4) / 19 * 1.12, q = Math.sqrt(Math.max(0, 1 - u * u)), a = j * 2.39996, f = 0.9 + sorte(j, 7) * 0.18, c = [Math.cos(a) * q * X * f, alto + u * Y * f, Math.sin(a) * q * X * f], r = 0.24 + sorte(j, 8) * 0.08;
+        const g = new T.IcosahedronGeometry(r * 0.86, 0), n = g.attributes.normal, b = g.attributes.position; for (let i = 0; i < b.count; i++) n.setXYZ(i, b.getX(i), b.getY(i), b.getZ(i)); g.normalizeNormals(); o.por(g, '#f9bdd0', { x: c[0], y: c[1], z: c[2], sy: 0.75, base: '#c87fa6' }); Pecas.florada(c, r, 44, j, tom); }
+      tom.forEach((t, k) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(t.flatMap(v => v[0]), 3)); g.setAttribute('normal', new T.Float32BufferAttribute(t.flatMap(v => v[1]), 3)); o.por(g, ['#ffe6ee', '#ffcfdd', '#fffafc'][k], { base: ['#f2b6cc', '#e89fbd', '#fad4e1'][k] }); });
+      for (let j = 0; j < 16; j++) o.por(new T.CircleGeometry(0.035 + sorte(j, 6) * 0.025, 5), ['#ffd0de', '#fff0f5', '#ffb9cf'][j % 3], { x: Math.cos(j * 2.4) * (0.3 + 0.04 * j), z: Math.sin(j * 2.4) * (0.3 + 0.04 * j), y: 0.02 + (j % 3) * 0.002, rx: -G });
     },
   };
 
+  // pétalas em volta de um cacho: folhinhas arredondadas viradas para fora, um pouco tortos, repartidos em três tons. Serve à peça e às cerejeiras do cenário
+  Pecas.florada = (c, r, n, semente, tom, lados = 5, achata = 0.72, tam = 0.19) => {
+    const sorte = k => { const v = Math.sin(semente * 91.7 + k * 47.3) * 43758.5453; return v - Math.floor(v); }, N = new T.Vector3(), S = new T.Vector3(), V = new T.Vector3(), R = new T.Vector3();
+    for (let k = 0; k < n; k++) { const a = k * 2.39996 + semente, u = 1 - (k + 0.5) / n * 1.7, q = Math.sqrt(1 - u * u); R.set(Math.cos(a) * q, u, Math.sin(a) * q); N.copy(R).add(S.set(sorte(k) - 0.5, sorte(k + 60) - 0.3, sorte(k + 120) - 0.5).multiplyScalar(0.75)).normalize(); S.set(-N.z, 0.001, N.x).normalize(); V.copy(N).cross(S);
+      const g = sorte(k + 180) * 6.28, l = r * tam * (1 + sorte(k + 240) * 0.5), e = (x, y) => { const f = (x * Math.cos(g) - y * Math.sin(g)) * l, h = (x * Math.sin(g) + y * Math.cos(g)) * l; return [c[0] + R.x * r + S.x * f + V.x * h, c[1] + R.y * r * achata + S.y * f + V.y * h, c[2] + R.z * r + S.z * f + V.z * h]; }, luz = [R.x * 0.7, R.y * 0.7 + 0.35, R.z * 0.7];
+      const P = Array.from({ length: lados }, (_, i) => { const w = i / lados * 6.2832, f = 1; return e(Math.cos(w) * f, Math.sin(w) * f * (lados > 4 ? 0.88 : 0.72)); }); for (let i = 1; i < lados - 1; i++) for (const q of [0, i, i + 1]) tom[k % tom.length].push([P[q], luz]); }
+  };
   function base(o) { // tambor das cúpulas: quadrado embaixo, redondo em cima
     const e = o.est, c = e.c; o.bloco(2.24, 0.14, 2.24, c.viga, { y: 0.05, r: 0.04, seg: 1 }).torno([[0, 0], [0.98, 0], [0.96, 0.36], [0, 0.36]], c.parede, { y: 0.1, lados: 26, vinco: 0.7, base: c.parede2 }); for (let j = 0; j < 12; j++) { const a = (j + 0.5) / 12 * 2 * Math.PI; caixinha(o, 0.17, 0.2, 0.04, c.vidro, { x: Math.sin(a) * 0.955, z: Math.cos(a) * 0.955, y: 0.28, ry: a, luz: e.acesa }); } for (const x of [-0.98, 0.98]) for (const z of [-0.98, 0.98]) o.bola(0.13, c.metal, { x, z, y: 0.2, lados: 10 });
   }

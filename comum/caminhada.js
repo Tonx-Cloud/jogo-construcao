@@ -4,17 +4,19 @@
 //   pose(t em segundos) -> { o: [x,y,z], a: [x,y,z] para olhar, abre: [[peça, abertura 0 a 1, sentido]], portas: [[peça, opacidade]] }. Quem chama aplica a pose na câmera (fov ~62), passa `abre` para J.abre.caminhada() e a opacidade nas portas.
 //   Com J.abre as portas abrem de verdade antes da lente chegar e fecham depois; `portas` fica só para a que não tem espaço para a folha girar (essa desaparece, como antes). O alçapão só entra no caminho com J.abre.
 const Caminhada = window.Caminhada = (() => { // const de script não vai para window, e o passeio.js pergunta por lá
-  const DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]], OLHO = 1.45, G = Math.PI / 180, S = 2, H = 2.2, F = 0.4, MAXGIRO = 36;
+  const DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]], ESCADAS = ['escada', 'meiaescada', 'meiaescadadir', 'cantoescada'], OLHO = 1.45, G = Math.PI / 180, S = 2, H = 2.2, F = 0.4, MAXGIRO = 36;
   const curto = a => Math.atan2(Math.sin(a), Math.cos(a)), entre = (v, a, b) => Math.max(a, Math.min(b, v)), macio = x => { x = entre(x, 0, 1); return x * x * (3 - 2 * x); };
   const meio = (i, k) => [(i + 0.5) * S, (k + 0.5) * S], nome = n => n.i + ',' + n.k + ',' + n.l;
-  function mundo(J, T) {
+  function mundo(J, T, jogo) { // jogo = o toque do carpinteiro: passa também por dentro dos Arcos, que têm coluna no meio
     const tem = c => J.mapa.get(c), algum = c => tem(c) || tem(c + ',a') || tem(c + ',b'), borda = (i, k, l, r) => algum(J.chave({ t: 'parede', i, k, l, r })), A = J.area || { i0: -2, i1: 5, k0: -2, k1: 5 }, niv = (i, k) => J.nivel ? J.nivel(i, k) : 0, noTerreno = (i, k) => i >= A.i0 && i <= A.i1 && k >= A.k0 && k <= A.k1,
-      plano = (i, k) => noTerreno(i, k) || !window.Cenario || [[0, 0], [-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]].every(([x, z]) => Math.abs(Cenario.altura((i + 0.5) * S + x, (k + 0.5) * S + z)) < 0.25), // fora da cerca o cenário tem morro e água
+      plano = (i, k) => noTerreno(i, k) || !window.Cenario || (jogo && i >= A.i0 - 1 && i <= A.i1 + 1 && k >= A.k0 - 1 && k <= A.k1 + 1) || [[0, 0], [-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]].every(([x, z]) => Math.abs(Cenario.altura((i + 0.5) * S + x, (k + 0.5) * S + z)) < 0.25), // fora da cerca o cenário tem morro e água
       agua = new Set((J.est.agua || []).map(c => c.join())), fixos = new Set((J.est.fixos || []).filter(f => f.length < 3 || f[2]).map(f => Math.floor(f[0] / S) + ',' + Math.floor(f[1] / S)));
-    const chao = (i, k, l) => { const q = tem(`c,${i},${k},${l}`); return q && !/tri$/.test(q.t) ? q : null; }, escada = (i, k, l) => { const q = tem(`m,${i},${k},${l}`); return q && q.t === 'escada' ? q : null; };
+    const chao = (i, k, l) => { const q = tem(`c,${i},${k},${l}`); return q && !/tri$/.test(q.t) ? q : null; };
+    // escada inteira, meia escada (fica em ,a ou ,b) e canto de escada. sobePor(q) = para que lados se anda subindo nela
+    const escadas = (i, k, l) => ['', ',a', ',b'].map(s => tem(`m,${i},${k},${l}${s}`)).filter(q => q && ESCADAS.includes(q.t)), sobePor = q => q.t === 'cantoescada' ? [(q.r + 2) % 4, (q.r + 3) % 4] : [(q.r + 2) % 4];
     const vaos = new Map(), porTipo = new Map(), rc = new T.Raycaster();
     function vao(p) { // 2 = vão aberto, 1 = porta (abre quando se chega perto), 0 = fechado
-      if (!p || p.t === 'portao') return 2; if (p.t === 'parede' || p.t === 'janela' || /^cerca/.test(p.t)) return 0; if (vaos.has(p)) return vaos.get(p); let v = /^porta/.test(p.t) ? 1 : 2;
+      if (!p || p.t === 'portao' || (jogo && p.t === 'arcada')) return 2; if (p.t === 'parede' || p.t === 'janela' || /^cerca/.test(p.t)) return 0; if (vaos.has(p)) return vaos.get(p); let v = /^porta/.test(p.t) ? 1 : 2;
       if (porTipo.has(p.t)) v = porTipo.get(p.t); else if (v === 2) { const n = DIR[p.r], [cx, cz] = [p.obj.position.x, p.obj.position.z]; p.obj.updateMatrixWorld(true); for (const a of [-0.27, 0, 0.27]) for (const y of [0.45, 1, 1.55]) { rc.set(new T.Vector3(cx + n[1] * a - n[0], F + p.l * H + y, cz + n[0] * a - n[1]), new T.Vector3(n[0], 0, n[1])); rc.near = 0; rc.far = 2; if (rc.intersectObjects(p.obj.children.filter(m => m.isMesh), false).length) v = 0; } }
       porTipo.set(p.t, v); vaos.set(p, v); return v;
     }
@@ -35,12 +37,12 @@ const Caminhada = window.Caminhada = (() => { // const de script não vai para w
       if (sobe && pisa(n.i, n.k, n.l + 1)) out.push([{ ...n, l: n.l + 1 }, 5, undefined, null, 1, sobe]); if (desce && pisa(n.i, n.k, n.l - 1)) out.push([{ ...n, l: n.l - 1 }, 5, undefined, null, -1, desce]);
       for (let g = 0; g < 4; g++) { const i = n.i + DIR[g][0], k = n.k + DIR[g][1], L = piso(n), b = borda(n.i, n.k, L, g), v = vao(b); if (!v) continue;
         const molha = agua.has(i + ',' + k) && !tem(`k,${i},${k},-1`) ? 20 : 0;
-        if (n.l < 0) { if (niv(i, k) === L && pisa(i, k, -1)) out.push([{ i, k, l: -1 }, 1 + molha, g]); }
+        if (n.l < 0) { if (niv(i, k) === L && pisa(i, k, -1)) out.push([{ i, k, l: -1 }, 1 + molha, g]); else if (jogo && niv(i, k) === L && fixos.has(i + ',' + k) && i >= A.i0 - 1 && i <= A.i1 + 1 && k >= A.k0 - 1 && k <= A.k1 + 1) out.push([{ i, k, l: -1 }, 25, g]); } // rente a uma árvore, só se não houver outro caminho
         if (pisa(i, k, L)) { const deg = chao(i, k, L)?.t === 'degrau' || chao(n.i, n.k, L)?.t === 'degrau'; out.push([{ i, k, l: L }, n.l < 0 && !deg ? 5 : v === 1 ? 1.3 : 1, g, v === 1 ? b : null]); }
         else if (aperto(i, k, L) && (n.l >= 0 || L === niv(i, k))) out.push([{ i, k, l: L }, n.l < 0 ? 8 : 4, g, v === 1 ? b : null]);
         else if (n.l >= 0 && n.l === niv(i, k) && pisa(i, k, -1)) out.push([{ i, k, l: -1 }, 3 + molha, g, v === 1 ? b : null]);
-        const e = escada(i, k, L); if (e && e.r === (g + 2) % 4) { const t = { i: i + DIR[g][0], k: k + DIR[g][1], l: L + 1 }, b2 = borda(i, k, L + 1, g); if (pisa(t.i, t.k, t.l) && vao(b2)) out.push([t, 3.5, g, vao(b2) === 1 ? b2 : null, 1]); } // pela base, sobe
-        if (n.l > 0) { const d = escada(i, k, n.l - 1); if (d && d.r === g && !tem(`c,${i},${k},${n.l}`)) { const t = { i: i + DIR[g][0], k: k + DIR[g][1], l: n.l - 1 }, b2 = borda(i, k, n.l - 1, g); if (vao(b2) && (pisa(t.i, t.k, t.l) || (t.l === niv(t.i, t.k) && pisa(t.i, t.k, -1)))) out.push([pisa(t.i, t.k, t.l) ? t : { ...t, l: -1 }, 3.5, g, vao(b2) === 1 ? b2 : null, -1]); } } }
+        if (escadas(i, k, L).some(q => sobePor(q).includes(g))) { const t = { i: i + DIR[g][0], k: k + DIR[g][1], l: L + 1 }, b2 = borda(i, k, L + 1, g); if (pisa(t.i, t.k, t.l) && vao(b2)) out.push([t, 3.5, g, vao(b2) === 1 ? b2 : null, 1]); } // pela base, sobe
+        if (n.l > 0) { if (escadas(i, k, n.l - 1).some(q => sobePor(q).includes((g + 2) % 4)) && !tem(`c,${i},${k},${n.l}`)) { const t = { i: i + DIR[g][0], k: k + DIR[g][1], l: n.l - 1 }, b2 = borda(i, k, n.l - 1, g); if (vao(b2) && (pisa(t.i, t.k, t.l) || (t.l === niv(t.i, t.k) && pisa(t.i, t.k, -1)))) out.push([pisa(t.i, t.k, t.l) ? t : { ...t, l: -1 }, 3.5, g, vao(b2) === 1 ? b2 : null, -1]); } } }
       return out;
     }
     function caminhos(origens) { // Dijkstra
@@ -63,7 +65,7 @@ const Caminhada = window.Caminhada = (() => { // const de script não vai para w
     function moveisEm(i, k, l) { // caixas dos móveis da célula, no mundo: a folha da porta não pode passar por dentro
       return ['', ',a', ',b'].map(x => tem(`m,${i},${k},${l}${x}`)).filter(Boolean).map(p => { p.obj.updateMatrixWorld(true); const b = new T.Box3(); for (const m of p.obj.children) if (m.isMesh) b.expandByObject(m); return b; });
     }
-    return { A, alcapao, moveisEm, niv, piso, tem, vao, borda, pisa, altura, vizinhos, caminhos, volta, ve, salas, grama };
+    return { A, escadas, alcapao, moveisEm, niv, piso, tem, vao, borda, pisa, altura, vizinhos, caminhos, volta, ve, salas, grama };
   }
   function planeja(J, T, { minimo = 20, maximo = 45, vista = null, varanda = true } = {}) { // vista(g): nota de 0 a 1 da paisagem para o lado g; liga o close na janela e o final na varanda
     if (vista) { const b = planeja(J, T, { minimo, maximo }); if (b) maximo = Math.min(maximo, b.dur + 6); } // janela e varanda cabem no tempo que a volta por fora cedeu: o passeio não alonga
@@ -184,5 +186,31 @@ const Caminhada = window.Caminhada = (() => { // const de script não vai para w
           return { o: [x, y, z], a: [x + Math.sin(r), y + i, z + Math.cos(r)], abre: pecasQueAbrem.map(([p, es]) => { let u = 0, s = es[0].sentido; for (const e of es) { const v = abertura(e, t); if (v > u) { u = v; s = e.sentido; } } return [p, u, s]; }), portas: veus.map(([p, c]) => { const d = Math.hypot(c.x - x, c.z - z); return [p, Math.abs(c.y + 1.4 - y) > 1.6 ? 1 : macio((d - 1.1) / 0.9)]; }) }; } };
     }
   }
-  return { planeja };
+  // toque no jogo: por onde o carpinteiro vai de `de` (casa {i,k,l}) até o lugar em pé mais perto de `alvo`; sem alvo, sai para o chão de fora
+  function trajeto(J, T, de, alvo, soFora) {
+    const M = mundo(J, T, true), c = M.caminhos([de]); let fim = null, nota = 1e9;
+    for (const q of c.values()) { const { i, k, l } = q.n; if (!M.pisa(i, k, l) || (soFora && l >= 0)) continue; const [x, z] = meio(i, k);
+      const n = alvo ? Math.hypot(x - alvo.x, z - alvo.z) + Math.abs(M.altura(q.n) - alvo.y) * 1.5 + q.d * 0.01 : l < 0 ? q.d : 1e9;
+      if (n < nota) { nota = n; fim = q; } }
+    if (!fim) return null;
+    const passos = M.volta(fim), pontos = [], poe = (x, z, y, mais) => pontos.push({ x, y, z, ...mais });
+    poe(...meio(de.i, de.k), M.altura(de), { no: de });
+    for (let j = 1; j < passos.length; j++) {
+      const p = passos[j], ant = passos[j - 1], [x, z] = meio(ant.n.i, ant.n.k), ya = M.altura(ant.n), yb = M.altura(p.n);
+      if (p.al) { poe(x, z, yb, { no: p.n }); continue; }
+      const [a, b] = DIR[p.g], mx = x + a, mz = z + b; let lado = p.via?.lado || passos[j + 1]?.via?.lado || [0, 0];
+      if (M.borda(ant.n.i, ant.n.k, M.piso(ant.n), p.g)?.t === 'arcada') lado = [b * 0.45, a * 0.45]; // por um dos dois arcos
+      if (p.porta) pontos.at(-1).porta = [p.porta, DIR[p.porta.r][0] * a + DIR[p.porta.r][1] * b > 0 ? 1 : -1];
+      for (const [u, w] of p.via || []) poe(x + u, z + w, ya);
+      if (p.sobe) { // meia escada fica de lado na casa: ele sobe por cima dela, não pelo meio
+        const q = M.escadas(ant.n.i + a, ant.n.k + b, p.sobe > 0 ? ant.n.l : ant.n.l - 1)[0]; let ux = 0, uz = 0;
+        if (q && /^meia/.test(q.t) && q.obj) { q.obj.updateMatrixWorld(true); const cx = new T.Box3().setFromObject(q.obj).getCenter(new T.Vector3()), [ex, ez] = meio(q.i, q.k); if (a) uz = cx.z - ez; else ux = cx.x - ex; }
+        poe(mx + ux, mz + uz, ya); poe(mx + a * 2 + ux, mz + b * 2 + uz, yb); }
+      else { poe(mx + lado[0] - a * 0.35, mz + lado[1] - b * 0.35, ya); poe(mx + lado[0] + a * 0.35, mz + lado[1] + b * 0.35, yb); }
+      if (M.pisa(p.n.i, p.n.k, p.n.l)) poe(...meio(p.n.i, p.n.k), yb, { no: p.n }); else pontos.at(-1).no = p.n;
+      if (p.porta) pontos.at(-1).fecha = p.porta;
+    }
+    return { pontos, fim: fim.n };
+  }
+  return { planeja, trajeto, mundo };
 })();

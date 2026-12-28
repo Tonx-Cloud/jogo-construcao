@@ -61,8 +61,11 @@
 
     // ---------- botões ----------
     const FAZ = {
-      jogar: () => novo ? abrirFase(1) : entrar(), fases: mostrarFases, obras: () => GAL.mostrar(), livre: () => FASE ? abrirFase(0) : entrar(), som, inicio: voltar,
+      jogar: () => novo ? abrirFase(1) : entrar(), fases: mostrarFases, obras: () => GAL.mostrar(), livre: () => GAL.nova(), som, inicio: voltar,
       como() { figuras(el('como')); troca('como'); }, mais: () => troca('mais'),
+      quem() { let atual = 'vovo'; try { atual = localStorage.getItem('jogo-construcao:personagem') || 'vovo'; } catch { /* sem armazenamento, fica o vovô */ }
+        for (const b of el('personagem').querySelectorAll('[data-quem]')) { b.classList.toggle('ok', b.dataset.quem === atual); b.onclick = () => { try { localStorage.setItem('jogo-construcao:personagem', b.dataset.quem); } catch { return el('personagem').close(); } J.salvar(); location.reload(); }; }
+        troca('personagem'); },
       novidades() { el('novas').innerHTML = window.NOVIDADES.map(v => `<li><img alt="" data-fig="${v.t}"><div><b>${v.titulo}</b><p>${v.texto}</p><small>${v.dia}</small></div></li>`).join(''); figuras(el('novidades')); grava(VISTA, nova()); bolinha(); troca('novidades'); },
     };
     const troca = id => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); el(id).showModal(); };
@@ -73,5 +76,5 @@
     addEventListener('resize', () => setTimeout(afasta)); // depois da estante, que também mexe na folga
     api = { entrar, voltar }; bolinha(); if (aberto) mostrar(); else anota();
   }
-  window.Inicio = { ligar, aberto: () => aberto, entrar: s => { if (api) api.entrar(s); }, ultima };
+  window.Inicio = { ligar, aberto: () => aberto, entrar: s => { if (api) api.entrar(s); }, voltar: () => { if (api) api.voltar(); }, ultima };
 })();

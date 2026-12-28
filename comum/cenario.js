@@ -50,11 +50,14 @@ vec4 nevoa(vec3 w) {
 vec3 pe = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz;
 transformed *= step(.55, (teto(pe.xz - vec2(4.)) - pe.y) / (pv.z * length(instanceMatrix[1].xyz)));
 #endif`); };
+  // desenho da beira (só nos mapas com W.margem): textura com a altura do fundo (r), quanto é areia (g) e quanto é pedra (b)
+  const BEIRA = { uBeira: { value: null }, uBeiraP: { value: new T.Vector4(48, 1.2, 2, -0.25) }, uMare: { value: 0 }, uTb: { value: 0 }, uAreia: { value: cor('#fff') }, uPedra: { value: cor('#999') }, uRasoB: { value: cor('#fff') }, uOnda: { value: 1 }, uEspuma: { value: cor('#fff') } };
+  const LE_BEIRA = 'uniform sampler2D uBeira; uniform vec4 uBeiraP; uniform float uMare, uTb, uOnda; uniform vec3 uAreia, uPedra, uRasoB, uEspuma;\nvec4 beira(vec2 w) { vec2 q = (w - vec2(4.)) / uBeiraP.x + .5; vec4 b = texture2D(uBeira, q); vec2 e = abs(q - .5); float d = 1. - smoothstep(.44, .495, max(e.x, e.y)); return vec4(b.r * uBeiraP.z - uBeiraP.y + uBeiraP.w, b.gb, d); }\n';
   function material({ duplo = false, chao = null, nome }) {
     const m = new T.MeshLambertMaterial({ vertexColors: true, side: duplo ? T.DoubleSide : T.FrontSide });
     m.customProgramCacheKey = () => 'cenario-' + nome;
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, U, chao ? { uChao: { value: chao.mapa }, uGrao: { value: chao.grao } } : {});
+      Object.assign(s.uniforms, U, chao ? { uChao: { value: chao.mapa }, uGrao: { value: chao.grao } } : {}, chao && chao.margem ? BEIRA : {});
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${COMUM}\nvarying vec4 vNv; varying vec2 vP; varying vec3 vM;${chao ? '' : '\nattribute vec3 pv;'}`)
         .replace('#include <color_vertex>', T.ShaderChunk.color_vertex.replace('instanceColor.rgb', 'mix(vec3(1.), instanceColor.rgb, pv.y)').replace(/vColor(\.xyz|\.rgb)? \*= instanceColor(\.xyz)?;/, 'vColor.rgb *= mix(vec3(1.), instanceColor.rgb, pv.y);'))
         .replace('#include <begin_vertex>', chao ? `#include <begin_vertex>
@@ -63,7 +66,7 @@ transformed.y = min(transformed.y, max(teto(transformed.xz - vec2(4.)), min(tran
 vec3 pe = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz;
 float vt = sin(uT * 1.25 + pe.x * .31 + pe.z * .23) + .45 * sin(uT * 3.1 + pe.x * .9 + position.x * 2.3 + position.y * 1.7);
 transformed.xz += vec2(.9, .45) * vt * pv.x * uVento;
-transformed *= smoothstep(.3, .85, (teto(pe.xz - vec2(4.)) - pe.y) / (pv.z * length(instanceMatrix[1].xyz))) * smoothstep(1., 2.4, distance(uCam, pe + vec3(0., pv.z * .4, 0.)));
+transformed *= smoothstep(.3, .85, (teto(pe.xz - vec2(4.)) - pe.y) / (pv.z * length(instanceMatrix[1].xyz))) * smoothstep(1., 2.4, distance(uCam, pe + vec3(0., pv.z * .4, 0.)) / clamp(pv.z * length(instanceMatrix[1].xyz) * .42, 1., 1.8));
 float alta = step(1.1, pv.z * length(instanceMatrix[1].xyz)) * uRecuo * smoothstep(12., 18., distance(uCam.xz, vec2(4.)));
 transformed *= mix(1., smoothstep(8., 13., distance(uCam.xz, pe.xz)), alta); // árvore grudada na câmera, no celular em pé
 #endif`)
@@ -73,11 +76,13 @@ vec4 wn = vec4(transformed, 1.);
 wn = instanceMatrix * wn;
 #endif
 wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vNv; varying vec2 vP; varying vec3 vM;${chao ? '\nuniform sampler2D uChao, uGrao; uniform vec3 uLuz; uniform float uFace;' : ''}`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vNv; varying vec2 vP; varying vec3 vM;${chao ? '\nuniform sampler2D uChao, uGrao; uniform vec3 uLuz; uniform float uFace;' : ''}${chao && chao.margem ? '\n' + LE_BEIRA : ''}`)
         .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vNv.rgb, vNv.a);\n#include <opaque_fragment>');
       if (chao) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 { vec2 q = vP - vec2(4.); float r = max(abs(q.x), abs(q.y)); vec4 g = texture2D(uGrao, vP * .19); vec3 tinta = texture2D(uChao, q / ${(2 * L).toFixed(1)} + .5).rgb; tinta = mix(diffuseColor.rgb, tinta, step(.0005, tinta.r + tinta.g + tinta.b)); // textura vazia: fica a cor da malha, nunca preto
-  diffuseColor.rgb = mix(tinta, diffuseColor.rgb, smoothstep(${(L * 0.8).toFixed(1)}, ${(L * 0.97).toFixed(1)}, r));
+${chao.margem ? `  { vec4 be = beira(vP); float alto = vM.y - uBeiraP.w; tinta = mix(tinta, mix(uAreia, uPedra, be.b) * (.95 + .1 * g.r), be.g * be.a);
+    tinta *= mix(vec3(1.), vec3(.72, .74, .8), be.a * max(1. - smoothstep(.05, .13, alto + (g.r - .5) * .05), smoothstep(.3, .75, texture2D(uBeira, (vP - vec2(4.)) / uBeiraP.x + .5).a) * step(alto, .3) * be.g)); }
+` : ''}  diffuseColor.rgb = mix(tinta, diffuseColor.rgb, smoothstep(${(L * 0.8).toFixed(1)}, ${(L * 0.97).toFixed(1)}, r));
   diffuseColor.rgb *= 1. + (g.g - .5) * .26 * (1. - smoothstep(20., 60., r));
   vec3 fn = normalize(cross(dFdx(vM), dFdy(vM))); fn *= sign(fn.y + 1e-4); // serra talhada: cada face pega a luz inteira ou fica na sombra
   float fl = smoothstep(-.12, .42, dot(fn, uLuz)), fk = uFace * smoothstep(48., 72., length(q)) * smoothstep(.1, .4, 1. - fn.y);
@@ -124,14 +129,51 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
     for (let i = 0; i < p.count; i++) { const c = k(i), v = s.get(c) || s.set(c, new T.Vector3()).get(c); v.x += n.getX(i); v.y += n.getY(i); v.z += n.getZ(i); }
     for (let i = 0; i < p.count; i++) { const v = s.get(k(i)); const l = v.length() || 1; n.setXYZ(i, v.x / l, v.y / l, v.z / l); } return m;
   }
+  // cerejeira (Somei-Yoshino em flor): tronco escuro que se abre baixo, galhos tortos e cachos achatados com vãos entre eles
+  function tubo(m, pts, r0, r1, lados, c1, c0, o) {
+    const N = pts.length - 1, aneis = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N, i + 1)], d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), u = new T.Vector3(0.31, 0, 0.95).cross(d).normalize(), v = d.clone().cross(u), r = mix(r0, r1, i / N) * (i === 0 && r0 > 0.2 ? 1.35 : 1); return Array.from({ length: lados + 1 }, (_, j) => { const w = j / lados * TAU, n = u.clone().multiplyScalar(Math.cos(w)).addScaledVector(v, Math.sin(w)); return [[p[0] + n.x * r, p[1] + n.y * r, p[2] + n.z * r], n.toArray()]; }); });
+    const P = [], n = []; for (let i = 0; i < N; i++) for (let j = 0; j < lados; j++) for (const q of [aneis[i][j], aneis[i][j + 1], aneis[i + 1][j], aneis[i][j + 1], aneis[i + 1][j + 1], aneis[i + 1][j]]) { P.push(...q[0]); n.push(...q[1]); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); return m.por(g, c1, c0, o);
+  }
+  const CASCA = '#6b4650', CASCA2 = '#3f2a3a';
+  function petalas(m, tom, peso) { tom.forEach((t, k) => { if (!t.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(t.flatMap(v => v[0]), 3)); g.setAttribute('normal', new T.Float32BufferAttribute(t.flatMap(v => v[1]), 3)); g.normalizeNormals(); m.por(g, ['#ffffff', '#ffe8ef', '#ffffff'][k], ['#efc2d5', '#dda6c2', '#f4d6e2'][k], { peso, tinge: [1, 1, 0.45][k] }); }); }
+  function cacho(m, tom, j, c, r, perto, peso) { // miolo escuro, para dar fundo, e pétalas por cima
+    m.bola(r * (perto ? 0.88 : 1), perto ? '#f6d3e0' : '#ffffff', '#b77fa8', { x: c[0], y: c[1], z: c[2], sy: 0.76, d: 0, calombo: 0.16, peso, tinge: 1 }); if (perto) Pecas.florada(c, r, perto === true ? 42 : 18, j, tom, 5, 0.72, perto === true ? 0.19 : 0.27);
+  }
+  function cerejeira(perto, sem, torto) {
+    const m = new Molde(3.3), w = (x, y) => Math.max(0, y - 1) * 0.035, n = perto === true ? 7 : 5, lados = perto === true ? 7 : perto ? 5 : 3, F = [torto * 0.5, 0.72, torto * 0.2], tom = [[], [], []], cor2 = { peso: w, y: [0.6, 2.4] };
+    tubo(m, [[0, -0.1, 0], [torto * 0.3, 0.35, -torto * 0.1], F], 0.27, 0.2, lados + 1, CASCA, CASCA2, { y: [0, 0.8] });
+    for (let j = 0; j < n; j++) { const a = sem + j * TAU / n + (acaso(j, sem * 7) - 0.5) * 0.5, baixo = j % 2, l = baixo ? 1.3 : 0.8, h = baixo ? 1.75 : 2.6, ca = Math.cos(a), sa = Math.sin(a), k = baixo ? 0.16 : -0.16, em = (f, y, q) => [F[0] * (1 - f) + ca * l * f - sa * q, y, F[2] * (1 - f) + sa * l * f + ca * q];
+      const meio = em(0.5, mix(0.75, h, 0.6), k); tubo(m, perto ? [[F[0], F[1] - 0.12, F[2]], em(0.22, mix(0.75, h, 0.25), k * 0.8), meio, em(1, h, -k * 0.5)] : [F, meio, em(1, h, 0)], 0.14, 0.03, lados, CASCA, CASCA2, cor2); if (perto === true) tubo(m, [meio, em(0.95, h + (baixo ? 0.5 : -0.3), k * 3)], 0.06, 0.02, 4, CASCA, CASCA2, cor2); }
+    const N = perto === true ? 27 : perto ? 14 : 8, vao = perto === true ? [6, 13, 19] : perto ? [6] : []; // cúpula de cachos; os que faltam são os vãos por onde se vê galho e céu
+    for (let j = 0; j < N; j++) { if (vao.includes(j)) continue; const u = 1 - (j + 0.4) / N * 1.16, q = Math.sqrt(Math.max(0, 1 - u * u)), a = j * 2.39996 + sem * 2, f = 0.86 + acaso(j, sem * 11) * 0.26; cacho(m, tom, j + sem * 10, [F[0] * 0.6 + Math.cos(a) * q * 1.32 * f, 1.72 + u * 1.22 * f, F[2] * 0.6 + Math.sin(a) * q * 1.32 * f], (perto === true ? 0.4 : perto ? 0.54 : 0.86) * (0.86 + acaso(j, sem * 13) * 0.3), perto, w); }
+    petalas(m, tom, w); return m.pronto();
+  }
+  function pendente(perto) { // shidare: arcos para fora e cortina de fios de flor caindo quase até o chão
+    const m = new Molde(3.6), w = (x, y, z) => 0.02 + Math.hypot(x, z) * Math.max(0, 2.6 - y) * 0.03, lados = perto === true ? 7 : perto ? 5 : 3, n = perto === true ? 7 : 5, topo = [0.12, 1.7, 0], tom = [[], [], []], leve = () => 0.02;
+    tubo(m, [[0, -0.1, 0], [-0.1, 0.8, 0.05], topo], 0.2, 0.15, lados + 1, CASCA, CASCA2, { y: [0, 1.6] });
+    for (let j = 0; j < n; j++) { const a = j * TAU / n + 0.4, l = 1.1 + (j % 3) * 0.12, ca = Math.cos(a), sa = Math.sin(a), h = 2.65 + (j % 2) * 0.25; tubo(m, [topo, [ca * l * 0.45, h - 0.12, sa * l * 0.45], [ca * l * 0.8, h, sa * l * 0.8], [ca * l, h - 0.35, sa * l]], 0.11, 0.03, lados, CASCA, CASCA2, { y: [0.6, 2.6] }); }
+    const N = perto === true ? 15 : perto ? 8 : 5; for (let j = 0; j < N; j++) { const u = 1 - (j + 0.3) / N * 0.8, q = Math.sqrt(1 - u * u), a = j * 2.39996; cacho(m, tom, j + 40, [Math.cos(a) * q * 1.12, 2.3 + u * 0.75, Math.sin(a) * q * 1.12], (perto === true ? 0.36 : perto ? 0.5 : 0.66) * (0.9 + acaso(j, 27) * 0.2), perto, leve); }
+    const fios = perto === true ? 40 : perto ? 22 : 11, passo = perto === true ? 0.14 : perto ? 0.24 : 0.5; for (let j = 0; j < fios; j++) { // cada fio é uma fileira de flores, mais miúdas na ponta
+      const a = j / fios * TAU + (acaso(j, 31) - 0.5) * 0.12, q = 1.12 + (j % 3) * 0.12 + acaso(j, 32) * 0.08, fim = 0.4 + acaso(j, 33) * 0.95, y0 = 2.62 - (j % 3) * 0.13, ca = Math.cos(a), sa = Math.sin(a), T3 = tom[j % 3];
+      for (let y = y0, i = 0; y > fim; y -= passo, i++) { const f = (y0 - y) / (y0 - fim), l = passo * mix(0.95, 0.6, f), g = passo * mix(0.75, 0.4, f) * (0.8 + acaso(i, j) * 0.5), x = ca * (q + f * 0.12) + (i % 2 ? 0.025 : -0.025) * -sa, z = sa * (q + f * 0.12) + (i % 2 ? 0.025 : -0.025) * ca, b = (acaso(i, j + 9) - 0.5) * 1.1, tx = -sa * Math.cos(b) + ca * Math.sin(b), tz = ca * Math.cos(b) + sa * Math.sin(b);
+        const P = [[x - tx * g, y + 0.02, z - tz * g], [x + ca * 0.02, y + l * 0.75, z + sa * 0.02], [x + tx * g, y - 0.02, z + tz * g], [x + ca * 0.02, y - l * 0.75, z + sa * 0.02]], L = [ca * 0.8, 0.45, sa * 0.8]; for (const k of [0, 1, 2, 0, 2, 3]) T3.push([P[k], L]); } }
+    petalas(m, tom, w); return m.pronto();
+  }
+  const menos = p => nivel === 'baixa' ? (p === true ? 'meia' : false) : p; // no nível baixo, cada árvore usa o desenho da distância seguinte
   const SOMBRA = '#8f7fa8', BRANCO = '#ffffff';
   const MOLDES = {
-    copa(perto) { // árvore redonda
-      const m = new Molde(3.6), w = (x, y) => Math.max(0, y - 1) * 0.035; m.cano(0.13, 0.26, 2, '#8d5f4a', '#5f3f42', { lados: perto ? 8 : 5 });
-      if (!perto) return m.bola(1.25, BRANCO, SOMBRA, { y: 2.45, sy: 0.92, calombo: 0.24, peso: w, tinge: 1 }).pronto();
-      if (perto === 'meia') { for (const [x, y, z, r] of [[0, 2.65, 0, 0.98], [0.62, 2.2, 0.28, 0.72], [-0.6, 2.25, 0.2, 0.7], [0.05, 2.2, -0.66, 0.72]]) m.bola(r, BRANCO, SOMBRA, { x, y, z, sy: 0.9, calombo: 0.14, peso: w, tinge: 1 }); return m.pronto(); }
-      m.bola(1.0, BRANCO, SOMBRA, { y: 2.6, d: 2, peso: w, tinge: 1, y0: 0 });
-      for (let j = 0; j < 6; j++) { const a = j * 1.05 + 0.3; m.bola(0.62 + (j % 2) * 0.12, '#fbf6f0', '#9486ac', { x: Math.cos(a) * 0.78, z: Math.sin(a) * 0.78, y: 2.15 + (j % 3) * 0.28, sy: 0.88, peso: w, tinge: 1 }); }
+    cerejeira(perto) { return cerejeira(menos(perto), 1, 0.35); },
+    cerejeiraB(perto) { return cerejeira(menos(perto), 2.3, -0.6); },
+    shidare(perto) { return pendente(menos(perto)); },
+    petalas() { const m = new Molde(0.01), v = []; for (let j = 0; j < 64; j++) { const a = j * 2.4, r = 0.35 + Math.sqrt(j / 64) * 1.85, x = Math.cos(a) * r + (acaso(j, 61) - 0.5) * 0.3, z = Math.sin(a) * r + (acaso(j, 62) - 0.5) * 0.3, b = acaso(j, 63) * TAU, l = 0.075 + acaso(j, 64) * 0.05; for (const k of [0, 2.1, 4.2]) v.push(x + Math.cos(b - k) * l, 0.012, z + Math.sin(b - k) * l * 0.7); } return m.tris(v, BRANCO, BRANCO, { tinge: 1, cima: true }).pronto(); },
+    copa(perto) { // árvore comum: tronco que se divide e copa em cachos de folha, com vãos (mesmos triângulos da antiga copa de bolas)
+      const m = new Molde(3.6), w = (x, y) => Math.max(0, y - 1) * 0.035, C1 = '#8d5f4a', C0 = '#5f3f42', F = [0.06, perto ? 1.15 : 2, 0.03], cheia = perto === true && nivel !== 'baixa', tom = [[], [], []];
+      tubo(m, cheia ? [[0, -0.1, 0], [-0.05, 0.5, 0.03], F] : [[0, -0.1, 0], F], 0.2, 0.13, perto ? 6 : 4, C1, C0, { y: [0, 1.4] });
+      const n = cheia ? 5 : perto ? 4 : 0; for (let j = 0; j < n; j++) { const a = j * TAU / n + 0.5, l = 0.85 + (j % 2) * 0.15, h = 2.1 + (j % 2) * 0.45, ca = Math.cos(a), sa = Math.sin(a), fim = [ca * l, h, sa * l]; tubo(m, cheia ? [F, [ca * l * 0.42, mix(1.15, h, 0.55), sa * l * 0.42], fim] : [F, fim], 0.1, 0.03, cheia ? 4 : 3, C1, C0, { peso: w, y: [0.6, 2.4] }); }
+      const N = cheia ? 17 : perto ? 9 : 4, tons = ['#fbf6f0', '#e9ddd6', '#fffaf0']; for (let j = 0; j < N; j++) { const u = 1 - (j + 0.4) / N * 1.3, q = Math.sqrt(Math.max(0, 1 - u * u)), a = j * 2.39996 + 0.7, f = 0.9 + acaso(j, 71) * 0.24, r = (cheia ? 0.47 : perto ? 0.6 : 0.92) * (0.88 + acaso(j, 72) * 0.28), c = [Math.cos(a) * q * (perto ? 0.98 : 0.6) * f, 2.42 + u * (perto ? 0.92 : 0.6) * f, Math.sin(a) * q * (perto ? 0.98 : 0.6) * f];
+        m.bola(r * (perto ? 0.92 : 1), tons[perto ? j % 3 : 0], '#a294b8', { x: c[0], y: c[1], z: c[2], sy: 0.8, d: 0, calombo: 0.16, peso: w, tinge: 1 }); if (!cheia) { const q = m.g[m.g.length - 1].attributes.color.array; for (let i = 0; i < q.length; i++) q[i] *= 0.8 + 0.28 * acaso(Math.floor(i / 9), j + 90); } if (perto) Pecas.florada(c, r, cheia ? 38 : 3, j + 70, tom, 5, 0.8, cheia ? 0.175 : 0.22); }
+      tom.forEach((t, k) => { if (!t.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(t.flatMap(v => v[0]), 3)); g.setAttribute('normal', new T.Float32BufferAttribute(t.flatMap(v => v[1]), 3)); g.normalizeNormals(); m.por(g, ['#ffffff', '#ecdccf', '#fffdf4'][k], ['#b4a2bc', '#a294b4', '#c2b0c0'][k], { peso: w, tinge: 1 }); });
       return m.pronto();
     },
     pinheiro(perto, neve) {
@@ -166,7 +208,7 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
       } return m.pronto();
     },
     casinha() { // aldeia ao longe: parede clara, telhado na cor da muda
-      const m = new Molde(3), w = 1.1, d = 1.5, h = 1.3; m.caixa(w * 2, h, d * 2, '#fff4e2', '#e0c4b8').caixa(0.34, 0.9, 0.34, '#d8b4a0', '#b88f88', { x: 0.5, y: 1.9, z: -0.6 });
+      const m = new Molde(3), w = 1.1, d = 1.5, h = 1.3; m.caixa(w * 2, h, d * 2, '#fff4e2', '#e0c4b8').caixa(w * 2.1, 1.3, d * 2.08, '#c4b0b4', '#9c8c9c', { y: -1.28 }).caixa(0.34, 0.9, 0.34, '#d8b4a0', '#b88f88', { x: 0.5, y: 1.9, z: -0.6 });
       const W = w * 1.22, D = d * 1.16, t = h + 1.25, e = h - 0.12; m.tris([-W, e, -D, -W, e, D, 0, t, D, -W, e, -D, 0, t, D, 0, t, -D, W, e, D, W, e, -D, 0, t, -D, W, e, D, 0, t, -D, 0, t, D], BRANCO, '#c8b4c8', { tinge: 1 }); m.tris([-w, h, d, w, h, d, 0, t, d, w, h, -d, -w, h, -d, 0, t, -d], '#fff0dc', '#f0d8c4');
       for (const x of [-0.5, 0.5]) m.caixa(0.36, 0.42, 0.06, '#5f6a94', '#5f6a94', { x, y: 0.5, z: d }); return m.pronto();
     },
@@ -177,7 +219,7 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
     tufo() { const m = new Molde(1); for (let j = 0; j < 9; j++) { const a = j * 0.7, q = 0.3 + (j % 3) * 0.24, x = Math.cos(a) * q, z = Math.sin(a) * q, s = 0.07; m.tris([-Math.sin(a) * s, 0, Math.cos(a) * s, Math.sin(a) * s, 0, -Math.cos(a) * s, x, 0.95 - q * 0.6, z], BRANCO, '#8f88a8', { tinge: 1, cima: true, peso: 0.01 }); } return m.pronto(); },
     cacto() { const m = new Molde(3), b = (x, y, h, r) => m.por(lisa(new T.CapsuleGeometry(r, h - r * 2, 2, 7).toNonIndexed().translate(x, y + h / 2, 0)), BRANCO, SOMBRA, { tinge: 1 }); b(0, -0.2, 2.5, 0.3); b(0.6, 0.9, 1, 0.17); b(-0.58, 0.7, 1.1, 0.17); return m.cano(0.13, 0.13, 0.5, BRANCO, BRANCO, { x: 0, y: 0, lados: 5, tinge: 1 }).bola(0.13, '#ff8f9e', '#ff7f94', { y: 2.45, d: 0 }).pronto(); },
   };
-  const DUPLAS = ['palmeira', 'capim', 'flor', 'junco', 'tufo'];
+  const FLORIDA = /^(cerejeiraB?|shidare)$/, DUPLAS = ['petalas', 'palmeira', 'capim', 'flor', 'junco', 'tufo'];
 
   // ---------- montagem ----------
   let coleta = null; // enquanto o mapa monta o terreno, as árvores de perto vêm para cá em vez de virar malha parada
@@ -205,7 +247,18 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
       let n = 0; for (let j = 0; j < 17; j++) { const a = j * 2.4, d = e * Math.sqrt(j / 17); n += molha(x + ox + Math.cos(a) * d, z + oz + Math.sin(a) * d) ? 0 : 1; } return n / 17;
     };
     const bruta = (x, z) => { const r = Math.hypot(x, z); let h = W.perfil(x, z, r); for (const p of picos) if (!p.ilha) h = Math.max(h, pico(p, x, z)); return vale(x, z, h); }, ilhas = picos.filter(p => p.ilha), comIlha = (x, z, h) => { for (const p of ilhas) h = Math.max(h, pico(p, x, z)); return h; };
+    // beira natural: da linha das células (que é a das regras) a terra desce em curva para dentro da água, sempre abaixo do piso das pontes
+    const Mg = W.margem, rampa = Mg && mar && !W.semRecorte, ate = (x, z, agua) => { // distância até a terra (ou até a água) mais próxima, contada pelas células
+      const X = x + CX, Z = z + CZ, i0 = Math.floor(X / 2), k0 = Math.floor(Z / 2); if (!!mar(i0, k0) === agua) return 0; let d = 16; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (!!mar(i0 + a, k0 + b) === agua) { const u = Math.max((i0 + a) * 2 - X, 0, X - (i0 + a) * 2 - 2), v = Math.max((k0 + b) * 2 - Z, 0, Z - (k0 + b) * 2 - 2); d = Math.min(d, u * u + v * v); } return Math.sqrt(d); };
+    const area = m.area && m.area.i0 !== undefined ? m.area : { i0: -2, i1: 5, k0: -2, k1: 5 }, fora = (x, z) => Math.max(area.i0 * 2 - CX - x, x + CX - area.i1 * 2 - 2, area.k0 * 2 - CZ - z, z + CZ - area.k1 * 2 - 2); // quanto o ponto está para fora da área de construir (negativo = dentro)
+    const desce = (x, z) => { // na área de construir sobra menos de meio metro de areia à vista: mais que isso pareceria terra onde o jogo diz que é água, e o nenúfar ficaria no seco
+      const d = ate(x, z, false); if (!d) return 0; const f = pr(0, 2.5, fora(x, z)), w = 0.06 + pr(0.3, 0.75, ruido(x * 0.4, z * 0.4, 51)) * 0.6 + ruido(x * 1.1, z * 1.1, 52) * 0.1 + f * (Mg.larga ?? 1) * (0.45 + ruido(x * 0.24, z * 0.24, 54) * 1.2), q = d / w;
+      let h = q < 1 ? yMar * (0.4 * (1 - (1 - q) * (1 - q)) + 0.6 * q) : yMar - 0.13 * (d - w) - 0.12 * (d - w) * (d - w); if (Mg.rocha) h += (soma(x * 0.75, z * 0.75, 58) - 0.45) * Mg.rocha * pr(0, 0.6, d) * (1 - pr(1.2, 2.2, d)) * (0.4 + 1.6 * f); return Math.min(h, mix(-0.02, 0.4, f));
+    };
     const altura = (x, z) => {
+      if (!rampa) return natural(x, z); const r = Math.hypot(x, z); if (r <= R0) return molha(x, z) ? desce(x, z) : natural(x, z); const f = pr(R0 + 10, R0 + 3, r), h = natural(x, z); return f ? mix(h, Math.max(h, desce(x, z)), f) : h;
+    };
+    const natural = (x, z) => {
       const r = Math.hypot(x, z), b = W.beira ? W.beira(x, z) : 0; if (r <= R0) return mar && !seco(x, z, r) ? yMar - 1 : b;
       const t = pr(R0, R0 + (W.ombro || 9), r); let h = bruta(x, z);
       if (mar) { const s = seco(x, z, r), k = pr(0.34, 0.62, s); h = mix(yMar - 2.2, Math.max(h, 0.02) * pr(0.5, 1, s) + 0.0, k); return comIlha(x, z, s > 0.6 ? mix(b, h, t) : s < 0.36 ? Math.min(h, yMar - 0.8) : h); }
@@ -241,6 +294,14 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
     for (const t of trilhas) for (const [l, c, op] of [[1.5, t.beira || t.cor, 0.35], [1, t.cor, 0.95], [0.35, t.luz || t.cor, 0.45]]) { pin.globalAlpha = op; pin.strokeStyle = c; pin.lineWidth = t.larg * l * u1; pin.beginPath(); t.ps.forEach((p, j) => pin[j ? 'lineTo' : 'moveTo'](px(p.x), px(p.z))); pin.stroke(); pin.globalAlpha = 1; }
     if (W.toques) for (let j = 0; j < 900; j++) { const a = j * 2.39996, r = 3 + Math.sqrt(j / 900) * 44, x = Math.cos(a) * r, z = Math.sin(a) * r; if (mar && molha(x, z)) continue; pin.globalAlpha = 0.16 + acaso(j) * 0.16; pin.strokeStyle = W.toques[j % W.toques.length]; pin.lineWidth = 0.09 * u1; const X = px(x), Z = px(z), s = (0.25 + acaso(j, 2) * 0.3) * u1; pin.beginPath(); pin.moveTo(X - s, Z - s * 0.5); pin.quadraticCurveTo(X, Z + s * 0.5, X + s, Z - s * 0.5); pin.stroke(); } pin.globalAlpha = 1;
 
+    if (Mg) {
+      const n = nivel === 'baixa' ? 96 : 160, lado = Mg.raio || 48, d = new Uint8Array(n * n * 4), b8 = v => Math.max(0, Math.min(255, Math.round(v * 255)));
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = ((i + 0.5) / n - 0.5) * lado, z = ((j + 0.5) / n - 0.5) * lado, h = altura(x, z), k = (j * n + i) * 4; let g = 1 - pr(0.12, 0.4, h - yMar + (ruido(x * 0.4, z * 0.4, 56) - 0.5) * 0.2);
+        if (rampa) { const f = pr(R0 + 6, R0, Math.hypot(x, z)), larg = (Mg.seca ?? 1) * Math.max(0.05, 3.6 * soma(x * 0.3, z * 0.3, 53) - 0.9 + (ruido(x * 1.7, z * 1.7, 55) - 0.5) * 0.7); if (f) g = mix(g, 1 - pr(larg - 0.3, larg + 0.05, ate(x, z, true)), f); }
+        d[k] = b8((h - yMar + 1.2) / 2); d[k + 1] = b8(g); d[k + 2] = b8(Mg.rocha ? 0.75 * pr(0.47, 0.56, soma(x * 0.8, z * 0.8, 57)) : 0); d[k + 3] = b8(rampa ? 1 - pr(0, 0.15 + 1.5 * pr(0.35, 0.8, ruido(x * 0.45, z * 0.45, 59)), ate(x, z, true)) : 0); } // a: até onde a onda molhou a areia
+      const t = new T.DataTexture(d, n, n); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; BEIRA.uBeira.value = t; BEIRA.uBeiraP.value.set(lado, 1.2, 2, yMar);
+      const a = W.agua || {}, ar = cor(Mg.areia || W.cor.areia || '#f0dcb0'); BEIRA.uAreia.value.copy(ar); BEIRA.uPedra.value.copy(cor(Mg.pedra || W.cor.rocha || '#a0a0a8')); BEIRA.uRasoB.value.copy(cor(a.raso || '#8fd6d8')).lerp(ar, 0.4); BEIRA.uOnda.value = Mg.onda ?? 1; BEIRA.uEspuma.value.copy(cor(a.espuma || '#ffffff')); BEIRA.uMare.value = 0; BEIRA.uTb.value = 0;
+    }
     marca('traços');
     // malha do chão em anéis que vão abrindo; na baixa usa um vértice sim, um não
     const A = alta ? 216 : 144, razao = alta ? 1.045 : 1.06, raios = [R0]; while (raios[raios.length - 1] < LONGE) raios.push(Math.max(raios[raios.length - 1] + 0.7, raios[raios.length - 1] * razao)); if (raios.length % 2 === 0) raios.push(LONGE * 1.03);
@@ -254,41 +315,79 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
       else if (W.piso) W.piso((a, b, c) => { const v = [a, b, c].map(p => plano(p[0] - CX, p[1] - CZ)); ix.push(...v); ixB.push(...v); });
       else { const c = plano(0, 0); for (let j = 0; j < A; j++) ix.push(c, (j + 1) % A, j); for (let j = 0; j < A; j += 2) ixB.push(c, (j + 2) % A, j); }
     }
+    const daRampa = pos.length / 3, normais = [];
+    if (rampa) for (let i = -6; i < 10; i++) for (let k = -6; k < 10; k++) { // células de água encostadas na terra
+      if (!mar(i, k) || ![-1, 0, 1].some(a => [-1, 0, 1].some(b => !mar(i + a, k + b)))) continue; const P = 5, v = []; for (let b = 0; b <= P; b++) for (let a = 0; a <= P; a++) { const x = i * 2 + a * 2 / P - CX, z = k * 2 + b * 2 / P - CZ, d = ate(x, z, false), h = d < 1e-4 ? 0 : altura(x - 1e-5 * (a === P), z - 1e-5 * (b === P)), e = 0.12; pos.push(x + CX, h, z + CZ); cs.push(C.chao.r, C.chao.g, C.chao.b); normais.push(d < 1e-4 ? new T.Vector3(0, 1, 0) : new T.Vector3((altura(x - e, z) - altura(x + e, z)) / e / 2, 1, (altura(x, z - e) - altura(x, z + e)) / e / 2).normalize()); v.push([pos.length / 3 - 1, Math.hypot(x, z) < R0 + 0.25]); }
+      for (let b = 0; b < P; b++) for (let a = 0; a < P; a++) { const q = [b * (P + 1) + a, b * (P + 1) + a + 1, (b + 1) * (P + 1) + a + 1, (b + 1) * (P + 1) + a].map(n => v[n]); if (!q.some(n => n[1])) continue; const [A1, B1, C1, D1] = q.map(n => n[0]); ix.push(A1, D1, C1, A1, C1, B1); ixB.push(A1, D1, C1, A1, C1, B1); }
+    }
     const gc = new T.BufferGeometry(); gc.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); gc.setAttribute('color', new T.Float32BufferAttribute(cs, 3)); gc.setIndex(ix); gc.computeVertexNormals();
-    { const n = gc.attributes.normal; for (let j = 0; j < A; j++) n.setXYZ(j, 0, 1, 0); for (let j = base; j < n.count; j++) n.setXYZ(j, 0, 1, 0); }
+    { const n = gc.attributes.normal; for (let j = 0; j < A; j++) n.setXYZ(j, 0, 1, 0); for (let j = base; j < daRampa; j++) n.setXYZ(j, 0, 1, 0); normais.forEach((v, j) => n.setXYZ(daRampa + j, v.x, v.y, v.z)); }
 
     marca('chao');
     // ---------- plantas ----------
     const M4 = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), E = new T.Vector3(), CIMA = new T.Vector3(0, 1, 0), matCopa = material({ nome: 'copa' }), matFolha = material({ nome: 'folha', duplo: true }), mudas = [];
     const longeDe = (ps, x, z, d) => ps.every(p => (p.x - x) ** 2 + (p.z - z) ** 2 > d * d);
     const sombras = []; let refaz = false, antes = '', olhou = 0; uCamS.value.copy(U.uCam.value);
-    function plantar(tipo, perto2, lista, sombra) { // lista de [x, z, y, tamanho, giro, cor]
+    const rochas = []; // toda pedra plantada, para o siri dar a volta
+    function plantar(tipo, perto2, lista, sombra) { if (tipo === 'pedra') for (const [x, z, , s] of lista) if (Math.hypot(x, z) < 20) rochas.push([x, z, s]); // lista de [x, z, y, tamanho, giro, cor]
       if (!lista.length) return; const [t, neve] = tipo.split('-'), g = MOLDES[t](perto2, !!neve), im = new T.InstancedMesh(g, DUPLAS.includes(t) ? matFolha : matCopa, lista.length);
       lista.forEach(([x, z, y, s, giro, c], j) => { im.setMatrixAt(j, M4.compose(V.set(x + CX, y, z + CZ), Q.setFromAxisAngle(CIMA, giro), Array.isArray(s) ? E.set(...s) : E.setScalar(s))); im.setColorAt(j, tmp.set(c)); });
       im.frustumCulled = false; im.castShadow = !!sombra; if (sombra) { im.customDepthMaterial = matSombra; const alto = g.attributes.pv.array[2]; for (const [x, z, y, s] of lista) sombras.push([x, z, y, alto * (Array.isArray(s) ? s[1] : s)]); im.onBeforeRender = r => { if (refaz) { refaz = false; r.shadowMap.needsUpdate = true; } }; } im.receiveShadow = false; im.userData = { total: lista.length, tipo, perto: !!perto2 }; por(im); mudas.push(im); return im;
     }
+    // altura do chão como ele aparece: longe, a malha é mais grossa que altura(x, z), e o que pousa pela conta fica no ar ou enterrado
+    const LADO = 4, casas = new Map(); for (let j = 0; j < ix.length; j += 3) {
+      const a = ix[j] * 3, b = ix[j + 1] * 3, c = ix[j + 2] * 3, x0 = Math.min(pos[a], pos[b], pos[c]), x1 = Math.max(pos[a], pos[b], pos[c]), z0 = Math.min(pos[a + 2], pos[b + 2], pos[c + 2]), z1 = Math.max(pos[a + 2], pos[b + 2], pos[c + 2]);
+      if (x0 > CX + 112 || x1 < CX - 112 || z0 > CZ + 112 || z1 < CZ - 112) continue;
+      for (let u = Math.floor(x0 / LADO); u <= Math.floor(x1 / LADO); u++) for (let w = Math.floor(z0 / LADO); w <= Math.floor(z1 / LADO); w++) { const k = u * 1000 + w, l = casas.get(k); l ? l.push(j) : casas.set(k, [j]); }
+    }
+    const visto = (x, z) => { const X = x + CX, Z = z + CZ; let y = -1e9;
+      for (const j of casas.get(Math.floor(X / LADO) * 1000 + Math.floor(Z / LADO)) || []) { const a = ix[j] * 3, b = ix[j + 1] * 3, c = ix[j + 2] * 3, d = (pos[b + 2] - pos[c + 2]) * (pos[a] - pos[c]) + (pos[c] - pos[b]) * (pos[a + 2] - pos[c + 2]); if (Math.abs(d) < 1e-9) continue; const u = ((pos[b + 2] - pos[c + 2]) * (X - pos[c]) + (pos[c] - pos[b]) * (Z - pos[c + 2])) / d, w = ((pos[c + 2] - pos[a + 2]) * (X - pos[c]) + (pos[a] - pos[c]) * (Z - pos[c + 2])) / d; if (u > -1e-4 && w > -1e-4 && u + w < 1.0001) y = Math.max(y, u * pos[a + 1] + w * pos[b + 1] + (1 - u - w) * pos[c + 1]); }
+      return y > -1e8 ? y : altura(x, z); };
+    const pousa = (x, z, r) => { let y = visto(x, z); for (let k = 0; k < 6; k++) y = Math.min(y, visto(x + Math.cos(k * 1.047) * r, z + Math.sin(k * 1.047) * r)); return y; };
+    // casa em ladeira forte ficaria meio enterrada: procura perto um lugar mais plano; sem lugar, não aparece
+    const aprumo = (x, z, s) => { let a = -1e9, b = 1e9; for (let k = 0; k < 8; k++) { const y = visto(x + Math.cos(k * 0.785) * 1.5 * s, z + Math.sin(k * 0.785) * 1.5 * s); a = Math.max(a, y); b = Math.min(b, y); } return a - b; };
+    const vila = W.vila && W.vila.map(([x, z, g, s, c], n) => { for (let j = 0; j < 160; j++) { const r = 1.1 * Math.sqrt(j), u = x + Math.cos(j * 2.4) * r, w = z + Math.sin(j * 2.4) * r; if (aprumo(u, w, s) < 1.65 * s && (!j || (altura(u, w) > yMar + 0.3 && Math.hypot(u, w) > 17 && !W.vila.some((v, q) => q !== n && Math.hypot(v[0] - u, v[1] - w) < 3.6) && !(W.lagos || []).some(l => Math.hypot(l.x - u, l.z - w) < l.r * 1.2 + 2)))) return [u, w, g, s, c]; } return null; }).filter(Boolean);
     // árvores que o próprio mapa colocou no terreno
     const juntas = {}; for (const [tipo, x, z, s, cores, y = 0] of perto) (juntas[tipo] = juntas[tipo] || []).push([x - CX, z - CZ, y, s, x * 1.7 + z, (cores && cores[Math.floor(acaso(x * 9, z * 7) * cores.length)]) || '#6fae7a']);
-    for (const t in juntas) { for (const [x, z, , s] of juntas[t]) mancha(x, z, (t === 'moita' ? 0.9 : 1.7) * s, W.sombra || '#3a4a6a', 0.3); plantar(t, true, juntas[t], true); }
+    for (const t in juntas) { for (const [x, z, , s] of juntas[t]) mancha(x, z, (t === 'moita' ? 0.9 : 1.7) * s, W.sombra || '#3a4a6a', 0.3); if (FLORIDA.test(t)) { for (const [x, z, , s] of juntas[t]) mancha(x, z, 2 * s, '#ffc4d8', 0.62); plantar('petalas', false, juntas[t].map(([x, z, , s, g, c]) => [x, z, Math.max(...[0, 1, 2, 3, 4, 5].map(k => altura(x + Math.cos(k) * 1.4 * s, z + Math.sin(k) * 1.4 * s))) + 0.02, s, g, c]), false); } plantar(t, true, juntas[t], true); }
     for (const p of W.plantas || []) {
       const n = Math.round(p.n * (p.fixo ? 1 : q === 0.42 ? 1 : q)), l = [], [r0, r1] = p.r; for (let j = 0; l.length < n && j < n * 14; j++) {
         const a = j * 2.39996 + (p.semente || 0), f = (j * 0.7548776662 + 0.13) % 1, r = p.reto ? r0 + (r1 - r0) * f : Math.sqrt(r0 * r0 + (r1 * r1 - r0 * r0) * Math.pow(f, p.junto || 1.5)), x = Math.cos(a) * r + (acaso(j, 3) - 0.5) * 2, z = Math.sin(a) * r + (acaso(j, 4) - 0.5) * 2;
-        if (Math.abs(x) < cerca[0] && Math.abs(z) < cerca[1]) continue; if (W.livre && W.livre(x, z)) continue; if (r < R0 && [...(m.lista || []), m.morador].some(c => c && Math.hypot(c[0] - CX - x, c[1] - CZ - z) < 0.8)) continue;
+        if (Math.abs(x) < cerca[0] && Math.abs(z) < cerca[1]) continue; if (W.livre && W.livre(x, z)) continue; if (p.t === 'pedra' && Math.max(Math.abs(x), Math.abs(z)) < 10.2) continue; if (r < R0 && [...(m.lista || []), m.morador].some(c => c && Math.hypot(c[0] - CX - x, c[1] - CZ - z) < 0.8)) continue;
         if (mar && (r < R0 + 1 ? molha(x + 0.4, z + 0.4) || molha(x - 0.4, z - 0.4) || molha(x + 0.4, z - 0.4) || molha(x - 0.4, z + 0.4) : rapida(x, z) < yMar + 0.35)) continue;
         if (p.mata && soma(x * 0.055, z * 0.055, p.mancha || 31) < p.mata) continue; const h = rapida(x, z), li = naGrade(x, z) ? inclina(x, z) : Math.hypot(altura(x + 0.8, z) - h, altura(x, z + 0.8) - h) / 0.8; if (h < yMar + 0.3 && (mar || W.oceano)) continue; if (li > (p.ladeira || 0.75)) continue; if (p.alto !== undefined && h > p.alto) continue; if (p.baixo !== undefined && h < p.baixo) continue;
         if (!trilhas.every(t => longeDe(t.ps, x, z, t.larg * 0.6 + (p.folga ?? 0.8)))) continue; if (!rios.every(t => longeDe(t.ps, x, z, t.larg * 0.6 + 0.7 + (p.folga ?? 0.8)))) continue;
-        if ((W.lagos || []).some(g => Math.hypot(x - g.x, z - g.z) < g.r * 1.2 + 0.5) || (W.vila || []).some(v => Math.hypot(x - v[0], z - v[1]) < 3.4)) continue; if (p.onde && !p.onde(x, z, h, r)) continue;
-        const s = mix(p.s[0], p.s[1], acaso(j, 5)); l.push([x, z, h - 0.05 * s, s, acaso(j, 6) * TAU, p.cor[Math.floor(acaso(j, 7) * p.cor.length)]]);
-      } const d = a => Math.hypot(a[0], a[1]), corte = p.t === 'copa' ? 40 : 0; // a árvore redonda de perto tem mais gomos que a de longe
-      for (const [q2, ls] of corte ? [['meia', l.filter(a => d(a) < corte)], [false, l.filter(a => d(a) >= corte)]] : [[false, l]]) { const im = plantar(p.t, q2, ls, false); if (im) { im.userData.some = p.some; im.userData.perto = false; if (p.chao) im.userData.pe = ls.map(a => [a[0], a[1], p.chao * a[3]]); } }
+        if ((W.lagos || []).some(g => Math.hypot(x - g.x, z - g.z) < g.r * 1.2 + 0.5) || (vila || []).some(v => Math.hypot(x - v[0], z - v[1]) < 3.4)) continue; if (p.onde && !p.onde(x, z, h, r)) continue;
+        const s = mix(p.s[0], p.s[1], acaso(j, 5)), y = /^(pedra|moita|flor|capim|tufo|junco)$/.test(p.t) ? visto(x, z) : pousa(x, z, 0.16 * s); if ((mar || W.oceano) && y < yMar + 0.12) continue; { const c = visto(x, z); if (c - pousa(x, z, 0.4 * s) > 0.42 * s || c - y > 0.2 * s) continue; } /* paredão ou beirada: a planta sumiria no morro ou ficaria sem pé */ l.push([x, z, y - 0.05 * s, s, acaso(j, 6) * TAU, p.cor[Math.floor(acaso(j, 7) * p.cor.length)]]);
+      } const d = a => Math.hypot(a[0], a[1]), rente = p.t === 'copa' ? 20 : 0, corte = p.t === 'copa' ? 36 : FLORIDA.test(p.t) ? 28 : 0; // a árvore redonda de perto tem mais gomos que a de longe
+      for (const [q2, ls] of corte ? [[true, l.filter(a => d(a) < rente)], ['meia', l.filter(a => d(a) >= rente && d(a) < corte)], [false, l.filter(a => d(a) >= corte)]] : [[false, l]]) { const im = plantar(p.t, q2, ls, false); if (im) { im.userData.some = p.some; im.userData.perto = false; if (p.chao) im.userData.pe = ls.map(a => [a[0], a[1], p.chao * a[3]]); } }
     }
-    if (W.vila) { plantar('casinha', false, W.vila.map(([x, z, giro, s, c]) => [x, z, altura(x, z) - 0.1, s, giro, c]), false).userData.fixo = true; for (const v of W.vila) mancha(v[0], v[1], 3.4 * v[3], W.sombra || '#3a4a6a', 0.3); }
+    if (vila && vila.length) { plantar('casinha', false, vila.map(([x, z, giro, s, c]) => [x, z, Math.max(pousa(x, z, 1.1 * s), 2 * visto(x, z) - pousa(x, z, 1.1 * s) - 1.2 * s, visto(x, z) - 0.35 * s) - 0.05, s, giro, c]), false).userData.fixo = true; for (const v of vila) mancha(v[0], v[1], 3.4 * v[3], W.sombra || '#3a4a6a', 0.3); }
+    const pousos = []; // pedras altas o bastante para um pássaro
+    let toca = null; if (Mg && Mg.bichos && Mg.bichos.siri && nivel !== 'baixa') { // o lugar do siri é escolhido antes, e as pedras da margem deixam o caminho dele livre
+        // trecho de areia quase plano na linha da água, de frente para quem joga
+        const livre = (x, z) => !rochas.some(p => Math.hypot(p[0] - x, p[1] - z) < 0.55 * p[2] + 0.3);
+        let nota = 1e9; for (let j = 0; j < 3600; j++) { const a = j * 2.39996, r = 8 + (j * 0.7548776662 % 1) * 12, x = Math.cos(a) * r, z = Math.sin(a) * r; if (fora(x, z) < 0.7 || (m.lista || []).some(p => Math.hypot(p[0] - CX - x, p[1] - CZ - z) < 2.6 * (p[2] || 1))) continue; const h = altura(x, z) - yMar; if (h < 0.06 || h > 0.13) continue; const gx = altura(x + 0.4, z) - altura(x - 0.4, z), gz = altura(x, z + 0.4) - altura(x, z - 0.4), g = Math.hypot(gx, gz); if (g < 0.04 || g > 0.4) continue; const ux = gx / g, uz = gz / g, vai = l => { let d = 0; while (d < 1.1 && [-0.1, 0.2, 0.5].every(q => livre(x + ux * q - uz * l * (d + 0.2), z + uz * q + ux * l * (d + 0.2)))) d += 0.2; return d; }, e = vai(-1), f = vai(1); if (!livre(x, z) || e + f < 0.4) continue; const n = Math.abs(h - 0.09) * 6 + g + Math.min(Math.hypot(x - 9, z - 10), Math.hypot(x + 9, z - 7)) * 0.09 - Math.min(1.4, e + f) * 0.35; if (n < nota) { nota = n; toca = [x, z, ux, uz, e, f]; } }
+    }
+    const naToca = (x, z, s) => { if (!toca) return false; const [x0, z0, ux, uz, e, f] = toca, a = (x - x0) * ux + (z - z0) * uz, b = -(x - x0) * uz + (z - z0) * ux; return a > -0.4 - 0.6 * s && a < 0.8 + 0.6 * s && b > -e - 0.45 - 0.6 * s && b < f + 0.45 + 0.6 * s; };
+    if (Mg && !rampa && W.oceano && Mg.pedras) { // praia aberta, sem células de água: algumas pedras na linha da onda
+      const l = [], cores = Mg.pedraCor; for (let j = 0; l.length < Mg.pedras && j < 3000; j++) { const a = j * 2.39996, r = 14.5 + (j * 0.7548776662 % 1) * 9, x = Math.cos(a) * r, z = Math.sin(a) * r, h = altura(x, z) - yMar, s = mix(0.4, 1.05, acaso(j, 85)); if (Math.abs(h + 0.05) > 0.16 || naToca(x, z, s) || l.some(p => Math.hypot(p[0] - x, p[1] - z) < 1.1) || soma(x * 0.12, z * 0.12, 66) < 0.5) continue; const y = yMar + h - 0.1 * s; l.push([x, z, y, s, acaso(j, 86) * TAU, cores[j % cores.length]]); if (s > 0.7) pousos.push([x, y + 0.56 * s, z]); }
+      const im = plantar('pedra', false, l, false); if (im) im.userData.fixo = true; }
+    if (rampa) for (const [t, qtd] of [['pedra', Mg.pedras], ['junco', Mg.juncos]]) { if (!qtd) continue; const l = [], cores = t === 'junco' ? Mg.juncoCor || ['#9cb860', '#7fa054'] : Mg.pedraCor || [Mg.pedra || W.cor.rocha];
+      for (let j = 0; l.length < qtd && j < qtd * 60; j++) { const a = j * 2.39996, r = Math.sqrt((j * 0.7548776662 + 0.31) % 1) * (R0 + 5), x = Math.cos(a) * r, z = Math.sin(a) * r, f = fora(x, z), longe = f > 0.9; if ((f > -0.5 && !longe) || (t === 'junco' && !longe)) continue; const d = ate(x, z, false); if (!d || d > (longe ? 2.1 : 0.6) || l.some(p => Math.hypot(p[0] - x, p[1] - z) < (longe ? 0.75 : 0.9))) continue;
+        const h = altura(x, z), s = longe ? mix(0.35, 1.15, acaso(j, 85) ** 1.5) : mix(0.16, 0.3, acaso(j, 85)), y = longe ? h - 0.1 * s : Math.min(h - 0.05, -0.04 - 0.75 * s); if (naToca(x, z, s)) continue; l.push([x, z, y, t === 'junco' ? 0.7 + s * 0.5 : s, acaso(j, 86) * TAU, cores[j % cores.length]]); if (t === 'pedra' && s > 0.7) pousos.push([x, y + 0.56 * s, z]); }
+      const im = plantar(t, false, l, false); if (im) im.userData.fixo = true; }
     const mapa = pintura(pin, false); mapa.anisotropy = 4;
-    const chao = new T.Mesh(gc, material({ nome: 'chao', chao: { mapa, grao: grao() } })); chao.receiveShadow = true; chao.frustumCulled = false; chao.name = 'chao'; chao.renderOrder = 10; por(chao); // pinta depois da casa, das plantas e da água: o que está coberto nem é calculado
+    const chao = new T.Mesh(gc, material({ nome: Mg ? 'chao-beira' : 'chao', chao: { mapa, grao: grao(), margem: !!Mg } })); chao.receiveShadow = true; chao.frustumCulled = false; chao.name = 'chao'; chao.renderOrder = 10; por(chao); // pinta depois da casa, das plantas e da água: o que está coberto nem é calculado
 
     marca('plantas');
     // ---------- marcos: moinho, farol, igreja, balão... tudo numa malha só ----------
-    const molde = new Molde(1); if (W.marcos) { W.marcos(molde, { altura, polar, cor, T }); const g = molde.pronto(); g.translate(CX, 0, CZ); const o = new T.Mesh(g, matCopa); o.frustumCulled = false; por(o); }
+    const molde = new Molde(1); if (W.marcos) { W.marcos(molde, { altura, polar, cor, T });
+      for (const { attributes: { position: a } } of molde.g) { // peça que toca o chão num lado e fica no ar do outro: a base desce até o terreno
+        let y0 = 1e9, toca = 1e9; for (let i = 0; i < a.count; i++) y0 = Math.min(y0, a.getY(i)); const pe = []; for (let i = 0; i < a.count; i++) if (a.getY(i) < y0 + 0.12) { const y = visto(a.getX(i), a.getZ(i)); pe.push([i, y]); toca = Math.min(toca, y0 - y); }
+        if (toca < 0.1) for (const [i, y] of pe) a.setY(i, Math.min(a.getY(i), y - 0.12));
+      }
+      const g = molde.pronto(); g.translate(CX, 0, CZ); const o = new T.Mesh(g, matCopa); o.frustumCulled = false; por(o); }
 
     // ---------- água ----------
     const gsA = []; const aguaCor = W.agua || { raso: '#8fd6d8', fundo: '#3f8fc0' }, raso = cor(aguaCor.raso), fundoA = cor(aguaCor.fundo);
@@ -302,17 +401,21 @@ wn = modelMatrix * wn; vNv = nevoa(wn.xyz); vP = wn.xz; vM = wn.xyz;`);
     for (const g of W.lagos || []) { const p = [g.x + CX, g.y, g.z + CZ], c = [...fundoA.toArray()], i = []; for (let j = 0; j < 28; j++) { const a = j / 28 * TAU; p.push(g.x + CX + Math.cos(a) * g.r * 1.35, g.y, g.z + CZ + Math.sin(a) * g.r * 1.35); c.push(...raso.toArray()); i.push(0, (j + 1) % 28 + 1, j + 1); } malhaAgua(p, c, i); }
     for (const r of rios) { const p = [], c = [], i = [], n = r.ps.length - 1; r.ps.forEach((v, j) => { const t = r.curva.getTangentAt(j / n), l = Math.hypot(t.x, t.z) || 1, b = r.larg * 0.62; for (const k of [-1, 0, 1]) { p.push(v.x + CX - t.z / l * b * k, v.y, v.z + CZ + t.x / l * b * k); tmp.copy(k ? raso : fundoA).toArray(c, c.length); } if (j < n) { const a = j * 3; for (const k of [0, 1]) i.push(a + k, a + k + 1, a + k + 4, a + k, a + k + 4, a + k + 3); } }); malhaAgua(p, c, i); }
     if (gsA.length) {
-      const mt = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }); mt.customProgramCacheKey = () => 'cenario-agua';
+      const mt = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }); mt.customProgramCacheKey = () => 'cenario-agua' + (Mg ? '-beira' + yMar : '');
       mt.onBeforeCompile = s => {
-        Object.assign(s.uniforms, U, { uGrao: { value: grao() }, uBrilho: { value: cor(aguaCor.brilho || '#ffffff') }, uForca: { value: aguaCor.forca ?? 0.5 } });
-        s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${COMUM}\nvarying vec4 vNv; varying vec3 vW;`).replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz; vNv = nevoa(vW);');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vNv; varying vec3 vW; uniform sampler2D uGrao; uniform vec3 uBrilho, uNev, uNevS, uSol; uniform float uT, uForca;').replace('#include <opaque_fragment>', `
+        Object.assign(s.uniforms, U, { uGrao: { value: grao() }, uBrilho: { value: cor(aguaCor.brilho || '#ffffff') }, uForca: { value: aguaCor.forca ?? 0.5 } }, Mg ? BEIRA : {});
+        s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${COMUM}\nvarying vec4 vNv; varying vec3 vW;${Mg ? ' uniform float uMare;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>${Mg ? `\ntransformed.y += uMare * step(abs(position.y - (${yMar.toFixed(3)})), .02);` : ''}`).replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz; vNv = nevoa(vW);');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vNv; varying vec3 vW; uniform sampler2D uGrao; uniform vec3 uBrilho, uNev, uNevS, uSol; uniform float uT, uForca;' + (Mg ? '\n' + LE_BEIRA : '')).replace('#include <opaque_fragment>', `
 vec3 vis = normalize(cameraPosition - vW); float ras = pow(1. - max(vis.y, 0.), 5.), dl = length(cameraPosition - vW);
 outgoingLight = mix(outgoingLight, uNev, ras * .5);
 float g1 = texture2D(uGrao, vW.xz * vec2(.028, .085) + vec2(uT * .006, uT * .011)).r, g2 = texture2D(uGrao, vW.xz * vec2(.041, .12) - vec2(uT * .009, uT * .006)).r;
 float on = g1 + g2; outgoingLight *= 1. + (on - 1.) * .22;
 float ris = smoothstep(1.16, 1.25, on) * (1. - smoothstep(1.27, 1.4, on)) * smoothstep(.5, .6, texture2D(uGrao, vW.xz * vec2(.06, .035) + vec2(uT * .004, 0.)).r); vec3 meio = normalize(vis + normalize(uSol));
 outgoingLight += uBrilho * ris * uForca * (.34 + 1.1 * pow(max(meio.y, 0.), 40.)) * (1. - smoothstep(50., 125., dl));
+${Mg ? `{ vec4 be = beira(vW.xz); float fu = vW.y - be.x; if (be.a > 0. && fu < .9) { float n1 = texture2D(uGrao, vW.xz * .11 + vec2(uTb * .008, 0.)).r, n2 = texture2D(uGrao, vW.xz * .43 - vec2(0., uTb * .01)).g;
+  outgoingLight = mix(outgoingLight, uRasoB, be.a * (1. - smoothstep(0., .42, fu)) * .8);
+  float bo = 1. - smoothstep(.008, .02 + .028 * n1, fu), fa = fract(fu * 3.1 + uTb * .11 + n1 * .5), li = smoothstep(.80, .87, fa) * (1. - smoothstep(.93, .99, fa)) * smoothstep(.42, .56, n2 + n1 * .35) * smoothstep(.02, .06, fu) * (1. - smoothstep(.3, .62, fu)) * uOnda;
+  outgoingLight = mix(outgoingLight, uEspuma, be.a * clamp(bo * mix(.5, .85, uOnda) * smoothstep(.36, .6, n2 + .3 * (1. - smoothstep(0., .022, fu))) + li * .75, 0., .92)); } }` : ''}
 outgoingLight = mix(outgoingLight, vNv.rgb, vNv.a);
 #include <opaque_fragment>`);
       };
@@ -321,10 +424,11 @@ outgoingLight = mix(outgoingLight, vNv.rgb, vNv.a);
 
     marca('agua');
     const mexe = [];
-    if (mar && Pecas.CENARIO && Pecas.CENARIO.costa && !W.semRecorte) { // duas faixas de espuma na margem, uma perto e outra mais solta
+    if (mar && Pecas.CENARIO && Pecas.CENARIO.costa && !W.semRecorte && !Mg) { // duas faixas de espuma na margem, uma perto e outra mais solta
       const v = [], ls = Pecas.CENARIO.costa(m).filter(c => !c[6]); for (const [x1, z1, x2, z2, nx, nz] of ls) { const l = Math.hypot(x2 - x1, z2 - z1) || 1, ux = (x2 - x1) / l * 0.09, uz = (z2 - z1) / l * 0.09; for (const [a, b] of [[0.06, 0.27], [0.55, 0.63]]) { const P = [[x1 - ux + nx * a, z1 - uz + nz * a], [x2 + ux + nx * a, z2 + uz + nz * a], [x2 + ux + nx * b, z2 + uz + nz * b], [x1 - ux + nx * b, z1 - uz + nz * b]]; for (const k of [0, 1, 2, 0, 2, 3]) v.push(P[k][0], yMar + 0.02, P[k][1]); } }
       if (v.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); const o = new T.Mesh(g, new T.MeshBasicMaterial({ color: aguaCor.espuma || '#ffffff', transparent: true, opacity: 0.5, depthWrite: false, side: T.DoubleSide })); o.renderOrder = 1; o.frustumCulled = false; por(o); mexe.push(t => { o.material.opacity = (aguaCor.forca ?? 0.5) * (0.85 + Math.sin(t * 1.1) * 0.3); }); }
     }
+    if (Mg && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const f = (Mg.onda ?? 1) * 0.034 + 0.006; mexe.push(t => { BEIRA.uTb.value = t; BEIRA.uMare.value = f * (0.72 * Math.sin(t * 0.75) + 0.28 * Math.sin(t * 1.21 + 1) - 0.25); }); }
     if (W.extra) { const f = W.extra({ cena: grupo, est, m, por, T, altura, polar, C: Pecas.CENARIO || {}, U }); if (f) mexe.push(f); }
 
     // ---------- céu ----------
@@ -359,7 +463,7 @@ void main() { vec3 d = normalize(vD); float h = max(d.y, 0.), s = pow(max(0., do
       const o = new T.Mesh(g, new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: T.DoubleSide, opacity: w.op ?? 0.92 })); o.position.set(CX, 0, CZ); o.frustumCulled = false; o.renderOrder = -18; por(o); o.matrixAutoUpdate = true; giros.push([o, w.vel ?? 0.0022]);
     }
 
-    const vida = Cenario.vida ? Cenario.vida({ T, U, cena: grupo, por, W, m, est, altura, polar, ruido, acaso, mix, pr, TAU, CX, CZ, material, matCopa, matFolha, Molde, lisa, nivel: () => nivel, quanto: q, COMUM, toque }) : null;
+    const vida = Cenario.vida ? Cenario.vida({ T, U, cena: grupo, por, W, m, est, altura, polar, ruido, acaso, mix, pr, TAU, CX, CZ, material, matCopa, matFolha, Molde, lisa, nivel: () => nivel, quanto: q, COMUM, toque, pousos, toca, fora, yMar, Mg, mare: () => BEIRA.uMare.value / ((Mg.onda ?? 1) * 0.034 + 0.006) }) : null;
 
     // teto de triângulos por nível: quem paga a conta é a quantidade de plantas de longe, nunca o relevo
     const TETO = { baixa: 22e3, media: 57e3, alta: 13e4 }, conta = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
@@ -423,6 +527,7 @@ void main() { vec3 d = normalize(vD); float h = max(d.y, 0.), s = pow(max(0., do
       const W = Cenario.MUNDOS.livre || Cenario.MUNDOS.campo, P = Pecas.PAISAGEM, m = { id: 'livre', mundo: W, dia: false, sol: [], ceu: '#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%', lista: [...P.arvores, ...P.moitas, ...P.pedras], morador: P.boneco }; let perto = [];
       return { ...est, longe: 330, olhar: [0.62, 0.3, 1], cenario(o) { Cenario.coletar(true); est.cenario(o); perto = Cenario.coletar(false); }, animar: cena => Cenario.montar(cena, m, est, perto) };
     },
+    beira: BEIRA, // para os testes olharem a maré alta e a baixa
     trocar(n) { nivel = n; if (atual) atual.qualidade(); },
     get tempos() { return atual && atual.tempos; },
     altura: (x, z) => atual ? atual.altura(x, z) : 0,

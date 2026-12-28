@@ -1,17 +1,26 @@
 // O avatar do jogador: um marceneiro velhinho que monta a casa com a mente e guia cada peça com a mão.
 (function () {
   const T = THREE, { S, Obra } = Pecas;
-  const C = { pele: '#ffcfae', cabelo: '#fbf4ee', cabelo2: '#d8cbd8', camisa: '#e0705c', camisa2: '#b34f55', macacao: '#5571b0', macacao2: '#3d5290', boina: '#8a5f4c', boina2: '#64423d', bota: '#5a3b3c', couro: '#b8774a', olho: '#3a2a45', bochecha: '#ff9d8c', oculos: '#6b5a78', metal: '#ffcf6b' };
+  const BASE = { pele: '#ffcfae', cabelo: '#fbf4ee', cabelo2: '#d8cbd8', camisa: '#e0705c', camisa2: '#b34f55', macacao: '#5571b0', macacao2: '#3d5290', boina: '#8a5f4c', boina2: '#64423d', bota: '#5a3b3c', couro: '#b8774a', olho: '#3a2a45', bochecha: '#ff9d8c', oculos: '#6b5a78', metal: '#ffcf6b' };
+  // quem você é no jogo. O vovô é o de sempre; os outros trocam cabelo, roupa, chapéu, bigode e óculos
+  const QUEM = {
+    vovo: { bigode: true, oculos: true, chapeu: 'boina' },
+    rapaz: { chapeu: 'bone', forma: 'curto', cores: { cabelo: '#5a3a22', cabelo2: '#3d2716', camisa: '#2f9d8f', camisa2: '#22786d', boina: '#e08a2e', boina2: '#b86a1c' } },
+    moca: { chapeu: 'faixa', forma: 'longo', cores: { cabelo: '#6b3a22', cabelo2: '#4a2716', camisa: '#f2b63f', camisa2: '#cf8f28', boina: '#d9536f', boina2: '#b03a55' } },
+    vovoa: { oculos: true, forma: 'coque', cores: { camisa: '#9a6ab8', camisa2: '#75498f' } },
+  };
+  const escolhido = () => { try { const q = localStorage.getItem('jogo-construcao:personagem'); return QUEM[q] ? q : 'vovo'; } catch { return 'vovo'; } };
   const limitar = (v, a, b) => Math.max(a, Math.min(b, v)), curto = a => Math.atan2(Math.sin(a), Math.cos(a)), suave = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
   const BAIXO = new T.Vector3(0, -1, 0), CIMA = new T.Vector3(0, 1, 0);
 
-  Pecas.marceneiro = function (cena, { est, material, cam, caminhos, montarPeca, parado }) {
+  Pecas.marceneiro = function (cena, { est, material, cam, caminhos, montarPeca, parado, casa: predio }) {
     const matLuz = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     const parte = (pai, pos, fn) => {
       const o = new Obra({ ...est, contorno: null }); fn(o); const g = new T.Group(); g.position.set(...pos);
       const m = o.geos(); if (m.corpo) g.add(new T.Mesh(m.corpo, material)); if (m.luz) g.add(new T.Mesh(m.luz, matLuz)); pai.add(g); return g;
     };
     const raiz = new T.Group(), corpo = new T.Group(); raiz.add(corpo); raiz.scale.setScalar(1.32); cena.add(raiz);
+    const eu = QUEM[escolhido()], C = { ...BASE, ...eu.cores };
     const tronco = parte(corpo, [0, 0.34, 0], o => {
       o.torno([[0, 0], [0.24, 0.02], [0.29, 0.16], [0.26, 0.34], [0.17, 0.5], [0, 0.54]], C.camisa, { base: C.camisa2, lados: 24 });
       o.torno([[0, -0.02], [0.25, 0], [0.305, 0.15], [0.29, 0.24], [0, 0.24]], C.macacao, { base: C.macacao2, lados: 24 });
@@ -23,13 +32,21 @@
       o.bola(0.29, C.pele, { sy: 0.96, lados: 26 }).bola(0.065, '#ffb59a', { y: -0.02, z: 0.29, lados: 14 });
       for (const s of [-1, 1]) {
         o.bola(0.036, C.olho, { x: s * 0.108, y: 0.05, z: 0.262, sy: 1.3, lados: 10 }).bola(0.012, '#ffffff', { x: s * 0.108 + 0.012, y: 0.072, z: 0.292, lados: 6 });
-        o.por(new T.TorusGeometry(0.078, 0.012, 8, 20), C.oculos, { x: s * 0.108, y: 0.045, z: 0.285, ry: s * 0.25 });
-        o.bola(0.05, C.bochecha, { x: s * 0.2, y: -0.06, z: 0.2, sy: 0.6, lados: 8 }).bola(0.05, C.cabelo, { x: s * 0.11, y: 0.15, z: 0.25, sy: 0.42, sx: 1.2, lados: 10 });
-        o.bola(0.095, C.cabelo, { x: s * 0.075, y: -0.1, z: 0.265, sx: 1.25, sy: 0.55, sz: 0.6, rz: s * -0.28, base: C.cabelo2, lados: 14 }).bola(0.055, C.cabelo, { x: s * 0.18, y: -0.125, z: 0.225, sy: 0.55, lados: 10 });
+        if (eu.oculos) o.por(new T.TorusGeometry(0.078, 0.012, 8, 20), C.oculos, { x: s * 0.108, y: 0.045, z: 0.285, ry: s * 0.25 });
+        o.bola(0.05, C.bochecha, { x: s * 0.2, y: -0.06, z: 0.2, sy: 0.6, lados: 8 }).bola(0.05, C.cabelo, { x: s * 0.11, y: 0.15, z: 0.25, sy: eu.bigode ? 0.42 : 0.26, sx: 1.2, lados: 10 });
+        if (eu.bigode) o.bola(0.095, C.cabelo, { x: s * 0.075, y: -0.1, z: 0.265, sx: 1.25, sy: 0.55, sz: 0.6, rz: s * -0.28, base: C.cabelo2, lados: 14 }).bola(0.055, C.cabelo, { x: s * 0.18, y: -0.125, z: 0.225, sy: 0.55, lados: 10 });
         o.bola(0.07, C.pele, { x: s * 0.285, y: 0, z: 0, sx: 0.6, lados: 10 }).bola(0.11, C.cabelo, { x: s * 0.235, y: 0.02, z: -0.1, base: C.cabelo2, lados: 12 });
+        if (eu.forma === 'longo') o.bola(0.085, C.cabelo, { x: s * 0.265, y: -0.14, z: -0.02, sy: 1.9, base: C.cabelo2, lados: 12 }).bola(0.026, C.olho, { x: s * 0.152, y: 0.09, z: 0.265, sx: 1.6, sy: 0.4, lados: 6 }); // mechas e cílios
       }
-      o.bloco(0.05, 0.015, 0.015, C.oculos, { y: 0.055, z: 0.295, r: 0.005 }).bola(0.13, C.cabelo, { y: -0.03, z: -0.2, sx: 1.5, base: C.cabelo2, lados: 14 });
-      o.torno([[0, 0.17], [0.16, 0.16], [0.31, 0.08], [0.33, 0.02], [0.27, -0.02], [0, 0]], C.boina, { y: 0.16, rx: 0.02, base: C.boina2, lados: 24 }).bola(0.17, C.boina2, { y: 0.17, z: 0.24, sy: 0.22, lados: 14 }).bola(0.035, C.boina2, { y: 0.335, lados: 8 });
+      if (eu.oculos) o.bloco(0.05, 0.015, 0.015, C.oculos, { y: 0.055, z: 0.295, r: 0.005 });
+      if (!eu.bigode) o.por(new T.TorusGeometry(0.06, 0.013, 6, 14, Math.PI), '#b8434c', { y: -0.09, z: 0.27, rz: Math.PI }); // o sorriso
+      o.bola(0.13, C.cabelo, { y: -0.03, z: -0.2, sx: 1.5, base: C.cabelo2, lados: 14 });
+      if (eu.forma) o.bola(0.28, C.cabelo, { y: 0.09, z: -0.055, sy: 0.88, base: C.cabelo2, lados: 20 });
+      if (eu.forma === 'longo') o.bola(0.2, C.cabelo, { y: -0.17, z: -0.17, sx: 1.4, sy: 1.45, base: C.cabelo2, lados: 16 });
+      if (eu.forma === 'coque') o.bola(0.15, C.cabelo, { y: 0.31, z: -0.13, base: C.cabelo2, lados: 14 });
+      if (eu.chapeu === 'boina') o.torno([[0, 0.17], [0.16, 0.16], [0.31, 0.08], [0.33, 0.02], [0.27, -0.02], [0, 0]], C.boina, { y: 0.16, rx: 0.02, base: C.boina2, lados: 24 }).bola(0.17, C.boina2, { y: 0.17, z: 0.24, sy: 0.22, lados: 14 }).bola(0.035, C.boina2, { y: 0.335, lados: 8 });
+      if (eu.chapeu === 'bone') o.bola(0.295, C.boina, { y: 0.15, z: -0.02, sy: 0.6, base: C.boina2, lados: 22 }).bloco(0.3, 0.035, 0.2, C.boina2, { y: 0.19, z: 0.31, rx: 0.12, r: 0.015 }).bola(0.035, C.boina2, { y: 0.33, lados: 8 });
+      if (eu.chapeu === 'faixa') o.por(new T.TorusGeometry(0.262, 0.038, 8, 28), C.boina, { y: 0.17, z: -0.03, rx: Math.PI / 2 - 0.42 });
       o.cil(0.018, 0.018, 0.24, '#ffc94f', { x: 0.29, y: 0.1, z: 0.04, rx: 1.35, lados: 6 }).cil(0.004, 0.018, 0.05, '#fff0dc', { x: 0.29, y: 0.131, z: 0.182, rx: 1.35, lados: 6 });
     });
     const pernas = [-1, 1].map(s => parte(corpo, [s * 0.12, 0.38, 0], o => o.cil(0.1, 0.09, 0.26, C.macacao, { y: -0.13, base: C.macacao2, lados: 12 }).bola(0.12, C.bota, { y: -0.31, z: 0.045, sy: 0.62, sz: 1.3, lados: 14 })));
@@ -76,8 +93,70 @@
       d.lerp(meio.set(lado * 0.34, -0.94, 0.06), 1 - peso).normalize(); q.setFromUnitVectors(BAIXO, d); b.quaternion.slerp(q, 1 - Math.exp(-k * dt));
     }
 
+    // marca no chão: onde a pessoa tocou para ele ir
+    const destino = new T.Mesh(new T.RingGeometry(0.22, 0.33, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffc46b', transparent: true, opacity: 0.9, depthWrite: false })); destino.visible = false; cena.add(destino);
+
+    // passeio: a pessoa tocou e ele vai, inclusive por dentro. `aqui_` é a casa de dentro onde ele está (null = no chão de fora)
+    let passeando = false, aqui_ = null, chaoY = null, pressa = 0, gesto = null, vezGesto = 0;
+    const abertas = new Set();
+    const fecha = p => { if (abertas.delete(p)) predio.fecha(p); };
+    function seguirPontos(pontos) {
+      for (const p of [...abertas]) fecha(p);
+      rota = pontos.map(q => Object.assign(new T.Vector3(q.x, q.y, q.z), { alto: q.y, no: q.no, porta: q.porta, fecha: q.fecha }));
+    }
+    function chegou(q) {
+      if (q.no) aqui_ = q.no.l < 0 ? null : q.no;
+      if (q.porta && predio.abre(...q.porta)) abertas.add(q.porta[0]);
+      if (q.fecha) fecha(q.fecha);
+    }
+    // tocar num móvel: ele vai até lá e usa. [jeito, o que escreve no balão, som, segundos]
+    const JEITOS = { admirar: ['Que vista…', 'hum', 24], deitar: ['Z z z', 'ronco', 10], sentar: ['Ahh…', 'hum', 7], cozinhar: ['Hummm…', 'hum', 7], comer: ['Nham!', 'hum', 6], banho: ['\u266a \u266a', 'hum', 8], ler: ['Hum…', 'hum', 6], tocar: ['\u266a\u266b', 'fase', 6], aquecer: ['Ahh…', 'hum', 6], lavar: ['\u266a', 'hum', 5] };
+    let uso = null;
+    const balao = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'), tex = new T.CanvasTexture(c), s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false })); s.visible = false; s.renderOrder = 9; cena.add(s);
+      s.userData.diz = txt => { x.clearRect(0, 0, 256, 128); x.fillStyle = '#fff0dc'; x.beginPath(); x.roundRect(8, 12, 240, 96, 46); x.fill(); x.fillStyle = '#2a2350'; x.font = 'bold 44px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 128, 62); tex.needsUpdate = true; }; return s; })();
+    function larga() { if (!uso) return; if (uso.ativo) { raiz.position.copy(uso.volta); corpo.rotation.set(0, 0, 0); corpo.position.set(0, 0, 0); pernas.forEach(o => { o.rotation.x = 0; }); bracos.forEach(o => o.rotation.set(0, 0, 0)); sombra.visible = true; } balao.visible = false; uso = null; }
+    function usando(t) {
+      const { jeito, obj } = uso; if (!obj.parent) return larga();
+      if (!uso.ativo) {
+        obj.updateMatrixWorld(true); const c = new T.Box3().setFromObject(obj).getCenter(new T.Vector3()), q = obj.getWorldQuaternion(new T.Quaternion()), f = new T.Vector3(0, 0, 1).applyQuaternion(q).setY(0).normalize();
+        Object.assign(uso, { ativo: true, t0: t, volta: raiz.position.clone(), c, f, chao: obj.getWorldPosition(new T.Vector3()).y, yaw: Math.atan2(f.x, f.z), som: -1, falas: -1 });
+      }
+      const [fala, ruido, dura] = JEITOS[jeito], u = t - uso.t0, { c, f, chao, yaw } = uso; if (u > dura) return larga();
+      const bate = Math.sin(t * 9), [e, d] = bracos, vira = uso.meio && f.x * (c.x - uso.meio.x) + f.z * (c.z - uso.meio.z) < 0 ? Math.PI : 0; // no banco, de costas para a casa
+      cabeca.rotation.z = 0; corpo.rotation.set(0, 0, 0); corpo.position.set(0, 0, 0); pernas.forEach(o => { o.rotation.x = 0; }); e.rotation.set(0, 0, 0); d.rotation.set(0, 0, 0);
+      if (jeito === 'deitar') { // deitado de costas em cima, respirando
+        raiz.position.set(c.x + f.x * 0.75, chao + 0.62, c.z + f.z * 0.75); raiz.rotation.y = yaw; corpo.rotation.x = -Math.PI / 2; corpo.position.y = Math.sin(t * 1.8) * 0.02; cabeca.rotation.set(0, 0, 0); sombra.visible = false;
+      } else if (jeito === 'sentar' || jeito === 'comer' || jeito === 'banho') {
+        const banho = jeito === 'banho'; raiz.position.set(c.x, chao + (banho ? -0.05 : 0.08), c.z); raiz.rotation.y = yaw; pernas.forEach(o => { o.rotation.x = -1.45; }); sombra.visible = false;
+        if (jeito === 'comer') { d.rotation.x = -1.6 + bate * 0.35; } else if (banho) { e.rotation.x = -1 + bate * 0.4; d.rotation.x = -1 - bate * 0.4; }
+      } else if (jeito === 'admirar') { // sentado olhando a paisagem, a cabeça passeando devagar
+        raiz.position.set(c.x, chao + 0.08, c.z); raiz.rotation.y = yaw + vira; pernas.forEach(o => { o.rotation.x = -1.45; }); sombra.visible = false; e.rotation.x = d.rotation.x = -0.45; cabeca.rotation.set(-0.08, Math.sin(u * 0.55) * 0.75, Math.sin(u * 0.33) * 0.12);
+      } else { // de pé, de frente para o móvel
+        raiz.position.set(c.x + f.x * 0.8, chao, c.z + f.z * 0.8); raiz.rotation.y = yaw + Math.PI;
+        if (jeito === 'cozinhar') { d.rotation.set(-1.25 + Math.sin(t * 8) * 0.18, 0, Math.cos(t * 8) * 0.28); e.rotation.x = -0.9; corpo.position.y = Math.abs(Math.sin(t * 4)) * 0.03; }
+        else if (jeito === 'tocar') { e.rotation.x = -1.2 + bate * 0.25; d.rotation.x = -1.2 - bate * 0.25; corpo.rotation.z = Math.sin(t * 3) * 0.06; }
+        else if (jeito === 'lavar') { e.rotation.x = -1.1 + bate * 0.2; d.rotation.x = -1.1 - bate * 0.2; }
+        else if (jeito === 'aquecer') { e.rotation.x = d.rotation.x = -1.35; e.rotation.z = Math.sin(t * 6) * 0.12; d.rotation.z = -e.rotation.z; }
+        else { e.rotation.x = d.rotation.x = -1.15; cabeca.rotation.x = 0.25; }
+      }
+      const cada = jeito === 'admirar' ? 8 : 2.2, vez = Math.floor(u / cada); if (vez !== uso.som) { uso.som = vez; Som.efeito(ruido, { volume: 0.5 }); balao.userData.diz(jeito === 'deitar' ? 'Z '.repeat(1 + vez % 3).trim() : fala); }
+      const v = (u % cada) / 2.2; balao.visible = v < 0.85; balao.position.copy(raiz.position); balao.position.y += (jeito === 'deitar' ? 1.1 : 2.6) + v * 0.35; const g = 0.8 + Math.min(0.25, v); balao.scale.set(g * 1.3, g * 0.65, 1);
+    }
+
+    function paraFora() { rota = []; aqui_ = null; raiz.position.y = chaoY ?? raiz.position.y; }
+
     return {
       grupo: raiz,
+      // de onde sai o próximo passeio
+      casaAtual: () => aqui_ || { i: Math.floor(raiz.position.x / S), k: Math.floor(raiz.position.z / S), l: -1 },
+      usar(jeito, obj, meio) { larga(); uso = { jeito, obj, meio, ativo: false }; }, // meio = centro da casa, para sentar virado para fora
+      usandoAgora: () => (uso && uso.ativo ? uso.jeito : null),
+      andar(pontos) {
+        larga();
+        if (chaoY === null) chaoY = raiz.position.y;
+        seguirPontos(pontos); passeando = true; focoAte = 0; acenaAte = 0;
+        const f = rota.at(-1); destino.position.set(f.x, f.y + 0.05, f.z); destino.visible = true;
+      },
       onde: () => raiz.position,
       celula: () => caminhos.celula(raiz.position),
       estado: () => ({ pos: raiz.position.toArray().map(n => +n.toFixed(2)), rota: rota.length, forca: +forca.toFixed(2), flutua: peca.visible, altura: +peca.position.y.toFixed(2), giro: +gira.toFixed(2), pulso: +pulso.toFixed(2) }),
@@ -110,26 +189,42 @@
         const ativo = alvo || mira, olhaPeca = ativo || (foco && t < focoAte);
         if (alvo) foco = centro; else if (mira) foco = mira;
         // ---------- andar ----------
+        if (aqui_ && !predio.existe(aqui_)) paraFora(); // tiraram o piso debaixo dele
+        if (passeando && (ativo || t <= festaAte)) { // hora de trabalhar: se está lá dentro, sai primeiro
+          passeando = false; destino.visible = false;
+          if (aqui_) { const s = predio.sair(aqui_); if (s) seguirPontos(s.pontos); else paraFora(); } else rota = [];
+        }
         const aqui = caminhos.livre(...caminhos.celula(raiz.position));
         if (!parado && t > festaAte) {
           const longe = foco && olhaPeca ? Math.hypot(foco.x - raiz.position.x, foco.z - raiz.position.z) : 3.6;
-          if (!aqui && !rota.length) ir(foco || raiz.position);
+          if (aqui_) { /* dentro de casa só anda pelo trajeto */ }
+          else if (!aqui && !rota.length && !passeando) ir(foco || raiz.position);
           else if (olhaPeca && t > proximaIda && (longe < 2 || longe > 5.4 || (!rota.length && !segue && foraDaTela(raiz.position.x, raiz.position.z) > 0.12)) && !(rota.length && longe > 5.4 && t < proximaIda + 1.2)) ir(foco);
         }
+        if (destino.visible) { if (!rota.length || ativo) destino.visible = false; else destino.scale.setScalar(1 + Math.sin(t * 7) * 0.12); }
         let andando = 0;
         if (rota.length) {
-          d.subVectors(rota[0], raiz.position).setY(0); const falta = d.length();
-          if (falta < 0.1) rota.shift();
-          else { const vira = curto(Math.atan2(d.x, d.z) - raiz.rotation.y); if (!olhaPeca) raiz.rotation.y += limitar(vira, -9 * dt, 9 * dt); if (olhaPeca || Math.abs(vira) < 1.1) raiz.position.addScaledVector(d.normalize(), Math.min(falta, ((segue ? 5.2 : 3) + Math.min(4, Math.max(0, rota.length - caminhos.folga) * 0.8)) * dt)); andando = 1; }
+          const ponto = rota[0], sobeY = ponto.alto === undefined ? 0 : ponto.alto - raiz.position.y;
+          d.subVectors(ponto, raiz.position).setY(0); const falta = d.length();
+          if (falta < 0.1 && Math.abs(sobeY) < 0.05) { rota.shift(); chegou(ponto); }
+          else if (falta < 0.1) raiz.position.y += limitar(sobeY, -2.4 * dt, 2.4 * dt); // escada de alçapão: sobe no lugar
+          else { const vira = curto(Math.atan2(d.x, d.z) - raiz.rotation.y); if (!olhaPeca) raiz.rotation.y += limitar(vira, -9 * dt, 9 * dt); if (olhaPeca || Math.abs(vira) < 1.1) { let resta = falta; for (let j = 1; j < rota.length; j++) resta += Math.hypot(rota[j].x - rota[j - 1].x, rota[j].z - rota[j - 1].z);
+              pressa = Math.min(11, Math.max(segue ? 5.2 : 3.4, 3.4 + resta * 0.6)); if (Math.abs(sobeY) > 0.3) pressa = Math.min(pressa, 5); // quanto mais longe, mais depressa; na escada, sem disparar
+              const passada = Math.min(falta, pressa * dt); raiz.position.addScaledVector(d.normalize(), passada); raiz.position.y += sobeY * passada / falta; } andando = 1; }
         }
-        { const p = Math.floor(passo / Math.PI); passo += dt * (segue ? 15 : 11) * andando; if (Math.floor(passo / Math.PI) !== p) Som.efeito('passo', { volume: 0.2 }); }
+        { const p = Math.floor(passo / Math.PI); passo += dt * (segue ? 15 : 11 * Math.min(1.5, Math.max(1, pressa / 4))) * andando; if (Math.floor(passo / Math.PI) !== p) Som.efeito('passo', { volume: 0.2 }); }
         // ---------- olhar ----------
         const festa = t < festaAte, acena = t < acenaAte && !ativo;
-        if (festa || acena) olho.copy(cam.position); else if (olhaPeca && foco) olho.copy(foco); else olho.set(caminhos.meio[0], 1.4, caminhos.meio[1]);
+        if (festa || acena) olho.copy(cam.position); else if (olhaPeca && foco) olho.copy(foco); else if (andando) olho.set(caminhos.meio[0], 1.4, caminhos.meio[1]); else olho.copy(cam.position); // parado, conversa com quem está jogando
         d.subVectors(olho, raiz.position); const vira = curto(Math.atan2(d.x, d.z) - raiz.rotation.y), sobe = Math.atan2(d.y - 1.3, Math.hypot(d.x, d.z));
         if (olhaPeca || (!andando && Math.abs(vira) > 0.3)) raiz.rotation.y += limitar(vira, -5.5 * dt, 5.5 * dt); // nunca dá as costas para a peça, nem andando
         cabeca.rotation.y = suave(cabeca.rotation.y, limitar(vira, -1, 1), 8, dt); cabeca.rotation.x = suave(cabeca.rotation.x, limitar(-sobe, -0.6, 0.4), 8, dt);
-        if (!ativo && !festa && t > proximaGraca) { proximaGraca = t + 11 + Math.random() * 8; acenaAte = t + 1.8; if (Math.random() < 0.5) Som.voz(t - ocioso > 60 ? 'sono' : 'carinho'); }
+        // parado, um gesto de cada vez: tchau, cabeça de um lado para o outro, mão no queixo, olhada em volta
+        if (!ativo && !festa && !andando && !olhaPeca && t > proximaGraca) {
+          const tipo = ['tchau', 'cabeca', 'queixo', 'volta'][vezGesto++ % 4]; gesto = { tipo, t0: t, dura: tipo === 'tchau' ? 1.8 : 3.2 }; proximaGraca = t + gesto.dura + 2.5 + Math.random() * 2;
+          if (tipo === 'tchau') { acenaAte = t + 1.8; if (Math.random() < 0.4) Som.voz(t - ocioso > 90 ? 'sono' : 'carinho'); }
+        }
+        if (gesto && (ativo || andando || festa || t - gesto.t0 > gesto.dura)) gesto = null;
         // ---------- mãos ----------
         forca = suave(forca, ativo ? 1 : 0, 7, dt);
         const e = (t - empurra) / 0.45, emp = e >= 0 && e < 1 ? Math.sin(e * Math.PI) : 0, u = (t - puxa) / 0.5, pux = u >= 0 && u < 1 ? Math.sin(u * Math.PI) : 0;
@@ -142,6 +237,10 @@
           apontar(dir, olho, p, 12, dt, 1); apontar(esq, olho, p * 0.5, 9, dt, -1);
           if (andando) esq.rotateX(Math.sin(passo) * 0.12);
         }
+        { const g = gesto, u = g ? (t - g.t0) / g.dura : 0, peso = g ? Math.min(1, Math.sin(Math.PI * u) * 2.2) : 0;
+          cabeca.rotation.z = g?.tipo === 'cabeca' ? Math.sin(u * Math.PI * 4) * 0.3 * peso : g?.tipo === 'queixo' ? 0.16 * peso : 0;
+          if (g?.tipo === 'volta') cabeca.rotation.y += Math.sin(u * Math.PI * 2) * 0.95 * peso;
+          if (g?.tipo === 'queixo') { dir.rotation.x += (-1.95 - dir.rotation.x) * peso; dir.rotation.z += (-0.5 - dir.rotation.z) * peso; dir.rotation.y *= 1 - peso; } }
         // a mão gira primeiro e a peça vem atrás
         pulso = suave(pulso, alvo ? limitar(curto(giraAlvo - gira) * 1.15, -1.7, 1.7) : 0, 16, dt);
         dir.userData.mao.rotation.y = pulso; esq.userData.mao.rotation.y = pulso * 0.6;
@@ -152,6 +251,7 @@
         tronco.rotation.x = suave(tronco.rotation.x, (andando ? 0.1 : 0) - forca * 0.06 + emp * 0.22 - pux * 0.18, 12, dt); tronco.rotation.z = Math.sin(passo) * 0.05 * andando; tronco.scale.setScalar(1 + Math.sin(t * 1.9) * 0.01);
         pernas.forEach((o, j) => { o.rotation.x = Math.sin(passo + j * Math.PI) * 0.7 * andando; });
         sombra.material.opacity = 0.35 - salto * 0.8;
+        if (uso) { if (alvo || mira || t <= festaAte) larga(); else if (uso.ativo || !rota.length) usando(t); }
         // ---------- fio de luz ----------
         fio.material.opacity = forca * 0.95; fio.visible = forca > 0.03 && !!foco;
         if (fio.visible) {

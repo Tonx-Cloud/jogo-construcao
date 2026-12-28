@@ -9,14 +9,20 @@
     o.torno([[0, -5], [RAIO * 0.25, -4.6], [RAIO * 0.55, -3.2], [RAIO * 0.82, -1.7], [RAIO - 0.2, -0.7], [RAIO, -0.3], [RAIO - 0.3, -0.05], [RAIO - 0.9, 0]], terra, { x: CX, z: CZ, lados: 56, base: fundo });
     o.cil(RAIO - 0.12, RAIO - 0.3, 0.4, topo, { x: CX, z: CZ, y: -0.2, lados: 72, base: borda });
   }
-  const pedra = (o, x, z, s, a = '#a39bb8', b = '#6a6388') => o.bola(0.6 * s, a, { x, z, y: 0.14 * s, sy: 0.65, base: b, lados: 12 });
-  const moita = (o, x, z, s, a, b) => { if (naCena('moita', x, z, s, [a])) return; for (let j = 0; j < 3; j++) o.bola([0.55, 0.42, 0.38][j] * s, a, { x: x + [0, 0.5, -0.45][j] * s, z: z + [0, 0.15, 0.1][j], y: 0.28 * s, base: b, lados: 14 }); };
+  // pedra e moita não ficam no quadrado em volta da obra, por onde o marceneiro e o cachorro andam: dão um passo para fora
+  let roda = { i0: -2, i1: 5, k0: -2, k1: 5 }; const afasta = (x, z, s) => {
+    const { i0, i1, k0, k1 } = roda, a = i0 * 2 - 2, b = i1 * 2 + 4, c = k0 * 2 - 2, d = k1 * 2 + 4, r = 0.45 * s; if (x < a - r || x > b + r || z < c - r || z > d + r || (x > a + 2 && x < b - 2 && z > c + 2 && z < d - 2) || molhado(x, z)) return [x, z];
+    const v = [[a - r, z], [b + r, z], [x, c - r], [x, d + r]].sort((p, q) => Math.hypot(p[0] - x, p[1] - z) - Math.hypot(q[0] - x, q[1] - z)).find(p => Math.hypot(p[0] - x, p[1] - z) < 2.6 && !molhado(...p)); return v || [x, z];
+  };
+  const pedra = (o, x, z, s, a = '#a39bb8', b = '#6a6388') => ([x, z] = afasta(x, z, s), o).bola(0.6 * s, a, { x, z, y: 0.14 * s, sy: 0.65, base: b, lados: 12 });
+  const moita = (o, x, z, s, a, b) => { [x, z] = afasta(x, z, s); if (naCena('moita', x, z, s, [a])) return; for (let j = 0; j < 3; j++) o.bola([0.55, 0.42, 0.38][j] * s, a, { x: x + [0, 0.5, -0.45][j] * s, z: z + [0, 0.15, 0.1][j], y: 0.28 * s, base: b, lados: 14 }); };
   const florzinhas = (o, cores, n, semente) => { if (comMundo()) return; for (let j = 0; j < n; j++) { const a = j * 2.4 + semente, r = 11.2 + (j * 53 % 20) / 10, x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r; if (molhado(x, z)) continue; o.cil(0.02, 0.02, 0.22, '#5a9a6a', { x, z, y: 0.11, lados: 5 }).bola(0.09, cores[j % cores.length], { x, z, y: 0.25, sy: 0.7, lados: 8 }); } };
   function copa(o, x, z, s, cores, base, tronco = '#8d5747', tb = '#5f3a3f') {
     if (naCena('copa', x, z, s, cores)) return;
     o.torno([[0.34, 0], [0.2, 0.3], [0.15, 0.9], [0.22, 1.7], [0, 1.8]].map(p => [p[0] * s, p[1] * s]), tronco, { x, z, lados: 12, base: tb });
     for (let j = 0; j < 6; j++) { const a = j * 2.2 + x, d = j ? 0.62 : 0; o.bola((j ? 0.72 : 0.95) * s, cores[j % cores.length], { x: x + Math.cos(a) * d * s, z: z + Math.sin(a) * d * s, y: (2.2 + (j % 3) * 0.32) * s, sy: 0.82, base, lados: 16 }); }
   }
+  function cerejeira(o, x, z, s) { const j = Math.round(Math.abs(x * 3 + z)) % 5; if (!naCena(j === 0 ? 'shidare' : j % 2 ? 'cerejeira' : 'cerejeiraB', x, z, s, ['#ffcfdf', '#ffbdd2', '#ffe2ec'])) o.dentro({ x, z, ry: x, sx: 1.45 * s, sy: 1.45 * s, sz: 1.45 * s }, () => Pecas.FORMAS.cerejeira(o)); }
   function pinheiro(o, x, z, s, neve) {
     if (naCena(neve ? 'pinheiro-neve' : 'pinheiro', x, z, s, neve ? ['#ffffff'] : ['#5fae8c', '#4f9c80'])) return;
     o.cil(0.13 * s, 0.2 * s, 0.8 * s, '#6d4040', { x, z, y: 0.4 * s, lados: 10 });
@@ -90,11 +96,12 @@
   function terreno(o, m, topo, terra, fundo, borda) {
     const pos = [], lado = [];
     for (let i = -6; i < 10; i++) for (let k = -6; k < 10; k++) if (!m.mar(i, k)) { const p = recorte(i, k); for (let n = 1; n < p.length - 1; n++) for (const q of [p[0], p[n + 1], p[n]]) pos.push(q[0], 0, q[1]); }
-    for (const [x1, z1, x2, z2, nx, nz, fora] of costa(m)) { if (fora && (m.lagoa || comMundo())) continue; const q = [[x1, 0, z1], [x2, 0, z2], [x2, -1, z2], [x1, -1, z1]], vira = (z2 - z1) * nx - (x2 - x1) * nz > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; for (const n of vira) lado.push(...q[n]); }
+    const natural = comMundo() && (Cenario.mundo(m) || {}).margem; // a beira em curva é do cenario.js: aqui não entra parede nem fileira de blocos
+    if (!natural) for (const [x1, z1, x2, z2, nx, nz, fora] of costa(m)) { if (fora && (m.lagoa || comMundo())) continue; const q = [[x1, 0, z1], [x2, 0, z2], [x2, -1, z2], [x1, -1, z1]], vira = (z2 - z1) * nx - (x2 - x1) * nz > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; for (const n of vira) lado.push(...q[n]); }
     const geo = a => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); g.computeVertexNormals(); return g; };
     if (!comMundo()) o.por(geo(pos), topo); if (lado.length) o.por(geo(lado), terra, { base: fundo });
     if (m.lagoa && !comMundo()) o.torno([[0, -5], [RAIO * 0.25, -4.6], [RAIO * 0.55, -3.2], [RAIO * 0.82, -1.7], [RAIO - 0.2, -0.7], [RAIO, -0.3], [RAIO - 0.2, -0.02]], terra, { x: CX, z: CZ, lados: 56, base: fundo });
-    for (const [x1, z1, x2, z2, , , fora] of costa(m)) if (!(fora && (m.lagoa || comMundo()))) o.bloco(Math.hypot(x2 - x1, z2 - z1) + 0.12, 0.2, 0.26, borda, { x: (x1 + x2) / 2, y: -0.05, z: (z1 + z2) / 2, ry: -Math.atan2(z2 - z1, x2 - x1), r: 0.08, seg: 1 });
+    if (!natural) for (const [x1, z1, x2, z2, , , fora] of costa(m)) if (!(fora && (m.lagoa || comMundo()))) o.bloco(Math.hypot(x2 - x1, z2 - z1) + 0.12, 0.2, 0.26, borda, { x: (x1 + x2) / 2, y: -0.05, z: (z1 + z2) / 2, ry: -Math.atan2(z2 - z1, x2 - x1), r: 0.08, seg: 1 });
   }
   function mar(cena, m, dentro, fora, raio, cor = '#ffffff', forca = 0.5) {
     if (m.lagoa) { const gs = []; for (const [i, k] of m.agua) { const g = new T.PlaneGeometry(2.02, 2.02).rotateX(-Math.PI / 2); g.translate(i * 2 + 1, NIVEL, k * 2 + 1); gs.push(g); } cena.add(new T.Mesh(T.mergeGeometries(gs), new T.MeshBasicMaterial({ color: dentro }))); }
@@ -134,7 +141,7 @@
     const bs = Array.from({ length: n }, (_, j) => { const mt = new T.MeshBasicMaterial({ color: ['#ffd45c', '#ff9db0', '#ffffff', '#ffb067'][j % 4], side: T.DoubleSide }), g = new T.Group(), a = new T.Mesh(asa, mt), b = new T.Mesh(asa, mt); b.scale.x = -1; g.add(a, b); cena.add(g); return g; });
     return t => bs.forEach((g, j) => { const a = j * 2.4 + t * 0.12, r = 9 + (j % 3) * 1.2, w = Math.sin(t * 9 + j) * 0.9; g.position.set(CX + Math.cos(a) * r + Math.sin(t * 0.9 + j) * 0.7, 1.1 + (j % 4) * 0.4 + Math.sin(t * 1.3 + j * 2) * 0.35, CZ + Math.sin(a) * r); g.rotation.y = -a; g.children[0].rotation.z = w; g.children[1].rotation.z = -w; });
   }
-  const junco = (o, x, z, s) => { for (let j = 0; j < 4; j++) { const dx = Math.cos(j * 1.9 + x) * 0.2 * s, dz = Math.sin(j * 1.9 + x) * 0.2 * s, h = (1.1 + j * 0.22) * s; o.cil(0.02, 0.03, h, '#7fae62', { x: x + dx, z: z + dz, y: h / 2, lados: 5, base: '#4f7f58' }); if (j % 2) o.cil(0.06, 0.06, 0.3 * s, '#8a5a3c', { x: x + dx, z: z + dz, y: h, lados: 7 }); } };
+  const junco = (o, x, z, s) => { for (let j = 0; j < 4; j++) { const dx = Math.cos(j * 1.9 + x) * 0.2 * s, dz = Math.sin(j * 1.9 + x) * 0.2 * s, h = (1.1 + j * 0.22) * s; o.cil(0.02, 0.03, h + 0.7, '#7fae62', { x: x + dx, z: z + dz, y: h / 2 - 0.35, lados: 5, base: '#4f7f58' }); if (j % 2) o.cil(0.06, 0.06, 0.3 * s, '#8a5a3c', { x: x + dx, z: z + dz, y: h, lados: 7 }); } };
   const cipreste = (o, x, z, s, cor = '#4f8a5a', base = '#2f5f58') => naCena('cipreste', x, z, s, [cor]) || o.cil(0.1 * s, 0.14 * s, 0.5 * s, '#6d4a40', { x, z, y: 0.25 * s, lados: 8 }).torno([[0, 0], [0.42, 0.35], [0.5, 1.1], [0.34, 2.4], [0, 3.7]].map(p => [p[0] * s, p[1] * s]), cor, { x, z, y: 0.3 * s, base, lados: 14 });
   function bambu(o, x, z, h, j) {
     if (naCena('bambu', x, z, h / 6.5, ['#94cc72', '#7fb85e', '#a8d680'])) return;
@@ -188,7 +195,7 @@
       cenario(o) {
         ilha(o, '#c3cdee', '#8f9cc8', '#55649c', '#aebbe4');
         for (const [x, z, s] of this.lista) pinheiro(o, x, z, s, true);
-        for (const [x, z, s] of [[5.6, -6.4, 1], [13.6, 6.6, 0.9], [-6.6, -0.4, 0.7]]) { pedra(o, x, z, s, '#8f8cb0', '#5f5c86'); o.bola(0.5 * s, '#f4f3ff', { x, z, y: 0.4 * s, sy: 0.35, lados: 12 }); }
+        for (const [x, z, s] of [[5.6, -6.4, 1], [13.6, 6.6, 0.9], [-6.6, -0.4, 0.7]].map(([x, z, s]) => [...afasta(x, z, s), s])) { pedra(o, x, z, s, '#8f8cb0', '#5f5c86'); o.bola(0.5 * s, '#f4f3ff', { x, z, y: 0.4 * s, sy: 0.35, lados: 12 }); }
         for (let j = 0; j < 12; j++) { const a = j * 1.9 + 0.4, r = 12 + (j % 3) * 0.4; o.bola(0.7, '#f1f0ff', { x: CX + Math.cos(a) * r, z: CZ + Math.sin(a) * r, y: -0.05, sy: 0.3, base: '#cfccee', lados: 14 }); }
       },
       ambiente(cena, est) { this.vivo = caindo(cena, 150, '#ffffff', 0.16, 1); return longe(cena, est, [[-18, -20, pico(12, 13, '#7f9ac8', '#5570a8', '#f1f0ff')], [0, -27, pico(15, 18, '#8fa9d4', '#5f7ab2', '#ffffff')], [18, -21, pico(12, 12, '#7f9ac8', '#5570a8', '#f1f0ff')], [-27, -4, pico(9, 9, '#8fa9d4', '#5f7ab2', '#f1f0ff')], [29, -8, pico(8, 8, '#8fa9d4', '#5f7ab2', '#f1f0ff')]]); } },
@@ -206,7 +213,7 @@
       lista: [[-6.4, 1.4, 1.2], [-5, -3.8, 1.1], [0.4, -6.6, 1.3], [7.6, -6.9, 1.1], [13, -3.8, 1.25], [14.7, 2.6, 0.95], [-6.6, 9.6, 0.8]],
       cenario(o) {
         ilha(o, '#7faa84', '#80698f', '#4d3f73', '#6b9a80');
-        for (const [x, z, s] of this.lista) copa(o, x, z, s, ['#ffb3c7', '#ff9dba', '#ffd0da'], '#c76a9a', '#6d4350', '#4a2f45');
+        for (const [x, z, s] of this.lista) cerejeira(o, x, z, s);
         for (const [x, z, s] of [[4, -6.7, 1], [-6.6, 4, 0.8], [13.5, 6.8, 0.9]]) pedra(o, x, z, s);
         for (const [x, z, s] of [[10.4, -6.2, 0.8], [-3, -5.8, 0.7]]) moita(o, x, z, s, '#7fb890', '#3f7568');
         for (let j = 0; j < 40; j++) { const a = j * 2.4, r = 10.6 + (j * 37 % 30) / 10; o.cil(0.1, 0.1, 0.02, j % 2 ? '#ffc4d2' : '#ffa8c0', { x: CX + Math.cos(a) * r, z: CZ + Math.sin(a) * r, y: 0.015, lados: 6 }); }
@@ -226,7 +233,7 @@
       lista: [[-6.4, -0.6, 1.3], [-4.8, -4.8, 1.6], [-0.6, -7, 1.1], [9.6, -6.6, 1.5], [13.6, -3, 1.2], [14.9, 3.4, 0.9]],
       cenario(o) {
         terreno(o, this, '#6f9880', '#5f6a86', '#38406a', '#8a96ac');
-        for (const [x, z, s] of this.lista) colunas(o, x, z, s);
+        for (const [x, z, s] of this.lista) for (const [a, b, k] of [[0, 0, 1.5], [0.75, 0.35, 0.95], [-0.6, 0.5, 0.7]]) pedra(o, x + a * s, z + b * s, s * k, '#a3aecb', '#67759a'); // granito alisado pelo gelo
         for (const [x, z, s] of [[3, -6.6, 1], [4.2, -6.9, 0.7]]) pedra(o, x, z, s, '#8a96ac', '#4f5a78');
         for (let j = 0; j < 14; j++) { const a = j * 2.4 + 1, r = 14.7 + (j % 4) * 0.8, x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r; pedra(o, x, z, 0.9 + (j % 3) * 0.4, '#5f6c88', '#38406a'); }
         faixa(this, 1.5, 1.7, (x, z, j) => { for (let q = 0; q < 3; q++) o.torno([[0.04, 0], [0.05, 0.25], [0, 0.55]], j % 2 ? '#a9c48c' : '#8fb488', { x: x + q * 0.13, z: z + (q % 2) * 0.1, rz: (1 - q) * 0.3, base: '#5a8a74', lados: 5 }); });
@@ -267,7 +274,7 @@
       cenario(o) {
         terreno(o, this, '#8cb06e', '#86795f', '#4f5870', '#a8ac9c');
         this.lista.forEach(([x, z, h], j) => { bambu(o, x, z, h, j); bambu(o, x + 0.6, z - 0.5, h - 1.6, j + 5); });
-        for (const [x, z, s] of [[-7, 8.4, 1], [13.6, 6, 0.9], [-7, 3.8, 0.7], [3.2, -5.4, 0.7]]) { pedra(o, x, z, s, '#9aa89a', '#667478'); o.bola(0.42 * s, '#8fc06a', { x, z, y: 0.38 * s, sy: 0.35, lados: 12 }); }
+        for (const [x, z, s] of [[-7, 8.4, 1], [13.6, 6, 0.9], [-7, 3.8, 0.7], [3.2, -5.4, 0.7]].map(([x, z, s]) => [...afasta(x, z, s), s])) { pedra(o, x, z, s, '#9aa89a', '#667478'); o.bola(0.42 * s, '#8fc06a', { x, z, y: 0.38 * s, sy: 0.35, lados: 12 }); }
       },
       ambiente(cena, est) { nevoa(cena, '#f4fadc', 0.42); this.vivo = mar(cena, this, '#6fb0a4', '', 0, '#f0fff0', 0.35); return longe(cena, est, [[-14, -22, colina(12, 8, '#8fc49c', '#7ab49a')], [6, -29, colina(12, 13, '#a6d2aa', '#8fc4a6')], [22, -18, colina(9, 7, '#8fc49c', '#7ab49a')], [-26, -4, colina(9, 7, '#8fc49c', '#7ab49a')]]); } },
     { id: 'baia', nome: 'Cais do Porto', dia: true, mar: (i, k) => k >= 4, ceu: '#3560ac 0%,#7ca4d8 40%,#f0d4c4 72%,#ffe2b0 100%', hemi: ['#dfe2ff', '#e0bc90', 1.6], sol: ['#ffe2b4', 2.4, [12, 10, 9]], morador: [-5.3, 6.2],
@@ -311,17 +318,17 @@
       cenario(o) {
         terreno(o, this, '#e0c48c', '#d8b48c', '#6fa8b0', '#f4e4bc');
         this.lista.forEach(([x, z, s], j) => palmeira(o, x, z, s, Math.atan2(z - CZ, x - CX) + (j % 2 ? 0.5 : -0.4)));
-        for (let j = 0; j < 16; j++) { const a = j * 2.4 + 0.9, r = 13.4 + (j % 4) * 0.9, x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r + 1, c = ['#ff8f8a', '#ffb85c', '#d88ae0'][j % 3]; for (let q = 0; q < 4; q++) o.cil(0.09, 0.13, 0.7, c, { x: x + Math.cos(q * 1.6) * 0.18, z: z + Math.sin(q * 1.6) * 0.18, y: -0.4, rx: Math.sin(q * 1.6) * 0.5, rz: -Math.cos(q * 1.6) * 0.5, lados: 7 }).bola(0.12, c, { x: x + Math.cos(q * 1.6) * 0.34, z: z + Math.sin(q * 1.6) * 0.34, y: -0.08, lados: 7 }); }
+        for (let j = 0; j < 16; j++) { const a = j * 2.4 + 0.9, r = 13.4 + (j % 4) * 0.9, x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r + 1; if (!molhado(x, z)) continue; const c = ['#ff8f8a', '#ffb85c', '#d88ae0'][j % 3]; for (let q = 0; q < 4; q++) o.cil(0.09, 0.13, 0.7, c, { x: x + Math.cos(q * 1.6) * 0.18, z: z + Math.sin(q * 1.6) * 0.18, y: -0.4, rx: Math.sin(q * 1.6) * 0.5, rz: -Math.cos(q * 1.6) * 0.5, lados: 7 }).bola(0.12, c, { x: x + Math.cos(q * 1.6) * 0.34, z: z + Math.sin(q * 1.6) * 0.34, y: -0.08, lados: 7 }); }
         for (const [x, z, s] of [[2, -6.6, 0.8], [-4.4, -5.6, 0.7], [9.4, -5.8, 0.8]]) moita(o, x, z, s, '#7fcc7a', '#3f9a80');
         for (let j = 0; j < 14; j++) { const a = j * 1.7 + 0.5, r = 12.6 + (j % 3) * 0.3, x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r; if (molhado(x, z)) continue; j % 3 ? o.bola(0.13, ['#fff4ec', '#ffb9c4', '#ffd9a0'][j % 3], { x, z, y: 0.05, sy: 0.5, lados: 9 }) : o.cil(0.22, 0.22, 0.07, '#ff7a5c', { x, z, y: 0.05, lados: 5 }); }
       },
       ambiente(cena, est) { this.vivo = mar(cena, this, 'rgba(70,206,202,1)', 'rgba(30,120,206,0.95)', 64, '#ffffff', 0.55); const il = s => o => { o.torno([[0, 0.6], [s * 0.7, 0.35], [s, -0.6]], '#f0dcae', { base: '#d8c49a', lados: 24 }); palmeira(o, 0, 0, s * 0.42, 0.6); palmeira(o, s * 0.35, 0.4, s * 0.34, 2.6); }; return longe(cena, est, [[-17, -20, il(4.4)], [14, -28, il(5.4)], [27, -8, il(4)], [-28, -2, il(3.8)], ...nuvens([[-4, -46, 12, 2.2], [26, -34, 11, 1.7], [-30, -26, 10, 1.6]])]); } },
     { id: 'aurora', nome: 'Fiorde nas ilhas Lofoten', mar: (i, k) => k >= 1, ceu: '#060c28 0%,#112a58 42%,#24607e 76%,#8fd0c4 100%', hemi: ['#a4c4ff', '#7a90c8', 1.65], sol: ['#d4f0ff', 2, [-10, 13, 10]], morador: [-5.4, 0.9],
-      lista: [[-7.2, -0.8, 1.2], [-5.2, -3.6, 1.4], [-1.4, -6.6, 1.15], [3.4, -7.2, 1.4], [8.6, -6.6, 1.2], [13, -3.6, 1.35], [15.2, 0.4, 1]],
+      lista: [[-7.2, -0.8, 1.2], [-6.6, -4.9, 1.4], [-1.4, -6.6, 1.15], [3.4, -7.2, 1.4], [8.6, -6.6, 1.2], [14.9, -4.6, 1.35], [15.2, 0.4, 1]],
       cenario(o) {
         terreno(o, this, '#a4b6e2', '#5f6f98', '#33457c', '#d8e4fa');
-        this.lista.forEach(([x, z, s], j) => j % 2 ? (pedra(o, x, z, s * 1.6, '#6f80a8', '#3f4c78'), o.bola(0.7 * s, '#e4ecff', { x, z, y: 0.75 * s, sy: 0.35, lados: 12 })) : pinheiro(o, x, z, s, true));
-        for (const [x, z, s] of [[-7, 5, 1.2], [15, 6.4, 1.3], [-6.4, 11, 1]]) { pedra(o, x, z, s, '#6f80a8', '#3f4c78'); o.bola(0.45 * s, '#e4ecff', { x, z, y: 0.42 * s, sy: 0.35, lados: 12 }); }
+        this.lista.forEach(([x, z, s], j) => j % 2 ? (o.bola(0.96 * s, '#6f80a8', { x, z, y: 0.224 * s, sy: 0.65, base: '#3f4c78', lados: 12 }), o.bola(0.7 * s, '#e4ecff', { x, z, y: 0.75 * s, sy: 0.35, lados: 12 })) : pinheiro(o, x, z, s, true));
+        for (const [x, z, s] of [[-7, 5, 1.2], [15, 6.4, 1.3], [-6.4, 11, 1]].map(([x, z, s]) => [...afasta(x, z, s), s])) { pedra(o, x, z, s, '#6f80a8', '#3f4c78'); o.bola(0.45 * s, '#e4ecff', { x, z, y: 0.42 * s, sy: 0.35, lados: 12 }); }
         for (let j = 0; j < 14; j++) { const a = j * 1.9 + 0.4, r = 12.3 + (j % 3) * 0.35, x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r; if (!molhado(x, z + 1)) o.bola(0.75, '#d4e0fa', { x, z, y: -0.05, sy: 0.3, base: '#a9bae6', lados: 14 }); }
       },
       ambiente(cena, est) { estrelas(cena, 420); const o1 = mar(cena, this, 'rgba(44,84,132,1)', 'rgba(60,140,150,0.85)', 58, '#c8fff0', 0.4), a = aurora(cena), n = caindo(cena, 90, '#ffffff', 0.13, 0.6); this.vivo = t => { n(t); o1(t); a.forEach((m, j) => { m.position.x = Math.sin(t * 0.12 + j * 2) * 3; m.material.opacity = 0.75 + Math.sin(t * 0.4 + j * 1.6) * 0.2; }); }; return longe(cena, est, [[-19, -24, pico(11, 9, '#5f78b4', '#3f5490', '#dce8ff')], [0, -30, pico(13, 11, '#6a84be', '#465c98', '#eaf2ff')], [20, -22, pico(10, 8, '#5f78b4', '#3f5490', '#dce8ff')], [-29, -3, pico(8, 9, '#6a84be', '#465c98', '#dce8ff')], [30, -5, pico(8, 10, '#5f78b4', '#3f5490', '#dce8ff')]]); } },
@@ -340,7 +347,7 @@
       cenario(o) {
         ilha(o, '#8fb45c', '#a8654a', '#6a4a68', '#7fa454');
         for (const [x, z, s] of this.lista) copa(o, x, z, s, ['#ffd23c', '#ffc02e', '#ffe070'], '#d08a2c');
-        faixa(this, 1.05, 1.1, (x, z, j) => { if (z > 12.4 && j % 2) return; o.torno([[0.12, 0], [0.4, 0.22], [0.36, 0.6], [0, 0.86]], j % 3 ? '#4f9450' : '#3f8248', { x, z, base: '#2f6448', lados: 8 }); for (let q = 0; q < (comMundo() ? 1 : 4); q++) o.bola(0.055, '#e0483c', { x: x + Math.cos(q * 1.6 + j) * 0.37, z: z + Math.sin(q * 1.6 + j) * 0.37, y: 0.3 + (q % 2) * 0.2, lados: 5 }); }, 1.4);
+        faixa(this, 1.05, 1.1, (x, z, j) => { if ((z > 12.4 && j % 2) || Math.abs(Math.max(Math.abs(x - CX), Math.abs(z - CZ)) - 9) < 0.85) return; /* corredor entre as fileiras, por onde o marceneiro passa */ o.torno([[0.12, 0], [0.4, 0.22], [0.36, 0.6], [0, 0.86]], j % 3 ? '#4f9450' : '#3f8248', { x, z, base: '#2f6448', lados: 8 }); for (let q = 0; q < (comMundo() ? 1 : 4); q++) o.bola(0.055, '#e0483c', { x: x + Math.cos(q * 1.6 + j) * 0.37, z: z + Math.sin(q * 1.6 + j) * 0.37, y: 0.3 + (q % 2) * 0.2, lados: 5 }); }, 1.4);
       },
       ambiente(cena, est) { const m = (r, h, a, b) => o => { colina(r, h, a, b)(o); for (let l = 0; l < 4; l++) for (let j = 0; j < 9; j++) { const q = 0.5 + j * 0.27, d = r * (0.3 + l * 0.13); o.bola(0.5, '#5a9a54', { x: Math.cos(q) * d, z: Math.sin(q) * d, y: h * (0.95 - 1.05 * (d / r) ** 2) + 0.15, sy: 0.7, base: '#3f7f58', lados: 7 }); } }; return longe(cena, est, [[-16, -21, m(12, 6, '#94bc62', '#5f9468')], [3, -27, m(15, 8, '#84b05c', '#588c6c')], [21, -18, m(11, 5.4, '#94bc62', '#5f9468')], [-27, -2, m(10, 5, '#84b05c', '#588c6c')], [-6, -44, colina(24, 15, '#8fb0c4', '#7f9cc0')], ...nuvens([[14, -38, 14, 1.5]])]); } },
     { id: 'amazonia', nome: 'Beira do rio Negro', mar: (i, k) => k >= 0, ceu: '#2c4a86 0%,#8a7aa4 36%,#f0a06c 68%,#ffdc8c 100%', hemi: ['#d8ccec', '#b49868', 1.6], sol: ['#ffd698', 2.6, [-10, 10, 11]], morador: [-5.4, -1.2],
@@ -366,7 +373,7 @@
       lista: [[-6.6, 1.4, 1.05], [-6, -3, 1.15], [14, 1.2, 1.1], [12.6, -4.4, 1.1], [2, -7.4, 1]],
       cenario(o) {
         terreno(o, this, '#84b264', '#96685a', '#54445c', '#b86a58');
-        for (const [x, z, s] of this.lista) cipreste(o, x, z, s, '#74b05c', '#3f7a58');
+        for (const [x, z, s] of this.lista) cipreste(o, x, z, s, '#74b05c', '#3f7a58'); // choupo: a mesma forma do cipreste, em verde claro
         const cor = ['#e8455c', '#ffc93c', '#f08ab8', '#ff8a3c', '#b070d8', '#fff2e4'];
         faixa(this, 0.5, 0.95, (x, z) => o.cil(0.03, 0.03, 0.3, '#5a9a54', { x, z, y: 0.15, lados: 4 }).torno([[0.07, 0], [0.13, 0.12], [0.1, 0.27], [0, 0.2]], cor[((Math.round((z + 9.4) / 0.95) % 6) + 6) % 6], { x, z, y: 0.28, lados: 6 }), 0.9);
       },
@@ -434,18 +441,19 @@
   // dois quadrados secos e livres na margem, perto do morador, para o marceneiro e o cachorro começarem fora da água
   const margem = m => { if (!m.mar) return null; const q = v => Math.floor(v / 2), cheio = new Set([...m.lista, m.morador].map(([x, z]) => q(x) + ',' + q(z))), c = []; for (const [i, k] of [...[4, 3, 2, 1, 0, -1, -2, -3].map(k => [-3, k]), ...[-2, -1, 0, 1, 2, 3].map(i => [i, -3])]) if (!m.mar(i, k) && !cheio.has(i + ',' + k)) c.push([i * 2 + 1, k * 2 + 1]); return c.slice(0, 2); };
   // para mapas-lugares.js e outros arquivos de paisagem
-  Pecas.CENARIO = { costa, aurora, CX, CZ, RAIO, NIVEL, ilha, pedra, moita, copa, pinheiro, palmeira, longe, colina, pico, caindo, recorte, terreno, mar, agua, anel, faixa, nuvem, nuvens, lua, estrelas, junco, cipreste, colunas, cristal, barco, bosque, nevoa, DENTRO };
+  Pecas.CENARIO = { cerejeira, costa, aurora, CX, CZ, RAIO, NIVEL, ilha, pedra, afasta, moita, copa, pinheiro, palmeira, longe, colina, pico, caindo, recorte, terreno, mar, agua, anel, faixa, nuvem, nuvens, lua, estrelas, junco, cipreste, colunas, cristal, barco, bosque, nevoa, DENTRO };
   const foraDaArea = m => { const o = []; if (m.mar) for (let i = -6; i < 10; i++) for (let k = -6; k < 10; k++) if ((i < -2 || i > 5 || k < -2 || k > 5) && m.mar(i, k)) o.push([i * 2 + 1, k * 2 + 1]); return o; }; // ninguém passeia na água
   Pecas.comMapa = function (est, m) {
-    let fundo = [], perto = []; const W = window.Cenario && Cenario.mundo(m);
+    let fundo = [], perto = []; const cheios = [], W = window.Cenario && Cenario.mundo(m);
     return { ...est, longe: W ? 330 : 0, olhar: W ? W.olhar || [0.62, 0.245, 1] : est.olhar, temPoste: false, sol: { ...est.sol, cor: m.sol[0], forca: m.sol[1], de: m.sol[2] || est.sol.de },
       corBrilho: m.dia ? '#7a4a1c' : est.corBrilho, // o brilho soma luz: de dia, forte, lavaria a parede
-      obstaculos: [], agua: m.agua, inicio: m.inicio || margem(m), relevo: m.relevo, nivelBase: m.nivelBase, alturaCentro: m.alturaCentro, fixos: [...m.lista, m.morador, ...foraDaArea(m)],
+      obstaculos: [], cheios, agua: m.agua, inicio: m.inicio || margem(m), relevo: m.relevo, nivelBase: m.nivelBase, alturaCentro: m.alturaCentro, fixos: [...m.lista, m.morador, ...foraDaArea(m)],
       ambiente(cena) { cena.add(new T.HemisphereLight(...m.hemi)); if (!W) fundo = m.ambiente(cena, est) || []; },
       cenario(o) {
         molhado = m.mar ? (x, z) => m.mar(Math.floor(x / 2), Math.floor(z / 2)) : () => false; const piso = (x, z) => m.nivel ? m.nivel(Math.floor(x / 2), Math.floor(z / 2)) * Pecas.H : 0;
-        if (W) Cenario.coletar(true); m.cenario(o); if (W) { perto = Cenario.coletar(false); for (const p of perto) p[5] = p[5] ?? piso(p[1], p[2]); }
+        roda = m.area || { i0: -2, i1: 5, k0: -2, k1: 5 }; if (W) Cenario.coletar(true); m.cenario(o); if (W) { perto = Cenario.coletar(false); for (const p of perto) p[5] = p[5] ?? piso(p[1], p[2]); }
         if (W) perto.gasto = o.partes.reduce((n, g) => n + (g.attributes ? g.attributes.position.count / 3 : 0), 0);
+        cheios.length = 0; cheios.push(...m.cheios || []); for (const [t, x, z] of perto) if (!/^(capim|flor|junco|tufo|moita|pedra|petalas)/.test(t)) cheios.push([x, z]); // árvore fora da lista: o marceneiro e o cachorro desviam (motor.js)
         o.dentro({ y: piso(...m.morador) }, () => Pecas.boneco(o, m.morador[0], m.morador[1], 1.2));
       },
       animar(cena) {

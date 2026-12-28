@@ -13,12 +13,14 @@ button.bl:active:not(:disabled){transform:translateY(4px);box-shadow:0 0 0 2px v
 /* coluna da direita */
 .lado{position:fixed;right:calc(12px + var(--sd));top:calc(78px + var(--st));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}.lado>*{pointer-events:auto}
 .ferramentas{display:flex;flex-direction:column;gap:6px}.ferramentas button.bl{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#fff0dcd9;box-shadow:0 0 0 1.5px #2a2350b3}.ferramentas button.bl:active:not(:disabled){transform:scale(.93);box-shadow:0 0 0 1.5px #2a2350b3}.ferramentas span{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
-.ferramentas button.bl[aria-pressed=true]{background:var(--lume)}.ferramentas button:disabled{color:#8b7f9b}
+.ferramentas button.bl[hidden]{display:none}.ferramentas button.bl[aria-pressed=true]{background:var(--lume)}.ferramentas button:disabled{color:#8b7f9b}
 #proximas{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px}#proximas[hidden]{display:none}
 #proximas [data-t]{position:relative;width:52px;height:52px;border-radius:50%;background:#2a235073;box-shadow:0 0 0 1.5px #fff0dc80}#proximas img{display:block;width:42px;height:42px;margin:0 auto;object-fit:contain}
 #proximas em{position:absolute;right:-4px;top:-4px;min-width:21px;height:20px;padding:0 4px;border-radius:10px;font:700 14px/20px "Averia Serif Libre",serif;background:var(--lua);color:var(--noite)}
 #proximas .sim{background:#ffc46bcc;box-shadow:0 0 0 3px var(--lume)}#proximas .espera img{opacity:.5}#proximas .indo{position:absolute;left:calc(50% - 26px);pointer-events:none}
 #proximas .todas{width:60px;height:56px;padding-bottom:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;line-height:1.1}body.completa #abrir{display:none}
+#proximas .lampada{width:52px;height:52px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff0dcd9;color:var(--noite);box-shadow:0 0 0 1.5px #fff0dc80}#proximas .lampada svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#proximas .lampada[aria-pressed=true]{background:var(--lume)}#proximas .lampada[aria-pressed=true]::after{content:"▲";font-size:9px;line-height:1}
 /* rodapé */
 .base{position:fixed;left:0;right:0;bottom:calc(var(--pe) + var(--sb));display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 calc(6px + var(--sd)) 0 calc(6px + var(--se));pointer-events:none}.base button{pointer-events:auto}
 .aviso{max-width:min(520px,100%);background:var(--lua);color:var(--noite);box-shadow:0 0 0 2px var(--noite);border-radius:14px;padding:6px 14px;font-size:16px;line-height:1.25;font-weight:700;text-align:center}.aviso:empty,.base:has(#pecadavez:not([hidden])) .convite{display:none}.aviso.ruim{background:#8e1f3c;color:#fff}
@@ -57,3 +59,6 @@ body[data-modo=revestir] .asa{flex:none}
 body #semsalvar{left:12px;transform:none;top:calc(80px + var(--st));width:min(420px,calc(100vw - 96px))}
 
 body:has(#veu.aberto) :is(#proximas,.base){visibility:hidden}
+/* a pinça em cima de barra ou botão ampliava a página inteira, sem volta pela tela 3D. Só a pinça sai, e só no que fica por cima do jogo: nas janelas e na tela inicial o zoom de quem enxerga pouco continua. Quem fechou a janela com a página ampliada desfaz a pinça nas barras */
+body>:not(dialog,#tela,#inicio){touch-action:pan-x pan-y}
+body.ampliada>:not(dialog,#tela,#inicio){touch-action:pan-x pan-y pinch-zoom}

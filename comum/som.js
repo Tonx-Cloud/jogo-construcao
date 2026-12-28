@@ -70,6 +70,8 @@
   const nota = (n, oitava = 0) => { const T = escalaAtual || TEMAS.padrao, l = T.mel.length, i = ((n % l) + l) % l; return hz(T.raiz % 12 + 72 + oitava * 12 + T.mel[i] + 12 * Math.floor(n / l)); };
   const sino = (K, d, t, f, v, dur = 0.5) => { tom(K, d, t, { f: f * 2.76, v: v * 0.14, d: dur * 0.3, a: 0.002 }); tom(K, d, t, { f: f * 2, v: v * 0.22, d: dur * 0.6, a: 0.002 }); return tom(K, d, t, { f, v, d: dur, a: 0.003 }); };
   const EFEITOS = {
+    ronco: (K, d, t) => { sopro(K, d, t, { tipo: 'lowpass', f: 260, ate: 520, v: 0.3, a: 0.35, d: 0.5 }); return tom(K, d, t + 0.95, { f: 520, ate: 300, tipo: 'sine', v: 0.08, a: 0.1, d: 0.45 }); },
+    hum: (K, d, t) => { tom(K, d, t, { f: 196, ate: 208, tipo: 'triangle', v: 0.2, a: 0.05, d: 0.28, corta: 700 }); return tom(K, d, t + 0.34, { f: 208, ate: 165, tipo: 'triangle', v: 0.24, a: 0.06, d: 0.55, corta: 700 }); },
     pegar: (K, d, t) => { const f = entre(300, 330); sopro(K, d, t, { f: 700, ate: 2200, q: 1.5, v: 0.12, a: 0.04, d: 0.16 }); return tom(K, d, t, { f, ate: f * 2, em: 0.14, tipo: 'triangle', v: 0.3, a: 0.012, d: 0.24 }); },
     girar: (K, d, t) => { const f = entre(480, 540); sopro(K, d, t, { f: 900, ate: 1900, q: 2, v: 0.24, a: 0.035, d: 0.13 }); return tom(K, d, t + 0.07, { f, ate: f * 1.12, v: 0.16, d: 0.09, a: 0.004, tipo: 'triangle' }); },
     encaixar: (K, d, t, o) => { batida(K, d, t, o.material); return sino(K, d, t + 0.05, nota(um([0, 1, 2])), 0.055, 0.35); },

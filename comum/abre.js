@@ -42,7 +42,7 @@
       abrir: (p, o) => vai(p, 1, o), fechar: (p, o) => vai(p, 0, o), alternar: (p, o) => vai(p, api.aberta(p) ? 0 : 1, o),
       por(p, u, sentido) {
         let e = fora.get(p); if (!e && u <= 0) return; if (!pode(p) || !viva(p)) return; const novo = !e; e ||= solta(p, sentido || ladoBom(p)); if (e.ate !== e.de) { andando--; e.de = e.ate = e.u; }
-        if (sentido && e.sentido !== sentido) vira(e, sentido); else if (!novo && Math.abs(e.u - u) < 1e-4) return;
+        if (sentido && e.sentido !== sentido) vira(e, sentido); else if (!novo && u > 0 && Math.abs(e.u - u) < 1e-4) return;
         e.u = e.de = e.ate = Math.max(0, Math.min(1, u)); if (!e.u) return larga(p, e); pinta(e);
       },
       fecharTudo({ ja = false } = {}) { for (const [p, e] of [...fora]) if (!viva(p)) larga(p, e); else if (ja) api.por(p, 0); else vai(p, 0, { som: false }); },
