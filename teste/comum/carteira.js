@@ -1,6 +1,6 @@
 // Moedas do jogo e materiais comprados. Tudo ganho jogando: não existe compra com dinheiro de verdade.
 (function () {
-  const CHAVE = 'jc-teste:carteira', LIVRES = 4;
+  const CHAVE = 'jc-teste:carteira', LIVRES = 4, GRATIS = [8, 9]; // Toras e Barro também vêm de graça
   // posição = acabamento; calibrado com testes/merge_robo.js
   const PRECOS = [0, 0, 0, 0, 330, 680, 560, 360, 430, 480, 790, 520];
   let est = { moedas: 0, tem: [] }, guardou = true;
@@ -25,7 +25,7 @@
     ganhar(n) { n = inteiro(n); if (n) { fresco(); est.moedas = inteiro(est.moedas + n); mudou(); } return est.moedas; },
     gastar(n) { n = inteiro(n); fresco(); if (n > est.moedas) return false; est.moedas -= n; mudou(); return true; },
     preco: m => PRECOS[m] ?? 0,
-    tem: m => m < LIVRES || est.tem.includes(m),
+    tem: m => m < LIVRES || GRATIS.includes(m) || est.tem.includes(m),
     comprar(m) {
       if (!Number.isInteger(m) || !PRECOS[m]) return false;
       fresco();
