@@ -326,7 +326,8 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     const lotes = window.Lotes && !matTraco && /[?&]lotes/.test(location.search) ? Lotes.criar(cena, casa, { corpo: material, luz: matLuz, vidro: matVidro, brilho: matBrilho, novo: k => k === 'corpo' ? est.material() : k === 'luz' ? matLuz.clone() : Object.assign(matVidro.clone(), { onBeforeCompile: sobeVapor }), longe: p => p.x && p.x[0] === '^' ? geosDe(p.t, p.m, p.x) : cacheLonge[nomeLonge(p)], fazLonge: geosLonge }) : null;
     if (lotes) cena.onBeforeRender = (r, c, camera) => lotes.prepara(camera, r.domElement.height);
     const historico = [], saindo = [];
-    let telhadoVisivel = true, versao = 0;
+    let telhadoVisivel = true, versao = 0, corte = null, corteVisto = ''; // corte = andar em que ele está, dentro de casa: o que fica acima some
+    const aparece = p => (corte === null || p.l <= corte) && (telhadoVisivel || !ehTelhado(p.t));
     const tem = c => mapa.get(c);
     const pintavel = t => !!est.tintas && !!window.Pecas.Tintas && Pecas.Tintas.tem(t); // sem est.tintas (a live) o jogo não pinta
     // p.solta = true: a peça está mexendo ou aberta, não pode entrar em lote. As malhas inteiras se escondem e o grupo partido entra no lugar.
@@ -375,7 +376,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       p.x = feitio(p); usar(p, 1); const g = montar(geosDe(p.t, p.m, p.x));
       posar(p, g); g.userData.peca = p;
       p.obj = g; mapa.set(chave(p), p); casa.add(g); versao++;
-      if (ehTelhado(p.t)) g.visible = telhadoVisivel;
+      g.visible = aparece(p);
       if (animar && !semMovimento) p.nasceu = performance.now();
       revestirVizinhas(p); mudouSombra();
     }
@@ -468,7 +469,18 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       const a = alvo(p), d = a.distanceTo(cam.position); ray.set(cam.position, a.sub(cam.position).normalize()); ray.far = d - 0.7;
       const h = ray.intersectObjects(casa.children.filter(o => o.visible).map(o => o.children[0]), false).length; ray.far = Infinity; return h > 0;
     }
-    const ladoCerto = (t, i, k, l) => Pecas.encosta ? Pecas.encosta.giro({ t, i, k, l }, tem) : undefined;
+    // telhado encostado em outro se vira igual a ele: na fileira, o mesmo lado; do outro lado da cumeeira, o oposto. Na ponta, a parede de baixo aceita qualquer giro e a peça ficava torta
+    function giroDoVizinho(t, i, k, l) {
+      if (FAMILIA[t] !== 't' || igual(t) !== 'telhado') return undefined;
+      let melhor, nota = 0;
+      for (let r = 0; r < 4; r++) {
+        const tem1 = (g, quero) => { const [a, b] = DIR[g]; return juntas(tem, `t,${i + a},${k + b},${l}`).some(q => igual(q.t) === 'telhado' && q.r === quero); };
+        const n = (tem1((r + 1) % 4, r) ? 2 : 0) + (tem1((r + 3) % 4, r) ? 2 : 0) + (tem1((r + 2) % 4, (r + 2) % 4) ? 1 : 0);
+        if (n > nota) { nota = n; melhor = r; }
+      }
+      return melhor;
+    }
+    const ladoCerto = (t, i, k, l) => (Pecas.encosta ? Pecas.encosta.giro({ t, i, k, l }, tem) : undefined) ?? giroDoVizinho(t, i, k, l);
     function procurar(sugerir) {
       if (!escolhida) { prev = null; return; }
       const t = escolhida, px = (ponteiro.x + 1) / 2 * innerWidth, py = (1 - ponteiro.y) / 2 * innerHeight;
@@ -618,7 +630,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
         const p = { t: prev.t, i: prev.i, k: prev.k, l: prev.l, r: prev.r, m: prev.m, c: pintavel(prev.t) ? corDe(prev.t) : '' }, antiga = tem(chave(p));
         if (antiga) { if (antiga.t === p.t) p.r = antiga.r; excluir(antiga); }
         const voo = semMovimento ? null : api.mestre.soltar();
-        incluir(p, true); if (voo) p.voo = voo; else pousou(p); historico.push({ pos: p, antiga }); api.cao.colocou(alvo(p)); const salvou = guardar();
+        incluir(p, true); if (voo) p.voo = voo; else pousou(p); historico.push({ pos: p, antiga }); api.cao.colocou(alvo(p)); if (p.t === 'casinhacao') api.cao.casinha(p.obj); const salvou = guardar();
         procurar(!temPonteiro); mostrar(); avisar(salvou ? {} : { erro: 'Peça colocada, mas este navegador não deixou salvar.' });
       },
       // pintar: 'parte' é 0 (cor principal) ou 1 (segunda); id vazio volta à cor original. Vale para o móvel marcado ou para o que está na mão
@@ -688,7 +700,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       cobre: ehTelhado,
       telhado() {
         telhadoVisivel = !telhadoVisivel; Som.efeito(telhadoVisivel ? 'fechar' : 'abrir');
-        for (const p of mapa.values()) if (ehTelhado(p.t)) p.obj.visible = telhadoVisivel;
+        for (const p of mapa.values()) p.obj.visible = aparece(p);
         mudouSombra(); avisar({ recado: telhadoVisivel ? 'Telhado de volta.' : 'Telhado escondido. Toque de novo para pôr de volta.' });
       },
       // usado só para conferir o desempenho e as regras durante os testes
@@ -848,10 +860,30 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     // mão vazia: o toque chama o carpinteiro para aquele lugar, por fora ou por dentro da casa
     function chamar(p) {
       const telha = p && telhadoVisivel && ehTelhado(p.t); // tocou no telhado: é o lugar atrás dele, por fora
+      if (p && !telha && jeitoDe(p)) return usarMovel(p, jeitoDe(p));
+      if (p && sobe(p) | p.t === 'cantoescada') return escalar(p); // tocou na escada: vai para a outra ponta
       const alvo = p && ultimoToque && !telha ? ultimoToque : ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -nivelBase * H), new T.Vector3()); if (!alvo) return;
       const r = trajeto(mestre.casaAtual(), alvo, telha); if (!r) return;
       mestre.andar(r.pontos); Som.efeito('toque');
-      const { i, k, l } = r.fim; if (l >= 0 && telhadoVisivel && [1, 2, 3].some(n => mapa.has(`t,${i},${k},${l + n}`) || mapa.has(`c,${i},${k},${l + n}`))) avisar({ recado: 'Ele entrou. Toque na casinha para ver por dentro.' });
+      const { i, k, l } = r.fim; if (p && !telha && p.l >= 1 && l < p.l && FAMILIA[p.t] === 'c') avisar({ recado: 'Não tem caminho até aí em cima. Falta escada ou passagem.' });
+    }
+    // o que ele sabe usar
+    const USOS = [[/^(cama|beliche|futon|rededormir)/, 'deitar'], [/^(banco$|balanco)/, 'admirar'], [/^(cadeira|sofa|poltrona)/, 'sentar'], [/^(fogao(?!sauna)|fogueira$)/, 'cozinhar'], [/^(mesa|geladeira)/, 'comer'], [/^(banheira|ofuro)/, 'banho'], [/^(estante|escrivaninha)/, 'ler'], [/^piano/, 'tocar'], [/^(lareira|fogaosauna)/, 'aquecer'], [/^pia$/, 'lavar']];
+    const jeitoDe = p => (USOS.find(([re]) => re.test(p.t)) || [])[1];
+    function usarMovel(p, jeito) {
+      const t = trajeto(mestre.casaAtual(), alvo(p)); if (!t) return;
+      if (t.fim.l !== Math.max(-1, p.l) && p.l >= 1 || Math.abs(t.fim.i - p.i) + Math.abs(t.fim.k - p.k) > 1) { mestre.andar(t.pontos); return avisar({ recado: 'Não tem caminho até aí. Falta porta, escada ou passagem.' }); }
+      const bases = [...mapa.values()].filter(q => q.t === 'fundacao' || q.t === 'palafita'), media = c => bases.reduce((s, q) => s + (q[c] + 0.5) * S, 0) / bases.length;
+      mestre.andar(t.pontos); mestre.usar(jeito, p.obj, jeito === 'admirar' && bases.length ? { x: media('i'), z: media('k') } : null); Som.efeito('toque');
+    }
+    function escalar(p) {
+      const de = mestre.casaAtual(), desce = de.l > p.l, lados = p.t === 'cantoescada' ? [(p.r + 2) % 4, (p.r + 3) % 4] : [(p.r + 2) % 4];
+      let r = null;
+      for (const g of lados) { const s = desce ? -1 : 1, i = p.i + DIR[g][0] * s, k = p.k + DIR[g][1] * s, l = p.l + (desce ? 0 : 1);
+        const t = trajeto(de, new T.Vector3((i + 0.5) * S, F + l * H, (k + 0.5) * S)); if (!t) continue; r = r || t; if (t.fim.i === i && t.fim.k === k && t.fim.l === l) { r = t; break; } }
+      if (!r) return;
+      mestre.andar(r.pontos); Som.efeito('toque');
+      if (!desce && r.fim.l <= p.l) avisar({ recado: 'Essa escada não leva a lugar nenhum: falta piso ou passagem lá em cima.' });
     }
     function trajeto(de, alvo, soFora) { // o mapa de caminhada é o mesmo do passeio em vídeo; no campo sem lista própria, árvore e pedra também barram
       const fixos = est.fixos || [...obstaculos, ...Pecas.PAISAGEM.arvores, ...Pecas.PAISAGEM.moitas, ...Pecas.PAISAGEM.pedras].map(([x, z]) => [x, z]);
@@ -872,12 +904,22 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     const mestre = api.mestre = Pecas.marceneiro(cena, { est, material, cam, caminhos, parado: semMovimento, casa: {
       existe: n => mapa.has(`c,${n.i},${n.k},${n.l}`), sair: de => trajeto(de, null),
       abre: (p, sentido) => abre.pode(p) && !abre.aberta(p) && (abre.abrir(p, { sentido }), true), fecha: p => { if (mapa.has(chave(p))) abre.fechar(p); } } });
-    const cao = api.cao = Pecas.cachorro(cena, { est, material, cam, caminhos, dono: mestre, parado: semMovimento });
+    const cao = api.cao = Pecas.cachorro(cena, { est, material, cam, caminhos, dono: mestre, parado: semMovimento, vaos: () => [...mapa.values()].filter(p => p.l === 0 && /^(porta|janela|veneziana|shoji|oculo|meiajanela)/.test(p.t)).map(p => {
+      const [a, b] = DIR[p.r], piso = (i, k) => mapa.has(`c,${i},${k},0`), fora = piso(p.i + a, p.k + b) ? (piso(p.i, p.k) ? null : [p.i, p.k]) : [p.i + a, p.k + b];
+      return fora && { fora, ponto: new T.Vector3((p.i + 0.5 + a * 0.5) * S, 1, (p.k + 0.5 + b * 0.5) * S) }; }).filter(Boolean) });
     if (nivelBase) mestre.grupo.position.y = cao.grupo.position.y = nivelBase * H;
     const naMao = () => escolhida && prev ? { chave: escolhida + prev.m + corDe(escolhida), montar: () => { const g = montar(geosDe(prev.t, prev.m, corDe(prev.t) && '~' + corDe(prev.t))); g.traverse(o => { o.castShadow = false; }); return g; }, lugar: lugar(prev), giro: prev.r * Math.PI / 2, centro: alvo(prev) } : null;
 
     // ---------- quadro a quadro ----------
     const anima = est.animar && est.animar(cena, casa);
+    // entrou em casa: telhado, piso de cima e andares de cima somem sozinhos; saiu, voltam
+    function acompanha() {
+      const o = mestre.onde(), i = Math.floor(o.x / S), k = Math.floor(o.z / S), l = Math.max(0, Math.floor((o.y - F) / H + 0.5));
+      const pode = o.y > 0.25 && !(window.Passeio && Passeio.atual) && !(window.Inicio && Inicio.aberto()), visto = `${pode},${i},${k},${l},${versao}`;
+      if (visto === corteVisto) return; corteVisto = visto;
+      const novo = pode && [...mapa.values()].some(p => p.i === i && p.k === k && p.l > l && (FAMILIA[p.t] === 'c' || ehTelhado(p.t))) ? l : null;
+      if (novo === corte) return; corte = novo; for (const p of mapa.values()) p.obj.visible = aparece(p); mudouSombra();
+    }
     function quadro(agora) {
       if (pendente) {
         pendente = false;
@@ -910,6 +952,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       if (luz.visible && !semMovimento) luz.material.opacity = 0.86 + Math.sin(agora / 420) * 0.14;
       if (anima) anima(semMovimento ? 0 : agora / 1000, cam);
       mestre.quadro(agora / 1000, naMao(), marcada ? alvo(marcada) : null);
+      acompanha();
       cao.quadro(agora / 1000, escolhida && prev ? alvo(prev) : null);
       controles.update(); refazFotos();
       // girando em volta da casa a câmera pode entrar num morro: ela passa por cima, só neste quadro
@@ -930,12 +973,12 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     desfazer: '<path d="M9 6L4.5 10.5 9 15M5 10.5h9a5 5 0 0 1 0 10h-3"/>', tirar: '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5"/>',
     pintar: '<path d="M4 20c0-3 1.5-4.5 3.5-4.5S11 17 11 18.5 9.5 21 7.5 21 5 20.5 4 20zM9.5 14.5L18 4.2c1.2-1.3 3 .4 1.9 1.8L12 16"/>',
     sugestao: '<path d="M9.5 20.5h5M9 17.5h6v-2.3a5.8 5.8 0 1 0-6 0z"/>', estante: '<path d="M3 11h18M3 20h18M5 11V5h5v6M14 11V7.5h5V11M6 20v-5h4v5M14 20l2.5-5 2.5 5"/>', modo: '<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>', material: '<path d="M4 5h16v14H4zM4 9.7h16M4 14.3h16M10 5v4.7M15 9.7v4.6M9 14.3V19"/>',
-    telhado: '<path d="M4 8.5L12 3l8 5.5M6 14v6.5h12V14M5 14h14"/>', voltar: '<path d="M14.5 5.5L8 12l6.5 6.5"/>', construir: '<path d="M4 20l9.5-9.5M11 5.5l3-2 6.5 6.5-2 3-2.5-.5-4.5-4.5z"/>',
+    telhado: '<path d="M4 8.5L12 3l8 5.5M6 14v6.5h12V14M5 14h14"/>', voltar: '<path d="M14.5 5.5L8 12l6.5 6.5"/>', inicio: '<path d="M3 12l9-7.5L21 12M6 11v8.5h12V11"/>', ver: '<path d="M3 8h11v9H3zM14 11.5l7-3.5v9l-7-3.5"/>', construir: '<path d="M4 20l9.5-9.5M11 5.5l3-2 6.5 6.5-2 3-2.5-.5-4.5-4.5z"/>',
   };
   function ligarInterface(J) {
     const $ = s => document.querySelectorAll(s);
     for (const el of $('[data-icone]')) el.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[el.dataset.icone]}</svg>`);
-    const acoes = { girar: J.girar, colocar: J.colocar, cancelar: J.cancelar, desfazer: J.desfazer, tirar: J.modoTirar, pintar: J.modoPintar, telhado: J.telhado };
+    const acoes = { inicio: () => window.Inicio && Inicio.voltar(), girar: J.girar, colocar: J.colocar, cancelar: J.cancelar, desfazer: J.desfazer, tirar: J.modoTirar, pintar: J.modoPintar, telhado: J.telhado };
     for (const el of $('[data-acao]')) el.addEventListener('click', () => { acoes[el.dataset.acao](); el.blur(); });
     const cats = document.querySelector('[data-cats]'), pecas = document.querySelector('[data-pecas]');
     let cat = 0;
@@ -963,7 +1006,8 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       for (const b of $('[data-acao=desfazer]')) b.disabled = !e.podeDesfazer;
       for (const b of $('[data-acao=tirar]')) b.setAttribute('aria-pressed', e.tirando);
       for (const b of $('[data-acao=pintar]')) b.setAttribute('aria-pressed', e.pintando);
-      for (const b of $('[data-acao=telhado]')) { b.hidden = e.telhadoVisivel && ![...J.mapa.values()].some(p => J.cobre(p.t)); b.setAttribute('aria-pressed', !e.telhadoVisivel); b.querySelector('span').textContent = e.telhadoVisivel ? 'Ver por dentro' : 'Pôr o telhado'; }
+      // andando, o telhado some sozinho: o botão só serve para pôr peça lá dentro
+      for (const b of $('[data-acao=telhado]')) { b.hidden = e.telhadoVisivel && !(e.escolhida && [...J.mapa.values()].some(p => J.cobre(p.t))); b.setAttribute('aria-pressed', !e.telhadoVisivel); b.querySelector('span').textContent = e.telhadoVisivel ? 'Ver por dentro' : 'Pôr o telhado'; }
       let txt = J.mapa.size ? '' : 'Toque em Peças pra começar.';
       if (e.pintando) txt = e.marcada ? `Pintando: ${PECAS[e.marcada.t].toLowerCase()}. Escolha a cor.` : `${J.toque ? 'Toque' : 'Clique'} no móvel que você quer pintar.`;
       else if (e.tirando) txt = e.marcada ? `Selecionada: ${PECAS[e.marcada.t].toLowerCase()}. ${J.toque ? 'Toque em Tirar.' : 'Clique pra tirar.'}` : `${J.toque ? 'Toque' : 'Passe o mouse'} na peça que você quer tirar.`;

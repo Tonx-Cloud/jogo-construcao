@@ -73,5 +73,5 @@
     addEventListener('resize', () => setTimeout(afasta)); // depois da estante, que também mexe na folga
     api = { entrar, voltar }; bolinha(); if (aberto) mostrar(); else anota();
   }
-  window.Inicio = { ligar, aberto: () => aberto, entrar: s => { if (api) api.entrar(s); }, ultima };
+  window.Inicio = { ligar, aberto: () => aberto, entrar: s => { if (api) api.entrar(s); }, voltar: () => { if (api) api.voltar(); }, ultima };
 })();

@@ -30,7 +30,7 @@
     return { livre, celula, alcance, rota, meio: [area.i0 + area.i1 + 1, area.k0 + area.k1 + 1], folga: area.i1 - area.i0 > 7 || area.k1 - area.k0 > 7 ? 4 : Infinity };
   };
 
-  Pecas.cachorro = function (cena, { est, material, cam, caminhos, dono, parado }) {
+  Pecas.cachorro = function (cena, { est, material, cam, caminhos, dono, parado, vaos = () => [] }) {
     const parte = (pai, pos, fn) => {
       const o = new Obra({ ...est, contorno: null }); fn(o); const g = new T.Group(); g.position.set(...pos);
       const m = o.geos(); if (m.corpo) { const q = new T.Mesh(m.corpo, material); g.add(q); } pai.add(g); return g;
@@ -71,10 +71,47 @@
     const olho = new T.Vector3(), dir = new T.Vector3();
     const suave = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
+    // casinha nova: ele corre até a porta, comemora, entra, espia lá de dentro, sai e agradece
+    let lar = null;
+    const ETAPAS = [1.5, 1.0, 0.9, 1.4, 0.9, 0.4]; // chegar, comemorar, entrar, lá dentro, sair, agradecer
+    function naCasinha(t) {
+      const casaDele = lar.obj; if (!casaDele.parent) { lar = null; raiz.scale.setScalar(1.2); return 0; } // tiraram a casinha
+      let u = t - lar.t0, e = 0; while (e < ETAPAS.length && u >= ETAPAS[e]) u -= ETAPAS[e++];
+      if (e !== lar.e) { lar.e = e; if (e === 1) { pulo = t; latir(2); } if (e === 3) latir(1); if (e === 5) { amorEm = t; pulo = t; latir(2); } }
+      const v = e < ETAPAS.length ? u / ETAPAS[e] : 1, olha = (x, z) => { raiz.rotation.y += curto(Math.atan2(x, z) - raiz.rotation.y) * 0.25; };
+      let anda = 0;
+      if (e === 0) { raiz.position.lerpVectors(lar.de, lar.porta, v); dir.subVectors(lar.porta, lar.de); olha(dir.x, dir.z); anda = 1; }
+      else if (e === 1) { giraAte = t + 0.05; raiz.position.copy(lar.porta); }
+      else if (e === 2) { raiz.position.lerpVectors(lar.porta, lar.dentro, v); olha(-lar.frente.x, -lar.frente.z); raiz.scale.setScalar(1.2 - 0.4 * v); anda = 1; }
+      else if (e === 3) { raiz.position.copy(lar.dentro); olha(lar.frente.x, lar.frente.z); }
+      else if (e === 4) { raiz.position.lerpVectors(lar.dentro, lar.porta, v); olha(lar.frente.x, lar.frente.z); raiz.scale.setScalar(0.8 + 0.4 * v); anda = 1; }
+      else { raiz.position.copy(lar.porta); dir.subVectors(cam.position, raiz.position); olha(dir.x, dir.z); olhaCam = t + 1.6; }
+      if (e >= ETAPAS.length) { lar = null; raiz.scale.setScalar(1.2); raiz.position.y = 0; }
+      return anda;
+    }
+
+    // dono lá dentro (ou a câmera passeando): ele vai para perto de uma porta ou janela e espia
+    let vigia = null, estavaDentro = false;
+    function espiar() {
+      // no passeio a câmera está dentro: vale o vão mais perto dela. Fora dele, o que está virado para quem joga
+      const passeio = !!(window.Passeio && Passeio.atual), nota = v => { const fora = new T.Vector3((v.fora[0] + 0.5) * S, 1, (v.fora[1] + 0.5) * S).sub(v.ponto).normalize();
+        return passeio ? v.ponto.distanceTo(cam.position) : -10 * fora.dot(new T.Vector3().subVectors(cam.position, v.ponto).setY(0).normalize()) + v.ponto.distanceTo(dono.onde()) * 0.3; };
+      const v = vaos().sort((a, b) => nota(a) - nota(b));
+      const { out, veio } = alcance();
+      for (const vao of v) { const c = out.find(([i, k]) => i === vao.fora[0] && k === vao.fora[1]); if (c) { rota = caminhos.rota(veio, vao.fora); correndo = true; return vao.ponto; } }
+      return null;
+    }
+
     return {
       grupo: raiz,
       comSom: true,
       colocou(p) { foco = p.clone(); focoAte = agora + 7; ultimaAcao = agora; pulo = agora; if (Math.random() < 0.3) latir(1); },
+      casinha(obj) {
+        if (parado) return;
+        obj.updateMatrixWorld(true); const c = obj.getWorldPosition(new T.Vector3()), frente = new T.Vector3(0, 0, 1).applyQuaternion(obj.getWorldQuaternion(new T.Quaternion())).setY(0).normalize();
+        lar = { obj, t0: agora, e: -1, frente, de: raiz.position.clone(), porta: c.clone().addScaledVector(frente, 1.15), dentro: c.clone().addScaledVector(frente, 0.12) };
+        lar.dentro.y += 0.1; lar.porta.y = c.y; rota = []; ultimaAcao = agora;
+      },
       festa() { ultimaAcao = agora; amorEm = agora; giraAte = agora + 1.5; rota = []; latir(3); },
       tirou(p) { if (Math.random() < 0.2) Som.latido('chorinho'); foco = p.clone(); focoAte = agora + 5; ultimaAcao = agora; },
       carinho() { ultimaAcao = agora; amorEm = agora; pulo = agora; rota = []; latir(2); },
@@ -83,7 +120,10 @@
         const dt = limitar(t - agora, 0, 0.1); agora = t;
         if (mira) { foco = mira; focoAte = t + 4; ultimaAcao = t; }
         const atento = foco && t < focoAte, chao = Math.hypot((foco?.x ?? 0) - raiz.position.x, (foco?.z ?? 0) - raiz.position.z), aqui = livre(...celula(raiz.position));
-        if (!parado) {
+        const naCasa = lar ? (ultimaAcao = t, rota = [], naCasinha(t)) : -1;
+        const dentro = !!(window.Passeio && Passeio.atual) || (dono.casaAtual && dono.casaAtual().l >= 0);
+        if (dentro !== estavaDentro) { estavaDentro = dentro; vigia = dentro && !lar && !parado ? espiar() : null; if (dentro) ultimaAcao = t; }
+        if (!parado && naCasa < 0 && !vigia) {
           if (!rota.length && !aqui) ir(foco || raiz.position, true, 4);
           else if (atento && t > proximaIda && !rota.length && (chao < 2.4 || dono.onde().distanceTo(raiz.position) > 4.6)) ir(dono.onde(), true, 2.4);
           else if (!atento && !rota.length && t > proximaGraca && t - ultimaAcao < 50) {
@@ -92,7 +132,7 @@
           }
         }
         // andar
-        let andando = 0;
+        let andando = Math.max(0, naCasa);
         if (rota.length) {
           dir.subVectors(rota[0], raiz.position).setY(0); const falta = dir.length();
           if (falta < 0.12) rota.shift();
@@ -103,15 +143,15 @@
         if (girando) { raiz.rotation.y += 9 * dt; passo += dt * 15; }
         sent = suave(sent, andando || girando || dorme ? 0 : 1, 7, dt); deit = suave(deit, dorme ? 1 : 0, 3, dt);
         // para onde olha
-        if (t < olhaCam) olho.copy(cam.position); else if (atento) olho.copy(foco); else olho.set(caminhos.meio[0], 1.5, caminhos.meio[1]);
+        if (t < olhaCam) olho.copy(cam.position); else if (vigia) olho.copy(vigia); else if (atento) olho.copy(foco); else olho.copy(cam.position);
         dir.subVectors(olho, raiz.position); let vira = curto(Math.atan2(dir.x, dir.z) - raiz.rotation.y);
         if (!andando && !girando && !dorme && Math.abs(vira) > 0.7) raiz.rotation.y += limitar(vira, -4 * dt, 4 * dt);
         const sobe = Math.atan2(dir.y - 0.8, Math.hypot(dir.x, dir.z));
-        cabeca.rotation.y = suave(cabeca.rotation.y, dorme || andando ? 0 : limitar(vira, -1, 1), 8, dt);
+        cabeca.rotation.y = suave(cabeca.rotation.y, dorme || andando ? 0 : limitar(vira, -1, 1) + (!atento && !vigia && Math.sin(t * 0.27) > 0.85 ? Math.sin(t * 2.2) * 0.8 : 0), 8, dt);
         const lat = latidos.find(l => t >= l && t < l + 0.2), forca = lat ? Math.sin((t - lat) / 0.2 * Math.PI) : 0;
         if (latidos.length && t >= latidos[0] + 0.2) latidos.shift();
         if (lat && lat !== balaoEm) { balaoEm = lat; if (this.comSom) Som.latido(t < giraAte ? 'feliz' : 'curto'); }
-        const pende = atento && !andando && t > olhaCam ? Math.sin(t * 0.8) > 0.55 ? 0.3 : 0 : 0;
+        const pende = !andando && !dorme ? Math.sin(t * 0.8) > 0.55 ? 0.3 : Math.sin(t * 0.8) < -0.8 ? -0.3 : 0 : 0;
         cabeca.rotation.z = suave(cabeca.rotation.z, pende, 6, dt); // inclina a cabeça, curioso
         cabeca.rotation.x = -tronco.rotation.x - (dorme || andando ? 0 : limitar(sobe, -0.4, 0.6)) - forca * 0.3 + deit * 0.25;
         boca.rotation.x = forca * 0.75 + (dorme ? 0 : 0.12 + Math.sin(t * 9) * 0.05);
