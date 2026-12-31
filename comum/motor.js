@@ -302,7 +302,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     }
     const cache = {};
     // x: o que muda numa peça sem mudar a peça ('vao': escada com guarda-corpo no andar de cima; 'piso3_1': revestimento 3 numa peça de giro 1; '~azul+mel': cor do móvel)
-    const faz = (t, m, x) => { const V = (Pecas.VARIANTES || {})[t], o = new Obra(V ? est : Pecas.comAcabamento(est, m)), v = /^piso(\d+)_(\d)$/.exec(x); if (V) o.variante = V[m] || V[0]; if (x[0] === '~') Pecas.Tintas.pintar(o, t, m, x.slice(1)); if (x[0] === '^') o.feitio = x; if (v) Pecas.reveste(o, t, +v[1], +v[2]); else FORMAS[t](o); if (x === 'vao') Pecas.vaoEscada(o); return Pecas.enxuga(o.geos()); };
+    const faz = (t, m, x) => { const V = (Pecas.VARIANTES || {})[t], o = new Obra(V ? est : Pecas.comAcabamento(est, m)), v = /^piso(\d+)_(\d)$/.exec(x); if (V) o.variante = V[m] || V[0]; if (x[0] === '~') Pecas.Tintas.pintar(o, t, m, x.slice(1)); if (x[0] === '^') o.feitio = x; const co = /^corda(\d+)_(\d+)$/.exec(x); if (co) o.cordas = [+co[1], +co[2]]; if (v) Pecas.reveste(o, t, +v[1], +v[2]); else FORMAS[t](o); if (x === 'vao') Pecas.vaoEscada(o); return Pecas.enxuga(o.geos()); };
     const usos = new Map(); // só as malhas da colina, que mudam a cada bloco de terra
     function usar(p, s) { if (!p.x || p.x[0] !== '^') return; const c = p.t + (p.m || 0) + p.x, n = (usos.get(c) || 0) + s; if (n > 0) return void usos.set(c, n); usos.delete(c); const g = cache[c]; delete cache[c]; delete abertas[c]; if (g) for (const q of [g.corpo, g.luz, g.vidro]) if (q) { q.userData.avulsa = true; q.dispose(); } }
     const geosDe = (t, m = 0, x = '') => cache[t + m + x] || (cache[t + m + x] = faz(t, m, x));
@@ -336,9 +336,20 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     const abre = Abre.criar({ mapa, chave, molde: aberta, montar, soltar, assentar, sombra: mudouSombra, parado: semMovimento, som: (nome, p) => Som.efeito(p.t === 'shoji' ? 'correr' : nome) });
     const ehTelhado = t => ehCobertura(t) || igual(t) === 'empena' || t === 'empenadomeio' || FAMILIA[t] === 'h';
 
+    // a ponte tira a corda do lado onde outra passagem encosta, e fecha a ponta que sobra na água quando vira esquina
+    function cordas(p, ver) {
+      let ligado = 0, quantos = 0;
+      for (let d = 0; d < 4; d++) {
+        const w = (d + p.r) % 4, i = p.i + DIR[w][0], k = p.k + DIR[w][1], q = ver(`k,${i},${k},-1`);
+        if (q ? q.t !== 'pontearco' || q.r % 2 === w % 2 : ['', ',a', ',b'].some(s => ver(`c,${i},${k},0${s}`))) { ligado |= 1 << d; quantos++; }
+      }
+      let corda = 10 & ~ligado;
+      if (quantos > 1) for (const d of [0, 2]) { const w = (d + p.r) % 4; if (!(ligado & 1 << d) && agua.has(`${p.i + DIR[w][0]},${p.k + DIR[w][1]}`)) corda |= 1 << d; }
+      return ligado || corda !== 10 ? `corda${corda}_${ligado}` : '';
+    }
     function feitio(p) {
       if (Pecas.encosta && Pecas.encosta.usa(p.t)) return Pecas.encosta.feitio(p, tem, terraDe);
-      if (p.rv) return `piso${p.rv}_${p.r % 4}`; if (p.c) return '~' + p.c;
+      if (p.rv) return `piso${p.rv}_${p.r % 4}`; if (p.c) return '~' + p.c; if (p.t === 'ponte') return cordas(p, tem);
       if (p.t !== 'escada' || naCelulaDe('m', p.i, p.k, p.l + 1)) return '';
       const [a, b] = p.r % 2 ? [0, 1] : [1, 0]; return [1, -1].some(s => naCelulaDe('c', p.i + s * a, p.k + s * b, p.l + 1)) ? 'vao' : '';
     }
@@ -349,7 +360,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
     }
     function revestirVizinhas(q) { // escada pelo vão; frente e terra da colina pela altura do gramado em volta
       const e = Pecas.encosta, colina = e && (e.usa(q.t) || q.t === 'lareira'), perto = p => colina && e.usa(p.t) && Math.abs(p.i - q.i) <= e.LONGE && Math.abs(p.k - q.k) <= e.LONGE;
-      for (const p of mapa.values()) if (p.t === 'escada' || perto(p)) revestir(p); if (colina) for (const p of terras.values()) if (perto(p)) revestir(p);
+      for (const p of mapa.values()) if (p.t === 'escada' || p.t === 'ponte' || perto(p)) revestir(p); if (colina) for (const p of terras.values()) if (perto(p)) revestir(p);
     }
     function aterrar(i, k, n) {
       const c = `${i},${k}`; let p = terras.get(c); if ((p ? p.n : 0) === n) return false;
@@ -747,7 +758,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
       api.retrato = (tela2, ...o) => { fila.delete(tela2); if (!retrata(tela2, ...o)) espera(tela2, () => retrata(tela2, ...o)); };
       function retrata(tela2, pecas, giroR, dentro, chaveR) {
         rt3 = rt3 || new T.WebGLRenderTarget(LW, LH, { samples: 4, colorSpace: T.SRGBColorSpace }); buf3 = buf3 || new Uint8Array(LW * LH * 4);
-        const g = grupo3[chaveR + dentro] || (grupo3[chaveR + dentro] = (() => { const h = new T.Group(); for (const p of pecas) { if (dentro && ehTelhado(p.t)) continue; const q = montar(geosDe(p.t, p.m, p.rv ? feitio(p) : p.x)); q.children.filter(o => o.isSprite).forEach(o => q.remove(o)); q.traverse(o => { o.receiveShadow = false; }); q.position.copy(lugar(p)); q.rotation.y = p.r * Math.PI / 2; h.add(q); } return h; })());
+        const g = grupo3[chaveR + dentro] || (grupo3[chaveR + dentro] = (() => { const h = new T.Group(); for (const p of pecas) { if (dentro && ehTelhado(p.t)) continue; const q = montar(geosDe(p.t, p.m, p.rv ? feitio(p) : p.t === 'ponte' ? cordas(p, c => pecas.find(q => chave(q) === c)) : p.x)); q.children.filter(o => o.isSprite).forEach(o => q.remove(o)); q.traverse(o => { o.receiveShadow = false; }); q.position.copy(lugar(p)); q.rotation.y = p.r * Math.PI / 2; h.add(q); } return h; })());
         const e = new T.Box3().setFromObject(g).getBoundingSphere(new T.Sphere()), alto = dentro ? 0.95 : 0.5, sombra = rend.shadowMap.needsUpdate; rend.shadowMap.needsUpdate = false;
         c3.position.set(Math.sin(giroR) * Math.cos(alto), Math.sin(alto), Math.cos(giroR) * Math.cos(alto)).multiplyScalar(e.radius / Math.sin(13 * Math.PI / 180) * 0.92).add(e.center); c3.lookAt(e.center);
         mini.add(g); rend.setRenderTarget(rt3); rend.clear(); rend.render(mini, c3); const boa = leu(rt3, LW, LH, buf3); rend.setRenderTarget(null); mini.remove(g); rend.shadowMap.needsUpdate = sombra; if (!boa) return false;

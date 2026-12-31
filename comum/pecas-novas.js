@@ -43,9 +43,15 @@
       for (const s of [-1, 1]) o.por(new T.TorusGeometry(0.1, 0.028, 6, 14), c.metal, { x: s * 0.74, y: 0.18, z: 1.82, ry: s * 0.85 });
     },
     ponte(o) {
-      const c = o.est.c; for (const x of [-0.62, 0.62]) { o.bloco(0.13, 0.13, 2, c.viga2, { x, y: -0.02, r: 0.03, seg: 1 }); for (const z of [-0.72, 0.72]) estaca(o, x, z, 0, 0.095, c.viga); } for (const z of [-0.72, 0.72]) caixinha(o, 1.4, 0.09, 0.08, c.viga2, { y: -0.12, z });
+      // o.cordas = [lados com corda, lados ligados a outra passagem], em bits no sentido da peça: 1 = +z, 2 = +x, 4 = -z, 8 = -x
+      const c = o.est.c, [corda, ligado] = o.cordas || [10, 0]; for (const x of [-0.62, 0.62]) { o.bloco(0.13, 0.13, 2, c.viga2, { x, y: -0.02, r: 0.03, seg: 1 }); for (const z of [-0.72, 0.72]) estaca(o, x, z, 0, 0.095, c.viga); } for (const z of [-0.72, 0.72]) caixinha(o, 1.4, 0.09, 0.08, c.viga2, { y: -0.12, z });
       for (let j = 0; j < 8; j++) o.bloco(1.5, 0.08, 0.225, j % 2 ? c.piso : c.piso2, { y: 0.08, z: -0.875 + j * 0.25, r: 0.03, seg: 1 });
-      for (const x of [-0.7, 0.7]) { for (const z of [-0.72, 0.72]) o.cil(0.055, 0.065, 0.72, c.cerca, { x, z, y: 0.44, lados: 9 }).bola(0.08, c.cerca2, { x, z, y: 0.83, lados: 9 }); tubo(o, [[x, 0.74, -1], [x, 0.72, -0.72], [x, 0.6, 0], [x, 0.72, 0.72], [x, 0.74, 1]], 0.028, c.lencol); tubo(o, [[x, 0.44, -1], [x, 0.43, -0.72], [x, 0.34, 0], [x, 0.43, 0.72], [x, 0.44, 1]], 0.02, c.lencol); }
+      for (const [bit, s] of [[2, 1], [8, -1]]) if (ligado & bit) for (let j = 1; j < 7; j++) o.bloco(0.27, 0.08, 0.225, j % 2 ? c.piso : c.piso2, { x: s * 0.875, y: 0.08, z: -0.875 + j * 0.25, r: 0.03, seg: 1 }); // tábuas até a vizinha do lado
+      for (const x of [-0.7, 0.7]) for (const z of [-0.72, 0.72]) o.cil(0.055, 0.065, 0.72, c.cerca, { x, z, y: 0.44, lados: 9 }).bola(0.08, c.cerca2, { x, z, y: 0.83, lados: 9 });
+      // cada corda vai de poste a poste e só passa dele se a ponte continua para lá
+      const fios = [[0.74, 0.72, 0.6, 0.028], [0.44, 0.43, 0.34, 0.02]], vao = (antes, depois, pt, ponta, poste, meio) => [...(antes ? [pt(-1, ponta)] : []), pt(-0.72, poste), pt(0, meio), pt(0.72, poste), ...(depois ? [pt(1, ponta)] : [])];
+      for (const [bit, s] of [[2, 1], [8, -1]]) if (corda & bit) for (const [a, b, m, r] of fios) tubo(o, vao(!(corda & 4), !(corda & 1), (z, y) => [s * 0.7, y, z], a, b, m), r, c.lencol);
+      for (const [bit, s] of [[1, 1], [4, -1]]) if (corda & bit) for (const [a, b, m, r] of fios) tubo(o, vao(ligado & 8, ligado & 2, (x, y) => [Math.abs(x) === 1 ? x : x * 0.7 / 0.72, y, s * 0.72], a, b, m), r, c.lencol);
     },
     pontearco(o) {
       const e = o.est, c = e.c, alt = z => 0.08 + 0.62 * Math.pow(Math.cos(z * G), 1.25), n = 11, L = Array.from({ length: 17 }, (_, i) => -1 + i / 8);
