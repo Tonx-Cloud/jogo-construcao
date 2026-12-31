@@ -447,7 +447,7 @@
     let fundo = [], perto = []; const cheios = [], W = window.Cenario && Cenario.mundo(m);
     return { ...est, longe: W ? 330 : 0, olhar: W ? W.olhar || [0.62, 0.245, 1] : est.olhar, temPoste: false, sol: { ...est.sol, cor: m.sol[0], forca: m.sol[1], de: m.sol[2] || est.sol.de },
       corBrilho: m.dia ? '#7a4a1c' : est.corBrilho, // o brilho soma luz: de dia, forte, lavaria a parede
-      obstaculos: [], cheios, agua: m.agua, inicio: m.inicio || margem(m), relevo: m.relevo, nivelBase: m.nivelBase, alturaCentro: m.alturaCentro, fixos: [...m.lista, m.morador, ...foraDaArea(m)],
+      obstaculos: [], cheios, agua: m.agua, mar: m.mar, inicio: m.inicio || margem(m), relevo: m.relevo, nivelBase: m.nivelBase, alturaCentro: m.alturaCentro, fixos: [...m.lista, m.morador, ...foraDaArea(m)],
       ambiente(cena) { cena.add(new T.HemisphereLight(...m.hemi)); if (!W) fundo = m.ambiente(cena, est) || []; },
       cenario(o) {
         molhado = m.mar ? (x, z) => m.mar(Math.floor(x / 2), Math.floor(z / 2)) : () => false; const piso = (x, z) => m.nivel ? m.nivel(Math.floor(x / 2), Math.floor(z / 2)) * Pecas.H : 0;

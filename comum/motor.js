@@ -344,7 +344,7 @@ if ( min( color.r, min( color.g, color.b ) ) > .998 ) { float onda = position.y 
         if (q ? q.t !== 'pontearco' || q.r % 2 === w % 2 : ['', ',a', ',b'].some(s => ver(`c,${i},${k},0${s}`))) { ligado |= 1 << d; quantos++; }
       }
       let corda = 10 & ~ligado;
-      if (quantos > 1) for (const d of [0, 2]) { const w = (d + p.r) % 4; if (!(ligado & 1 << d) && agua.has(`${p.i + DIR[w][0]},${p.k + DIR[w][1]}`)) corda |= 1 << d; }
+      if (quantos > 1) for (const d of [0, 2]) { const w = (d + p.r) % 4, i = p.i + DIR[w][0], k = p.k + DIR[w][1]; if (!(ligado & 1 << d) && (agua.has(`${i},${k}`) || est.mar && est.mar(i, k))) corda |= 1 << d; } // agua só vai até a beira do terreno; est.mar conhece a água de fora
       return ligado || corda !== 10 ? `corda${corda}_${ligado}` : '';
     }
     function feitio(p) {
