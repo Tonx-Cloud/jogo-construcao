@@ -39,10 +39,10 @@ addEventListener('error', e => {
 }, true);
 addEventListener('load', () => { if (window.faltou) return; try { sessionStorage.removeItem('recarga'); } catch {} if (!window.pronta) telaAviso('O jogo não abriu por causa de um erro. Tente de novo ou abra em outro navegador. O que você construiu continua guardado.', true); });
 </script>
-<link rel="stylesheet" href="comum/fonte-averia-serif-libre.css?v=66" integrity="sha256-8rM9J883kh5Yv5QaUKhzmcFZH1/HI++Ppe/7r9UoZEo=">
-<link rel="stylesheet" href="comum/base.css?v=66" integrity="sha256-ttGrMDTO+J0LC5kucGicVAnor5oppiCkQsIUBp84qRI=">
-<link rel="stylesheet" href="comum/bancada.css?v=66" integrity="sha256-npc3NChZUScKwu4HwgP1DzurLArMQt5iZnIGlwbE0GM=">
-<link rel="stylesheet" href="comum/janelas.css?v=66" integrity="sha256-/n7gEF3Aax19ydKWPjaXfBKwUmrI83dmcnBjo3T1Mdk=">
+<link rel="stylesheet" href="comum/fonte-averia-serif-libre.css?v=67" integrity="sha256-8rM9J883kh5Yv5QaUKhzmcFZH1/HI++Ppe/7r9UoZEo=">
+<link rel="stylesheet" href="comum/base.css?v=67" integrity="sha256-ttGrMDTO+J0LC5kucGicVAnor5oppiCkQsIUBp84qRI=">
+<link rel="stylesheet" href="comum/bancada.css?v=67" integrity="sha256-npc3NChZUScKwu4HwgP1DzurLArMQt5iZnIGlwbE0GM=">
+<link rel="stylesheet" href="comum/janelas.css?v=67" integrity="sha256-/n7gEF3Aax19ydKWPjaXfBKwUmrI83dmcnBjo3T1Mdk=">
 <style>
 body{font-family:"Averia Serif Libre",serif;font-weight:400;color:var(--lua);background:linear-gradient(#2c2a63 0%,#6d4488 38%,#d86f7f 70%,#ffab73 100%)}
 :focus-visible{outline:3px solid #8ff0e4;outline-offset:2px}
@@ -52,7 +52,7 @@ dialog button[hidden]{display:none}
 </style>
 </head>
 <body>
-<script src="comum/inicio.js?v=66" integrity="sha256-DCEQvKfFBWM6yiDBjFGjIg89QhfsvJW88D7SQ3B059A="></script>
+<script src="comum/inicio.js?v=67" integrity="sha256-tr2nmq9o0H3C8zFin6N9vnOdQu9ZefEE26SxDo3d6NY="></script>
 <canvas id="tela" aria-label="Casinha em 3D. Arraste para girar."></canvas>
 <header class="placa bl"><button type="button" id="verprojeto"><i class="anel"></i><span><b id="nomeobra"></b><small id="placar"></small></span></button><button type="button" id="menu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
 <div class="lado"><nav class="ferramentas" aria-label="Ferramentas">
@@ -126,56 +126,56 @@ dialog button[hidden]{display:none}
   <div class="jpe"><button type="button" data-i="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l9-7.5L21 12M6 11v8.5h12V11"/></svg>Início</button><button type="button" data-i="como"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.7M12 17h.01M12 3a9 9 0 1 0 .01 0"/></svg>Como jogar</button><button type="button" data-i="novidades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.4 5.6 6 .5-4.6 3.9 1.4 5.9L12 16.3l-5.2 3.1 1.4-5.9-4.6-3.9 6-.5z"/></svg>Novidades</button><button type="button" data-i="mais"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01"/></svg>Mais</button></div>
 </dialog>
 <div id="veu" role="dialog" aria-label="Estante de peças"><div class="estante"><div id="paginas" role="tablist"></div><div id="prateleiras"></div><div id="rodapeca"></div></div></div>
-<script src="comum/three.js?v=66" integrity="sha256-or+fAriLVjcVbuJ/KFONRaxd4asy9etIIenXq2CQpH4="></script>
-<script src="comum/pecas.js?v=66" integrity="sha256-cnZWfmlHCaJa6ZF3ASge08T7M59khZiig8+NVl7ORwk="></script>
-<script src="comum/mais-pecas.js?v=66" integrity="sha256-DETOjQUNhKVd3GREs1Hk8Xg/C1keAJBNImoRQNc9Hu8="></script>
-<script src="comum/pecas-novas.js?v=66" integrity="sha256-F0Z274WZRmALcOoF5jdwJrwZdZvI6m6U1bLk2RS7tQs="></script>
-<script src="comum/pecas-metade.js?v=66" integrity="sha256-2PsrOlFv2D8zbGxprGWr15m5l3zWzSKHNvpLMnnxu64="></script>
-<script src="comum/pecas-telhados.js?v=66" integrity="sha256-F/pzhd0mXOXHgHujvCutyVMGa2iE+l6rpEPnIWomMXI="></script>
-<script src="comum/pecas-cidade.js?v=66" integrity="sha256-cW8zdDpDcOSUwxc7jbq9IzTzTtNT4GGtZMPaB4MeiMg="></script>
-<script src="comum/pecas-encosta.js?v=66" integrity="sha256-YQ0JLjNT2xURByzqoP8y4YseWydDd8voGyuoJUQZEc0="></script>
-<script src="comum/moveis-comercio.js?v=66" integrity="sha256-v/sBaTTMz2uDQw91UgIaL8HMz7r92kv1300zZyIu6W0="></script>
-<script src="comum/moveis-loja.js?v=66" integrity="sha256-hrgeEL76mxq3nOn7Kopg6/19Jn5YY3jiZ49u/HmgEog="></script>
-<script src="comum/moveis-apoio.js?v=66" integrity="sha256-rGWnoXblA+QfD5Oh86WYO/6LSx3Q9uWvLj4HdgK4c0k="></script>
-<script src="comum/moveis-quarto.js?v=66" integrity="sha256-wq+VZz9JDJHW1eDWWHfk0Nxgc+cUTejXrxUgtU1HRKs="></script>
-<script src="comum/moveis-orientais.js?v=66" integrity="sha256-bnPk3fmz9luwBYZBjzBK2swmqyUEze/vU3fu5VoPGDY="></script>
-<script src="comum/moveis-lugares.js?v=66" integrity="sha256-Fp1RcjImFULcSf/V1EVwKd2rH1P61InAW8P198yFYIQ="></script>
-<script src="comum/pecas-alcapao.js?v=66" integrity="sha256-C3QosG4uUdR4o2saB8qa+3E+TvpXvzP3EVnHoI+Rvds="></script>
-<script src="comum/materiais.js?v=66" integrity="sha256-QgemIJAJziZk92uhdZyiATaOrsVNiooI7tKsl5zAW/M="></script>
-<script src="comum/revestimentos.js?v=66" integrity="sha256-VWe1CFjOw6DFdwjeN/anlZD+PJ68FpCiuC45RLACYxU="></script>
-<script src="comum/pecas-ripado.js?v=66" integrity="sha256-tt7MvAKxXTIIQBPXnSyngFzVJmUo8jGqnlG9cEixFpU="></script>
-<script src="comum/paletas.js?v=66" integrity="sha256-vNDVDf0QEIV+WKhRRo9TtfgyeyymLHJc9TEPXzf2jf8="></script>
-<script src="comum/cenario.js?v=66" integrity="sha256-Q8rAGjlzhy71fbyAmSvQWX405U6aoDTA4zCMJSBS+SE="></script>
-<script src="comum/cenario-vida.js?v=66" integrity="sha256-ZnM5psZNT5d5mrHf7nRT/tXbAk8AMeEOqX5zTS5uI+g="></script>
-<script src="comum/mundos.js?v=66" integrity="sha256-4/AKY6W9YpDRiJTOkMchpFZp+bxUb0PleBMQsDXHbvI="></script>
-<script src="comum/mapas.js?v=66" integrity="sha256-OZ/n56yGLQyJFJDZJf5RaGJcSevJv0jfUj2W7DGVv2U="></script>
-<script src="comum/mapas-cidade.js?v=66" integrity="sha256-y1jkaplpzvoo94sGrOXXCY4Obg0DrH7tGD8/hFwXZWA="></script>
-<script src="comum/mapas-lugares.js?v=66" integrity="sha256-skeJlS6aBxxZsuQ6bwngybrPcH7VBZ6upLh9fSVFZTY="></script>
-<script src="comum/mapas-lugares2.js?v=66" integrity="sha256-cj1yJKq1LCFktv9kG/LCcfnuDKuTonaKa0GNbk0eQA8="></script>
-<script src="comum/mundos-lugares.js?v=66" integrity="sha256-Ztv2rTNaJKuWHf1CTUOrn74CjvPjHT+aoXnGA3H9Rnc="></script>
-<script src="comum/fases.js?v=66" integrity="sha256-3pebULVCS/6Pvia/EbTeC9aJjsfrw7X8rPYDTUCh9OU="></script>
-<script src="comum/som.js?v=66" integrity="sha256-hEGRPnwZKLdqsx/3yKbSGYe+EkSkjkkCzA+chTFjq70="></script>
-<script src="comum/cachorro.js?v=66" integrity="sha256-pli+JxyP1vbDvEFniT0TLQRKtOQQA9ybDO+LbNloM+o="></script>
-<script src="comum/marceneiro.js?v=66" integrity="sha256-GmaeoMpfvsgfQ/fCE1N/+T/2aACKyQaZpyI9f//SFGo="></script>
-<script src="comum/carteira.js?v=66" integrity="sha256-F0DfRL4iz2t3SKo6ch0UqAjv4BlQSY7FlytP65lq8jA="></script>
-<script src="comum/estilo.js?v=66" integrity="sha256-oVSyP+cUxllXzt7CJpOHa+Kfd2PFq7dEzv/korF+WjY="></script>
-<script src="comum/tintas.js?v=66" integrity="sha256-OJFiSLoyONkVWocs9yOvF5rO54GUmWfl/0p4+wEuvrQ="></script>
-<script src="comum/lotes.js?v=66" integrity="sha256-eEXm2aJUGVbi884gFE2ljW1Lf3ZNUxvyegzmDS65rk8="></script>
-<script src="comum/abre.js?v=66" integrity="sha256-0DgLJF5zcLjxjg9/hIcK2HNnTQI0wmA7QXIEN84lsKU="></script>
-<script src="comum/motor.js?v=66" integrity="sha256-8IBDd+3ELFVXoV9NneL0ybVpwZXKPJEMV/LSixtkjT4="></script>
-<script src="comum/caminhada.js?v=66" integrity="sha256-Ir4Ft9Fnfonj/6wGS4Y0lO8xwPTL3aOXtmIc7TcZROw="></script>
-<script src="comum/obra.js?v=66" integrity="sha256-n8+bgtUzCGZKR3oJ8gOKDLCmPgFA+kNSVmIDbsB9G9o="></script>
-<script src="comum/passeio.js?v=66" integrity="sha256-d+lIfcB+vfActJ9xELipwxNSdDau8iaWz5QmtIrCSGY="></script>
-<script src="comum/janelas.js?v=66" integrity="sha256-COLhksPJsG1RhqWIU/MS6fFH0zoqbWFUSJzQ8DwmNLw="></script>
-<script src="comum/novidades.js?v=66" integrity="sha256-Sv/9vlIvswgSTd+7Y5hzgorXuDwpXWbDDFOGUptzSew="></script>
-<script src="comum/galeria.js?v=66" integrity="sha256-cbFy3ma3sT2UHgTTJy9DnHs+49BFA+Dmksfzu/bXC8c="></script>
-<script src="comum/modo-fase.js?v=66" integrity="sha256-XMSrKf0hunjqZhdUKpq3f1cjpFiLXPiVCNHlwvtHB3o="></script>
-<script src="comum/lista-pecas.js?v=66" integrity="sha256-HwqIK/WQ/liG7TWwWYGsB6VSs8N4QqVzccz5PCqqkfg="></script>
-<script src="comum/estante.js?v=66" integrity="sha256-GnemU48DiW5aUh/b7OPYLovIZN122eimDd/a0K1pizQ="></script>
-<script src="comum/cartela.js?v=66" integrity="sha256-XMQrHWEyzdoKqP2dsAGLV9Q1eBMvKfAR0wY/ydOmXKY="></script>
-<script src="comum/medicao.js?v=66" integrity="sha256-xNbsWeZb5/70On1u0HSAn5lMkQxHUhTZJndZK+m9i0g="></script>
-<script src="comum/versao.js?v=66" integrity="sha256-jdVwexlBTHpT4BnijM1WpAy/V1VMWtYjNiVj5tpJWVY="></script>
-<script>if (window.VERSAO !== '66') faltouArquivo();</script>
+<script src="comum/three.js?v=67" integrity="sha256-or+fAriLVjcVbuJ/KFONRaxd4asy9etIIenXq2CQpH4="></script>
+<script src="comum/pecas.js?v=67" integrity="sha256-cnZWfmlHCaJa6ZF3ASge08T7M59khZiig8+NVl7ORwk="></script>
+<script src="comum/mais-pecas.js?v=67" integrity="sha256-DETOjQUNhKVd3GREs1Hk8Xg/C1keAJBNImoRQNc9Hu8="></script>
+<script src="comum/pecas-novas.js?v=67" integrity="sha256-F0Z274WZRmALcOoF5jdwJrwZdZvI6m6U1bLk2RS7tQs="></script>
+<script src="comum/pecas-metade.js?v=67" integrity="sha256-2PsrOlFv2D8zbGxprGWr15m5l3zWzSKHNvpLMnnxu64="></script>
+<script src="comum/pecas-telhados.js?v=67" integrity="sha256-F/pzhd0mXOXHgHujvCutyVMGa2iE+l6rpEPnIWomMXI="></script>
+<script src="comum/pecas-cidade.js?v=67" integrity="sha256-cW8zdDpDcOSUwxc7jbq9IzTzTtNT4GGtZMPaB4MeiMg="></script>
+<script src="comum/pecas-encosta.js?v=67" integrity="sha256-YQ0JLjNT2xURByzqoP8y4YseWydDd8voGyuoJUQZEc0="></script>
+<script src="comum/moveis-comercio.js?v=67" integrity="sha256-v/sBaTTMz2uDQw91UgIaL8HMz7r92kv1300zZyIu6W0="></script>
+<script src="comum/moveis-loja.js?v=67" integrity="sha256-hrgeEL76mxq3nOn7Kopg6/19Jn5YY3jiZ49u/HmgEog="></script>
+<script src="comum/moveis-apoio.js?v=67" integrity="sha256-rGWnoXblA+QfD5Oh86WYO/6LSx3Q9uWvLj4HdgK4c0k="></script>
+<script src="comum/moveis-quarto.js?v=67" integrity="sha256-wq+VZz9JDJHW1eDWWHfk0Nxgc+cUTejXrxUgtU1HRKs="></script>
+<script src="comum/moveis-orientais.js?v=67" integrity="sha256-bnPk3fmz9luwBYZBjzBK2swmqyUEze/vU3fu5VoPGDY="></script>
+<script src="comum/moveis-lugares.js?v=67" integrity="sha256-Fp1RcjImFULcSf/V1EVwKd2rH1P61InAW8P198yFYIQ="></script>
+<script src="comum/pecas-alcapao.js?v=67" integrity="sha256-C3QosG4uUdR4o2saB8qa+3E+TvpXvzP3EVnHoI+Rvds="></script>
+<script src="comum/materiais.js?v=67" integrity="sha256-QgemIJAJziZk92uhdZyiATaOrsVNiooI7tKsl5zAW/M="></script>
+<script src="comum/revestimentos.js?v=67" integrity="sha256-VWe1CFjOw6DFdwjeN/anlZD+PJ68FpCiuC45RLACYxU="></script>
+<script src="comum/pecas-ripado.js?v=67" integrity="sha256-tt7MvAKxXTIIQBPXnSyngFzVJmUo8jGqnlG9cEixFpU="></script>
+<script src="comum/paletas.js?v=67" integrity="sha256-vNDVDf0QEIV+WKhRRo9TtfgyeyymLHJc9TEPXzf2jf8="></script>
+<script src="comum/cenario.js?v=67" integrity="sha256-Q8rAGjlzhy71fbyAmSvQWX405U6aoDTA4zCMJSBS+SE="></script>
+<script src="comum/cenario-vida.js?v=67" integrity="sha256-ZnM5psZNT5d5mrHf7nRT/tXbAk8AMeEOqX5zTS5uI+g="></script>
+<script src="comum/mundos.js?v=67" integrity="sha256-4/AKY6W9YpDRiJTOkMchpFZp+bxUb0PleBMQsDXHbvI="></script>
+<script src="comum/mapas.js?v=67" integrity="sha256-OZ/n56yGLQyJFJDZJf5RaGJcSevJv0jfUj2W7DGVv2U="></script>
+<script src="comum/mapas-cidade.js?v=67" integrity="sha256-y1jkaplpzvoo94sGrOXXCY4Obg0DrH7tGD8/hFwXZWA="></script>
+<script src="comum/mapas-lugares.js?v=67" integrity="sha256-skeJlS6aBxxZsuQ6bwngybrPcH7VBZ6upLh9fSVFZTY="></script>
+<script src="comum/mapas-lugares2.js?v=67" integrity="sha256-cj1yJKq1LCFktv9kG/LCcfnuDKuTonaKa0GNbk0eQA8="></script>
+<script src="comum/mundos-lugares.js?v=67" integrity="sha256-Ztv2rTNaJKuWHf1CTUOrn74CjvPjHT+aoXnGA3H9Rnc="></script>
+<script src="comum/fases.js?v=67" integrity="sha256-3pebULVCS/6Pvia/EbTeC9aJjsfrw7X8rPYDTUCh9OU="></script>
+<script src="comum/som.js?v=67" integrity="sha256-hEGRPnwZKLdqsx/3yKbSGYe+EkSkjkkCzA+chTFjq70="></script>
+<script src="comum/cachorro.js?v=67" integrity="sha256-pli+JxyP1vbDvEFniT0TLQRKtOQQA9ybDO+LbNloM+o="></script>
+<script src="comum/marceneiro.js?v=67" integrity="sha256-GmaeoMpfvsgfQ/fCE1N/+T/2aACKyQaZpyI9f//SFGo="></script>
+<script src="comum/carteira.js?v=67" integrity="sha256-F0DfRL4iz2t3SKo6ch0UqAjv4BlQSY7FlytP65lq8jA="></script>
+<script src="comum/estilo.js?v=67" integrity="sha256-oVSyP+cUxllXzt7CJpOHa+Kfd2PFq7dEzv/korF+WjY="></script>
+<script src="comum/tintas.js?v=67" integrity="sha256-OJFiSLoyONkVWocs9yOvF5rO54GUmWfl/0p4+wEuvrQ="></script>
+<script src="comum/lotes.js?v=67" integrity="sha256-eEXm2aJUGVbi884gFE2ljW1Lf3ZNUxvyegzmDS65rk8="></script>
+<script src="comum/abre.js?v=67" integrity="sha256-0DgLJF5zcLjxjg9/hIcK2HNnTQI0wmA7QXIEN84lsKU="></script>
+<script src="comum/motor.js?v=67" integrity="sha256-8IBDd+3ELFVXoV9NneL0ybVpwZXKPJEMV/LSixtkjT4="></script>
+<script src="comum/caminhada.js?v=67" integrity="sha256-Ir4Ft9Fnfonj/6wGS4Y0lO8xwPTL3aOXtmIc7TcZROw="></script>
+<script src="comum/obra.js?v=67" integrity="sha256-n8+bgtUzCGZKR3oJ8gOKDLCmPgFA+kNSVmIDbsB9G9o="></script>
+<script src="comum/passeio.js?v=67" integrity="sha256-d+lIfcB+vfActJ9xELipwxNSdDau8iaWz5QmtIrCSGY="></script>
+<script src="comum/janelas.js?v=67" integrity="sha256-COLhksPJsG1RhqWIU/MS6fFH0zoqbWFUSJzQ8DwmNLw="></script>
+<script src="comum/novidades.js?v=67" integrity="sha256-Sv/9vlIvswgSTd+7Y5hzgorXuDwpXWbDDFOGUptzSew="></script>
+<script src="comum/galeria.js?v=67" integrity="sha256-cbFy3ma3sT2UHgTTJy9DnHs+49BFA+Dmksfzu/bXC8c="></script>
+<script src="comum/modo-fase.js?v=67" integrity="sha256-XMSrKf0hunjqZhdUKpq3f1cjpFiLXPiVCNHlwvtHB3o="></script>
+<script src="comum/lista-pecas.js?v=67" integrity="sha256-HwqIK/WQ/liG7TWwWYGsB6VSs8N4QqVzccz5PCqqkfg="></script>
+<script src="comum/estante.js?v=67" integrity="sha256-GnemU48DiW5aUh/b7OPYLovIZN122eimDd/a0K1pizQ="></script>
+<script src="comum/cartela.js?v=67" integrity="sha256-XMQrHWEyzdoKqP2dsAGLV9Q1eBMvKfAR0wY/ydOmXKY="></script>
+<script src="comum/medicao.js?v=67" integrity="sha256-xNbsWeZb5/70On1u0HSAn5lMkQxHUhTZJndZK+m9i0g="></script>
+<script src="comum/versao.js?v=67" integrity="sha256-JuGLBAd3rBjT6KRv/tls9mbVntlSKC33hI2dfqV0GKk="></script>
+<script>if (window.VERSAO !== '67') faltouArquivo();</script>
 <script>
 if (window.faltou) throw new Error('faltou arquivo desta versão');
 const T = THREE;
