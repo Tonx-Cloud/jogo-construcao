@@ -3,7 +3,7 @@
  "short_name": "Fim de tarde (teste)",
  "description": "Jogo de construir casinhas em 3D.",
  "lang": "pt-BR",
- "id": "./",
+ "id": "/jogo-construcao/teste/",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
